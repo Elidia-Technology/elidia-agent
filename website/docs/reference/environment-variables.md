@@ -113,8 +113,8 @@ For native Anthropic auth, Elidia prefers Claude Code's own credential files whe
 |----------|-------------|
 | `ELIDIA_PORTAL_BASE_URL` | Override Elidia Portal URL (for development/testing) |
 | `ELIDIA_INFERENCE_BASE_URL` | Override Elidia inference API URL |
-| `ELIDIA_ELIDIA_MIN_KEY_TTL_SECONDS` | Min agent key TTL before re-mint (default: 1800 = 30min) |
-| `ELIDIA_ELIDIA_TIMEOUT_SECONDS` | HTTP timeout for Elidia credential / token flows |
+| `ELIDIA_AIUTILS_MIN_KEY_TTL_SECONDS` | Min agent key TTL before re-mint (default: 1800 = 30min) |
+| `ELIDIA_AIUTILS_TIMEOUT_SECONDS` | HTTP timeout for Elidia credential / token flows |
 | `ELIDIA_DUMP_REQUESTS` | Dump API request payloads to log files (`true`/`false`) |
 | `ELIDIA_PREFILL_MESSAGES_FILE` | Path to a JSON file of ephemeral prefill messages injected at API-call time |
 | `ELIDIA_TIMEZONE` | IANA timezone override (for example `America/New_York`) |

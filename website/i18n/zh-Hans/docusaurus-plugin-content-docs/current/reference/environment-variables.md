@@ -113,8 +113,8 @@ description: "Elidia Agent 使用的所有环境变量完整参考"
 |----------|-------------|
 | `ELIDIA_PORTAL_BASE_URL` | 覆盖 Elidia Portal URL（用于开发/测试） |
 | `ELIDIA_INFERENCE_BASE_URL` | 覆盖 Elidia 推理 API URL |
-| `ELIDIA_ELIDIA_MIN_KEY_TTL_SECONDS` | 重新铸造前的最小 agent 密钥 TTL（默认：1800 = 30 分钟） |
-| `ELIDIA_ELIDIA_TIMEOUT_SECONDS` | Elidia 凭证/token 流程的 HTTP 超时 |
+| `ELIDIA_AIUTILS_MIN_KEY_TTL_SECONDS` | 重新铸造前的最小 agent 密钥 TTL（默认：1800 = 30 分钟） |
+| `ELIDIA_AIUTILS_TIMEOUT_SECONDS` | Elidia 凭证/token 流程的 HTTP 超时 |
 | `ELIDIA_DUMP_REQUESTS` | 将 API 请求载荷转储到日志文件（`true`/`false`） |
 | `ELIDIA_PREFILL_MESSAGES_FILE` | 包含在 API 调用时注入的临时预填消息的 JSON 文件路径 |
 | `ELIDIA_TIMEZONE` | IANA 时区覆盖（例如 `America/New_York`） |

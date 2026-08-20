@@ -3485,7 +3485,7 @@ class AIAgent:
             from elidia_cli.auth import resolve_elidia_runtime_credentials
 
             creds = resolve_elidia_runtime_credentials(
-                timeout_seconds=float(os.getenv("ELIDIA_ELIDIA_TIMEOUT_SECONDS", "15")),
+                timeout_seconds=float(os.getenv("ELIDIA_AIUTILS_TIMEOUT_SECONDS", "15")),
                 force_refresh=force,
             )
         except Exception as exc:

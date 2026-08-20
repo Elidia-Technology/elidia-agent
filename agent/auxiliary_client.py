@@ -1279,7 +1279,7 @@ def _resolve_elidia_runtime_api(*, force_refresh: bool = False) -> Optional[tupl
         from elidia_cli.auth import resolve_elidia_runtime_credentials
 
         creds = resolve_elidia_runtime_credentials(
-            timeout_seconds=float(os.getenv("ELIDIA_ELIDIA_TIMEOUT_SECONDS", "15")),
+            timeout_seconds=float(os.getenv("ELIDIA_AIUTILS_TIMEOUT_SECONDS", "15")),
             force_refresh=force_refresh,
         )
     except Exception as exc:
@@ -2840,7 +2840,7 @@ def _refresh_provider_credentials(provider: str) -> bool:
             from elidia_cli.auth import resolve_elidia_runtime_credentials
 
             creds = resolve_elidia_runtime_credentials(
-                timeout_seconds=float(os.getenv("ELIDIA_ELIDIA_TIMEOUT_SECONDS", "15")),
+                timeout_seconds=float(os.getenv("ELIDIA_AIUTILS_TIMEOUT_SECONDS", "15")),
                 force_refresh=True,
             )
             if not str(creds.get("api_key", "") or "").strip():

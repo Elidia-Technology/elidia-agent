@@ -1122,14 +1122,14 @@ def _resolve_explicit_runtime(
             str(state.get("agent_key") or "").strip()
             if _agent_key_is_usable(
                 state,
-                max(60, int(os.getenv("ELIDIA_ELIDIA_MIN_KEY_TTL_SECONDS", "1800"))),
+                max(60, int(os.getenv("ELIDIA_AIUTILS_MIN_KEY_TTL_SECONDS", "1800"))),
             )
             else ""
         )
         expires_at = state.get("agent_key_expires_at") or state.get("expires_at")
         if not api_key:
             creds = resolve_elidia_runtime_credentials(
-                timeout_seconds=float(os.getenv("ELIDIA_ELIDIA_TIMEOUT_SECONDS", "15")),
+                timeout_seconds=float(os.getenv("ELIDIA_AIUTILS_TIMEOUT_SECONDS", "15")),
             )
             api_key = creds.get("api_key", "")
             expires_at = creds.get("expires_at")
@@ -1321,7 +1321,7 @@ def resolve_runtime_provider(
         # expired, clear pool_api_key so we fall through to
         # resolve_elidia_runtime_credentials() which handles refresh.
         if provider == "elidia" and entry is not None and pool_api_key:
-            min_ttl = max(60, int(os.getenv("ELIDIA_ELIDIA_MIN_KEY_TTL_SECONDS", "1800")))
+            min_ttl = max(60, int(os.getenv("ELIDIA_AIUTILS_MIN_KEY_TTL_SECONDS", "1800")))
             elidia_state = {
                 "agent_key": getattr(entry, "agent_key", None),
                 "agent_key_expires_at": getattr(entry, "agent_key_expires_at", None),
@@ -1343,7 +1343,7 @@ def resolve_runtime_provider(
     if provider == "elidia":
         try:
             creds = resolve_elidia_runtime_credentials(
-                timeout_seconds=float(os.getenv("ELIDIA_ELIDIA_TIMEOUT_SECONDS", "15")),
+                timeout_seconds=float(os.getenv("ELIDIA_AIUTILS_TIMEOUT_SECONDS", "15")),
             )
             return {
                 "provider": "elidia",

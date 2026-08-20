@@ -5307,7 +5307,7 @@ class ElidiaCLI:
                     "[dim]   Fix: Set model.context_length in config.yaml, or increase your server's context setting[/]"
                 )
 
-        # Warn if the configured model is an Elidia Elidia LLM (not agentic)
+        # Warn if the configured model is a Hermes LLM (not agentic)
         from elidia_cli.model_switch import is_elidia_non_agentic
 
         model_name = getattr(self, "model", "") or ""

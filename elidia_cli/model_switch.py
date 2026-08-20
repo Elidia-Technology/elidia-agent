@@ -1235,7 +1235,7 @@ def list_authenticated_providers(
     curated: dict[str, list[str]] = dict(_PROVIDER_MODELS)
     curated["openrouter"] = [mid for mid, _ in OPENROUTER_MODELS]
     # "elidia" pulls from the remote model-catalog manifest published at
-    # https://share.aiutils.io/elidia-elidia/model-catalog.json so
+    # https://share.aiutils.io/elidia-hermes/model-catalog.json so
     # newly added Portal models surface in the /model picker without
     # requiring an Elidia release. Falls back to the in-repo
     # _PROVIDER_MODELS["elidia"] snapshot when the manifest is unreachable.

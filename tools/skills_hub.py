@@ -3392,7 +3392,7 @@ def check_for_skill_updates(
 # Elidia centralized index source
 # ---------------------------------------------------------------------------
 
-ELIDIA_INDEX_URL = "https://share.aiutils.io/elidia-elidia/skills-index.json"
+ELIDIA_INDEX_URL = "https://share.aiutils.io/elidia-hermes/skills-index.json"
 ELIDIA_INDEX_CACHE_FILE = INDEX_CACHE_DIR / "elidia-index.json"
 ELIDIA_INDEX_TTL = 6 * 3600  # 6 hours
 

@@ -62,7 +62,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 DEFAULT_CATALOG_URL = (
-    "https://share.aiutils.io/elidia-elidia/model-catalog.json"
+    "https://share.aiutils.io/elidia-hermes/model-catalog.json"
 )
 # Fallback fetch chain. If the aiutils.io-hosted manifest is unreachable the
 # disk cache goes stale and new model releases never reach the picker. The

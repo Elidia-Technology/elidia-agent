@@ -1999,7 +1999,7 @@ DEFAULT_CONFIG = {
     # The default URL is the aiutils.io-hosted manifest.
     "model_catalog": {
         "enabled": True,
-        "url": "https://share.aiutils.io/elidia-elidia/model-catalog.json",
+        "url": "https://share.aiutils.io/elidia-hermes/model-catalog.json",
         # Disk cache TTL in hours.  Beyond this, the CLI refetches on the
         # next /model or `elidia model` invocation; network failures
         # silently fall back to the stale cache.

@@ -180,7 +180,7 @@ class TestFallbackChain:
     picker.
     """
 
-    PRIMARY = "https://share.aiutils.io/elidia-elidia/model-catalog.json"
+    PRIMARY = "https://share.aiutils.io/elidia-hermes/model-catalog.json"
     FALLBACK = (
         "https://raw.githubusercontent.com/Elidia-Technology/elidia-agent"
         "/main/website/static/api/model-catalog.json"
