@@ -322,6 +322,21 @@ TOOLSETS = {
         "includes": []
     },
 
+    "aiutils": {
+        "description": (
+            "AiUtils Developer API tools — generation (image/video/audio/3D), "
+            "cost estimation, portal-tool execution, and embeddings. Opt-in; "
+            "each tool is gated on AIUTILS_API_KEY + the aiutils_sdk package "
+            "via check_fn. Billed calls fail closed when the DT balance is "
+            "insufficient."
+        ),
+        "tools": [
+            "aiutils_generate", "aiutils_estimate", "aiutils_generation_get",
+            "aiutils_tool_genres", "aiutils_tool_execute", "aiutils_embed",
+        ],
+        "includes": []
+    },
+
 
     # Scenario-specific toolsets
     
