@@ -24,7 +24,7 @@ Pick whichever fits the moment. They share state, so you can start a session in 
 
 ### With the Hermes Desktop installer on MacOS or Windows (recommended)
 
-[Download the Hermes Desktop installer](https://hermes-agent.nousresearch.com/desktop) from our website and run it.
+[Download the Hermes Desktop installer](https://aiutils.io/desktop) from our website and run it.
 
 ### With the CLI installer on Linux, MacOS, or Windows
 
@@ -85,7 +85,7 @@ The app also surfaces the broader Hermes management surface so you don't have to
 
 The app checks for updates in the background and offers a one-click update when one is ready.
 
-The [manual update process](https://hermes-agent.nousresearch.com/docs/getting-started/updating) also works with the GUI.
+The [manual update process](https://aiutils.io/docs/getting-started/updating) also works with the GUI.
 
 ## CLI reference: `hermes desktop`
 

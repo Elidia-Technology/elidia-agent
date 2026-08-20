@@ -3,7 +3,7 @@
   "updated_at": "2026-06-01T08:20:18Z",
   "metadata": {
     "source": "hermes-agent repo",
-    "docs": "https://hermes-agent.nousresearch.com/docs/reference/model-catalog"
+    "docs": "https://aiutils.io/docs/reference/model-catalog"
   },
   "providers": {
     "openrouter": {

@@ -149,9 +149,9 @@ hermes webhook subscribe pr-review \
   --deliver github_comment
 ```
 
-Full automation templates gallery: [hermes-agent.nousresearch.com/docs/guides/automation-templates](https://hermes-agent.nousresearch.com/docs/guides/automation-templates)
+Full automation templates gallery: [aiutils.io/docs/guides/automation-templates](https://aiutils.io/docs/guides/automation-templates)
 
-Documentation: [hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com)
+Documentation: [aiutils.io](https://aiutils.io)
 
 GitHub: [github.com/NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent)
 
