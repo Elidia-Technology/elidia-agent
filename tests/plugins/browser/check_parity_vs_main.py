@@ -33,10 +33,10 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 MAIN_DIR = REPO_ROOT.parent.parent  # ~/.elidia/elidia-agent
 PR_DIR = REPO_ROOT  # the worktree we're in
 assert (MAIN_DIR / "tools" / "browser_tool.py").exists(), (
-    f"MAIN_DIR={MAIN_DIR} doesn't look like a elidia-agent checkout"
+    f"MAIN_DIR={MAIN_DIR} doesn't look like an elidia-agent checkout"
 )
 assert (PR_DIR / "tools" / "browser_tool.py").exists(), (
-    f"PR_DIR={PR_DIR} doesn't look like a elidia-agent checkout"
+    f"PR_DIR={PR_DIR} doesn't look like an elidia-agent checkout"
 )
 
 

@@ -77,7 +77,7 @@ _ELIDIA_PROVIDER_ENV_FORCE_PREFIX = "_ELIDIA_FORCE_"
 
 # Elidia-managed AWS *inference* credentials for ``auth_type="aws_sdk"``
 # providers (Bedrock).  Scoped DELIBERATELY NARROW: this lists only the
-# Bedrock-specific bearer token, which is a Elidia inference secret exactly
+# Bedrock-specific bearer token, which is an Elidia inference secret exactly
 # analogous to ``OPENAI_API_KEY`` — nobody drives the ``aws``/``terraform``/
 # ``boto3`` toolchain off it, so stripping it from terminal/execute_code
 # subprocesses costs no user capability.

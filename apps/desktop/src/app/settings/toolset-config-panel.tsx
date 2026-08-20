@@ -297,7 +297,7 @@ export function ToolsetConfigPanel({ toolset, onConfiguredChange }: ToolsetConfi
                 {provider.tag && <p className="text-[0.72rem] text-muted-foreground">{provider.tag}</p>}
                 {provider.requires_elidia_auth && (
                   <p className="text-[0.72rem] text-muted-foreground">
-                    Included with a Elidia subscription — sign in to Elidia Portal to activate.
+                    Included with an Elidia subscription — sign in to Elidia Portal to activate.
                   </p>
                 )}
                 {provider.env_vars.length === 0 ? (

@@ -73,7 +73,7 @@ def _access_token_is_expiring(expires_at: object, skew_seconds: int) -> bool:
 
 
 def peek_elidia_access_token() -> Optional[str]:
-    """Cheap probe for a Elidia gateway token without triggering refresh.
+    """Cheap probe for an Elidia gateway token without triggering refresh.
 
     Availability scans (`elidia tools`, banner/status paint, provider
     `is_available()` checks) must stay off the synchronous OAuth refresh path.
@@ -94,7 +94,7 @@ def peek_elidia_access_token() -> Optional[str]:
 
 
 def read_elidia_access_token() -> Optional[str]:
-    """Read a Elidia Subscriber OAuth access token from auth store or env override."""
+    """Read an Elidia Subscriber OAuth access token from auth store or env override."""
     explicit = os.getenv("TOOL_GATEWAY_USER_TOKEN")
     if isinstance(explicit, str) and explicit.strip():
         return explicit.strip()

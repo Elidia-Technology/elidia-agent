@@ -29,7 +29,7 @@ def _build_full_manifest(bot_name: str, bot_description: str) -> dict:
     The slash-command list is always generated from ``COMMAND_REGISTRY`` so
     it stays in sync with the rest of Elidia. Other manifest sections
     (display info, OAuth scopes, socket mode) are set to sensible defaults
-    for a Elidia deployment — users can tweak them in the Slack UI after
+    for an Elidia deployment — users can tweak them in the Slack UI after
     pasting.
     """
     from elidia_cli.commands import slack_app_manifest

@@ -6557,7 +6557,7 @@ def cmd_backup(args):
 
 
 def cmd_import(args):
-    """Restore a Elidia backup from a zip file."""
+    """Restore an Elidia backup from a zip file."""
     from elidia_cli.backup import run_import
 
     run_import(args)
@@ -8639,7 +8639,7 @@ def _detect_concurrent_elidia_instances(
     #      across session/elevation boundaries), leaving the launcher shim in
     #      the candidate set and re-triggering the false positive.
     #   2. Only exclude ancestors whose exe is itself a shim. A genuine second
-    #      elidia.exe sitting *under* a non-Elidia parent (e.g. a Elidia
+    #      elidia.exe sitting *under* a non-Elidia parent (e.g. an Elidia
     #      Desktop backend child) must still be flagged, so we don't blanket-
     #      exclude unrelated ancestors like the shell or terminal.
     # Broad ``except Exception`` guards against partially-stubbed psutil in
@@ -12842,7 +12842,7 @@ def main():
     setup_parser.add_argument(
         "--portal",
         action="store_true",
-        help="One-shot Elidia Portal setup: log in via OAuth, pick a Elidia "
+        help="One-shot Elidia Portal setup: log in via OAuth, pick an Elidia "
         "model, set Elidia as the inference provider, and opt into the Tool "
         "Gateway. Skips the rest of the wizard.",
     )
@@ -13602,7 +13602,7 @@ Examples:
     # =========================================================================
     import_parser = subparsers.add_parser(
         "import",
-        help="Restore a Elidia backup from a zip file",
+        help="Restore an Elidia backup from a zip file",
         description="Extract a previously created Elidia backup into your "
         "Elidia home directory, restoring configuration, skills, "
         "sessions, and data",
@@ -15161,7 +15161,7 @@ Examples:
         "install",
         help="Install a profile distribution from a git URL or local directory",
         description=(
-            "Install a Elidia profile distribution. SOURCE can be a git URL "
+            "Install an Elidia profile distribution. SOURCE can be a git URL "
             "(github.com/user/repo, https://..., git@...) or a local "
             "directory containing distribution.yaml at its root."
         ),

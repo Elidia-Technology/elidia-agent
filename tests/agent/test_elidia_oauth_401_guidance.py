@@ -5,9 +5,9 @@ Source-inspection style (matches ``test_gemini_fast_fallback.py``): we assert
 that the guidance strings exist in the function body so that the user-facing
 hint cannot be silently removed by a future refactor.
 
-Regression context: ashh hit a Elidia 401 (OAuth token expired / portal said
+Regression context: ashh hit an Elidia 401 (OAuth token expired / portal said
 account out of credits) plus a model slug ``deepseek/deepseek-v4-flash:free``
-that's OpenRouter syntax, not a Elidia catalog name. The previous guidance
+that's OpenRouter syntax, not an Elidia catalog name. The previous guidance
 branch only covered ``openai-codex`` and ``xai-oauth``; ``elidia`` fell through
 to a generic "Your API key was rejected... run elidia setup" message, which is
 the wrong advice for a pure-OAuth provider.

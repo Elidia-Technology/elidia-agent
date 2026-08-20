@@ -121,7 +121,7 @@ SECTIONS: list[tuple[str, list[tuple[str, str, str | None]]]] = [
         ("guides/use-mcp-with-elidia", "Use MCP with Elidia", None),
         ("guides/use-voice-mode-with-elidia", "Use Voice Mode with Elidia", None),
         ("guides/use-soul-with-elidia", "Use SOUL.md with Elidia", None),
-        ("guides/build-a-elidia-plugin", "Build a Elidia Plugin", None),
+        ("guides/build-a-elidia-plugin", "Build an Elidia Plugin", None),
         ("guides/automate-with-cron", "Automate with Cron", None),
         ("guides/work-with-skills", "Work with Skills", None),
         ("guides/delegation-patterns", "Delegation Patterns", None),

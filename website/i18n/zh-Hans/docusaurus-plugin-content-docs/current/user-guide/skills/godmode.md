@@ -168,7 +168,7 @@ agent:
 ## 快速启动命令
 
 ```bash
-# Load the skill in a Elidia session
+# Load the skill in an Elidia session
 /godmode
 
 # Or via CLI one-shot

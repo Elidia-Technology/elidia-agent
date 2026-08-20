@@ -1,6 +1,6 @@
 """On-demand supply-chain audit for Elidia Agent installs.
 
-Scans three surfaces a Elidia user actually controls and we can map to
+Scans three surfaces an Elidia user actually controls and we can map to
 upstream advisories without auth or extra binaries:
 
 1. The Elidia venv (every PyPI dist via ``importlib.metadata``).

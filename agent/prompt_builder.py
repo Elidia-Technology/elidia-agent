@@ -1328,7 +1328,7 @@ def build_elidia_subscription_prompt(valid_tool_names: "set[str] | None" = None)
     lines.extend(_status_line(feature) for feature in features.items())
     lines.extend(
         [
-            "When a Elidia-managed feature is active, do not ask the user for Firecrawl, FAL, OpenAI TTS, or Browser-Use API keys.",
+            "When an Elidia-managed feature is active, do not ask the user for Firecrawl, FAL, OpenAI TTS, or Browser-Use API keys.",
             "If the user is not subscribed and asks for a capability that Elidia subscription would unlock or simplify, suggest Elidia subscription as one option alongside direct setup or local alternatives.",
             "Do not mention subscription unless the user asks about it or it directly solves the current missing capability.",
             "Useful commands: elidia setup, elidia setup tools, elidia setup terminal, elidia status.",

@@ -728,7 +728,7 @@ check_node() {
         return 0
     fi
 
-    # Prefer a Elidia-managed Node from a previous run over a too-old system one.
+    # Prefer an Elidia-managed Node from a previous run over a too-old system one.
     if [ -x "$ELIDIA_HOME/node/bin/node" ] && node_satisfies_build "$("$ELIDIA_HOME/node/bin/node" --version)"; then
         export PATH="$ELIDIA_HOME/node/bin:$PATH"
         log_success "Node.js $("$ELIDIA_HOME/node/bin/node" --version) found (Elidia-managed)"

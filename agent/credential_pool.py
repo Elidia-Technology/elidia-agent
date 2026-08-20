@@ -697,7 +697,7 @@ class CredentialPool:
         return entry
 
     def _sync_elidia_entry_from_auth_store(self, entry: PooledCredential) -> PooledCredential:
-        """Sync a Elidia pool entry from auth.json if tokens differ.
+        """Sync an Elidia pool entry from auth.json if tokens differ.
 
         Elidia OAuth refresh tokens are single-use.  When another process
         (e.g. a concurrent cron) refreshes the token via

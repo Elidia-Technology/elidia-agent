@@ -791,7 +791,7 @@ def _build_no_backend_setup_message() -> str:
     )
     if managed_elidia_tools_enabled():
         lines.append(
-            "  2. Sign in to a Elidia account that has the managed FAL "
+            "  2. Sign in to an Elidia account that has the managed FAL "
             "gateway enabled (`elidia setup`)"
         )
     lines.append(

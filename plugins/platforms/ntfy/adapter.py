@@ -3,9 +3,9 @@
 Subscribes to a topic on ntfy.sh or any self-hosted ntfy server via
 HTTP streaming (``/json`` endpoint with ``poll=false``) and publishes
 replies via HTTP POST. No external SDK — only httpx, which is already
-a Elidia dependency.
+an Elidia dependency.
 
-This adapter ships as a Elidia platform plugin under
+This adapter ships as an Elidia platform plugin under
 ``plugins/platforms/ntfy/``. The Elidia plugin loader scans the
 directory at startup, calls :func:`register`, and the platform becomes
 available to ``gateway/run.py`` and ``tools/send_message_tool`` through
@@ -562,7 +562,7 @@ def register(ctx) -> None:
         validate_config=validate_config,
         is_connected=is_connected,
         required_env=["NTFY_TOPIC"],
-        install_hint="pip install httpx   # already a Elidia dependency",
+        install_hint="pip install httpx   # already an Elidia dependency",
         # Env-driven auto-configuration: seeds PlatformConfig.extra so
         # env-only setups show up in `elidia gateway status` without
         # instantiating the HTTP client.

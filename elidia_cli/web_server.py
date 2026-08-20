@@ -1167,7 +1167,7 @@ async def update_elidia():
 
 @app.get("/api/elidia/update/check")
 async def check_elidia_update(force: bool = False):
-    """Report whether a Elidia update is available, without applying it.
+    """Report whether an Elidia update is available, without applying it.
 
     Powers the dashboard's "check before you update" flow: the System page
     shows the commit-behind count and asks the user to confirm before
@@ -3953,7 +3953,7 @@ def _add_xai_oauth_pool_entry(
 
 
 def _elidia_poller(session_id: str) -> None:
-    """Background poller that drives a Elidia device-code flow to completion."""
+    """Background poller that drives an Elidia device-code flow to completion."""
     from elidia_cli.auth import (
         _poll_for_token,
         refresh_elidia_oauth_from_state,

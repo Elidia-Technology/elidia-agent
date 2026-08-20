@@ -19,7 +19,7 @@ from cli import ElidiaCLI
 
 @pytest.fixture
 def bare_cli():
-    """A ElidiaCLI with no __init__ — we only exercise the redraw helper."""
+    """An ElidiaCLI with no __init__ — we only exercise the redraw helper."""
     cli = object.__new__(ElidiaCLI)
     return cli
 

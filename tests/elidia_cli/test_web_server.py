@@ -3576,8 +3576,7 @@ class TestPtyWebSocket:
         assert captured.get("resume") == "sess-42"
 
     def test_channel_param_propagates_sidecar_url(self, monkeypatch):
-        """When /api/pty is opened with ?channel=, the PTY child gets a
-        ELIDIA_TUI_SIDECAR_URL env var pointing back at /api/pub on the
+        """When /api/pty is opened with ?channel=, the PTY child gets an ELIDIA_TUI_SIDECAR_URL env var pointing back at /api/pub on the
         same channel — which is how tool events reach the dashboard sidebar."""
         captured: dict = {}
 

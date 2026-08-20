@@ -3333,7 +3333,7 @@ def run_conversation(
                         _summary = agent._summarize_api_error(api_error)
                         _policy_response = (
                             f"⚠️  The model provider's safety filter blocked this request "
-                            f"(not a Elidia/gateway failure).\n\n"
+                            f"(not an Elidia/gateway failure).\n\n"
                             f"Provider message: {_summary}\n\n"
                             f"Try rephrasing the request, narrowing the context, or "
                             f"adding a fallback provider with `elidia fallback add`."

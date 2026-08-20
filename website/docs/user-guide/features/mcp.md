@@ -167,7 +167,7 @@ you want to opt into.
 ### Updating the catalog manifest
 
 MCPs are never auto-updated. Re-run `elidia mcp install <name>` to refresh
-after a Elidia update if a manifest version changed.
+after an Elidia update if a manifest version changed.
 
 To add an MCP to the catalog, open a PR against
 [`optional-mcps/`](https://github.com/Elidia-Technology/elidia-agent/tree/main/optional-mcps).
@@ -688,7 +688,7 @@ Or if you installed Elidia in a specific location:
 
 ### Available tools
 
-The MCP server exposes 10 tools, matching OpenClaw's channel bridge surface plus a Elidia-specific channel browser:
+The MCP server exposes 10 tools, matching OpenClaw's channel bridge surface plus an Elidia-specific channel browser:
 
 | Tool | Description |
 |------|-------------|

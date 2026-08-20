@@ -404,7 +404,7 @@ class TestImport:
             run_import(args)
 
     def test_rejects_non_elidia_zip(self, tmp_path, monkeypatch):
-        """Import rejects a zip that doesn't look like a elidia backup."""
+        """Import rejects a zip that doesn't look like an elidia backup."""
         elidia_home = tmp_path / ".elidia"
         elidia_home.mkdir()
         monkeypatch.setenv("ELIDIA_HOME", str(elidia_home))

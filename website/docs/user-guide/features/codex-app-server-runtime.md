@@ -154,7 +154,7 @@ The kanban tools are gated by `ELIDIA_KANBAN_TASK` env var the dispatcher sets â
 
 ## Enabling
 
-In a Elidia session:
+In an Elidia session:
 
 ```
 /codex-runtime codex_app_server

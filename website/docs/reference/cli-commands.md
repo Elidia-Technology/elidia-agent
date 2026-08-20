@@ -63,7 +63,7 @@ elidia [global-options] <command> [subcommand/options]
 | `elidia debug` | Debug tools — upload logs and system info for support. |
 | `elidia backup` | Back up Elidia home directory to a zip file. |
 | `elidia checkpoints` | Inspect / prune / clear `~/.elidia/checkpoints/` (the shadow store used by `/rollback`). Run with no args for a status overview. |
-| `elidia import` | Restore a Elidia backup from a zip file. |
+| `elidia import` | Restore an Elidia backup from a zip file. |
 | `elidia logs` | View, tail, and filter agent/gateway/error log files. |
 | `elidia config` | Show, edit, migrate, and query configuration files. |
 | `elidia pairing` | Approve or revoke messaging pairing codes. |
@@ -804,7 +804,7 @@ See [Checkpoints and `/rollback`](../user-guide/checkpoints-and-rollback.md) for
 elidia import <zipfile> [options]
 ```
 
-Restore a previously created Elidia backup into your Elidia home directory. All files in the archive overwrite existing files in your Elidia home; `--force` only skips the confirmation prompt that fires when the target already has a Elidia installation.
+Restore a previously created Elidia backup into your Elidia home directory. All files in the archive overwrite existing files in your Elidia home; `--force` only skips the confirmation prompt that fires when the target already has an Elidia installation.
 
 | Option | Description |
 |--------|-------------|
@@ -1216,7 +1216,7 @@ Provider plugin selections are saved to `config.yaml`:
 
 General plugin disabled list is stored in `config.yaml` under `plugins.disabled`.
 
-See [Plugins](../user-guide/features/plugins.md) and [Build a Elidia Plugin](../guides/build-a-elidia-plugin.md).
+See [Plugins](../user-guide/features/plugins.md) and [Build an Elidia Plugin](../guides/build-a-elidia-plugin.md).
 
 ## `elidia tools`
 

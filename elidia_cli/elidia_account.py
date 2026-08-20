@@ -213,7 +213,7 @@ def format_elidia_portal_entitlement_message(
     reason = access.reason if access else None
     if reason == "account_missing":
         return (
-            f"Elidia could not find a Elidia Portal account or organisation for this "
+            f"Elidia could not find an Elidia Portal account or organisation for this "
             f"login, so {capability} is unavailable. Run `elidia model` to "
             f"authenticate again; if the problem persists, contact Elidia support."
         )

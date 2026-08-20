@@ -17,7 +17,7 @@ from prompt_toolkit.key_binding import KeyBindings
 
 
 def _make_cli(**kwargs):
-    """Create a ElidiaCLI with prompt_toolkit stubs (same pattern as test_cli_init)."""
+    """Create an ElidiaCLI with prompt_toolkit stubs (same pattern as test_cli_init)."""
     _clean_config = {
         "model": {
             "default": "anthropic/claude-opus-4.6",

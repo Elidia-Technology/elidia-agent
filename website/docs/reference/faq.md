@@ -808,7 +808,7 @@ rsync -av --exclude='elidia-agent' ~/.elidia/ newmachine:~/.elidia/
 
 **Scenario:** After running the Elidia installer, `source ~/.zshrc` gives a permission denied error.
 
-**Cause:** This usually happens when `~/.zshrc` (or `~/.bashrc`) has incorrect file permissions, or when the installer couldn't write to it cleanly. It's not a Elidia-specific issue — it's a shell config permissions problem.
+**Cause:** This usually happens when `~/.zshrc` (or `~/.bashrc`) has incorrect file permissions, or when the installer couldn't write to it cleanly. It's not an Elidia-specific issue — it's a shell config permissions problem.
 
 **Solution:**
 ```bash

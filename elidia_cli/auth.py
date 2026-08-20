@@ -5334,7 +5334,7 @@ def resolve_elidia_runtime_credentials(
 
     api_key = state.get("agent_key")
     if not isinstance(api_key, str) or not api_key:
-        raise AuthError("Failed to resolve a Elidia inference API key",
+        raise AuthError("Failed to resolve an Elidia inference API key",
                         provider="elidia", code="server_error")
 
     expires_at = state.get("agent_key_expires_at")

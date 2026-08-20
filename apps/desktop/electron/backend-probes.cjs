@@ -75,7 +75,7 @@ function canImportElidiaCli(pythonPath) {
  * here -- `--version` is the cheapest "is this binary alive" smoke
  * test that every elidia_cli entry-point has supported since 0.1.
  *
- * @param {string} elidiaCommand - Resolved absolute path to a elidia
+ * @param {string} elidiaCommand - Resolved absolute path to an elidia
  *   executable (or an interpreter+script wrapper).
  * @param {object} [opts]
  * @param {boolean} [opts.shell] - Whether to run through a shell. For

@@ -2708,8 +2708,7 @@ def test_default_spawn_auto_loads_kanban_worker_skill(kanban_home, monkeypatch):
     in its argv so every worker loads the skill automatically, even if
     the profile hasn't wired it into its default skills config.
 
-    We intercept Popen to capture the argv without actually spawning a
-    elidia subprocess (which would hang trying to call an LLM).
+    We intercept Popen to capture the argv without actually spawning an elidia subprocess (which would hang trying to call an LLM).
     """
     # Pretend the bundled kanban-worker skill resolves for this isolated
     # ELIDIA_HOME — the fixture creates an empty tmpdir without the

@@ -14,7 +14,7 @@ If you only have time to set up one thing, set up this. The fastest path:
 elidia setup --portal
 ```
 
-That single command runs the Portal OAuth, lets you pick a Elidia model, sets Elidia as your inference provider in `config.yaml`, and turns on the Tool Gateway. You're ready to `elidia chat` immediately after.
+That single command runs the Portal OAuth, lets you pick an Elidia model, sets Elidia as your inference provider in `config.yaml`, and turns on the Tool Gateway. You're ready to `elidia chat` immediately after.
 
 Don't have a subscription yet? [developer.aiutils.io/manage-subscription](https://developer.aiutils.io/manage-subscription) — sign up, then come back and run the command above.
 
@@ -85,7 +85,7 @@ They are **not recommended for use inside Elidia Agent**, however. Hermes 4 is t
 /model deepseek/deepseek-v4-pro        # cost-effective coder
 ```
 
-The Portal's own [model info page](https://developer.aiutils.io/info) carries the same warning, so this isn't a Elidia-side opinion — it's the official guidance from AiUtils.
+The Portal's own [model info page](https://developer.aiutils.io/info) carries the same warning, so this isn't an Elidia-side opinion — it's the official guidance from AiUtils.
 
 ## Setup
 
@@ -99,7 +99,7 @@ This runs the full setup in one shot:
 
 1. Opens your browser to developer.aiutils.io for OAuth login
 2. Stores the refresh token at `~/.elidia/auth.json`
-3. Lets you pick a Elidia model from the curated list (or skip to keep your current one)
+3. Lets you pick an Elidia model from the curated list (or skip to keep your current one)
 4. Sets Elidia as your inference provider in `~/.elidia/config.yaml` (when you pick a model)
 5. Turns on the Tool Gateway (web, image, TTS, browser routing)
 6. Returns you to your terminal ready to `elidia chat`
@@ -137,7 +137,7 @@ elidia portal tools      # detailed Tool Gateway catalog with per-tool routing
 elidia portal open       # open the subscription management page in your browser
 ```
 
-`elidia portal` (with no subcommand) is the human-readable alias for `elidia auth add elidia --type oauth` — it logs you in, lets you pick a Elidia model, sets Elidia as your inference provider, and offers the Tool Gateway opt-in (identical to `elidia setup --portal`, and the same Elidia flow as the first-time quick setup).
+`elidia portal` (with no subcommand) is the human-readable alias for `elidia auth add elidia --type oauth` — it logs you in, lets you pick an Elidia model, sets Elidia as your inference provider, and offers the Tool Gateway opt-in (identical to `elidia setup --portal`, and the same Elidia flow as the first-time quick setup).
 
 `elidia portal info` gives you the high-level overview:
 

@@ -1,7 +1,7 @@
 """``elidia portal`` — the human-readable entry point for Elidia Portal.
 
 Running ``elidia portal`` with no subcommand performs the one-shot Portal
-onboarding: OAuth login, pick a Elidia model, switch the inference provider to
+onboarding: OAuth login, pick an Elidia model, switch the inference provider to
 Elidia, and offer to enable the Tool Gateway. It is the friendly alias for
 ``elidia auth add elidia --type oauth`` (which still works), is identical to
 ``elidia setup --portal``, and runs the same Elidia flow as the first-time quick
@@ -173,7 +173,7 @@ def _cmd_login(args) -> int:
     This is the human-readable front door for `elidia auth add elidia --type
     oauth`. It reuses the exact wiring behind `elidia setup --portal` (which in
     turn runs the same Elidia flow as the first-time quick setup), so the
-    commands stay in lockstep: device-code login, pick a Elidia model, switch the
+    commands stay in lockstep: device-code login, pick an Elidia model, switch the
     inference provider to Elidia, then offer the Tool Gateway opt-in.
     """
     from elidia_cli.setup import _run_portal_one_shot

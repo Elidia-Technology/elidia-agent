@@ -79,7 +79,7 @@ _POLISHED_TOOLS = {
 
 
 def get_tool_kind(tool_name: str) -> ToolKind:
-    """Return the ACP ToolKind for a elidia tool, defaulting to 'other'."""
+    """Return the ACP ToolKind for an elidia tool, defaulting to 'other'."""
     return TOOL_KIND_MAP.get(tool_name, "other")
 
 

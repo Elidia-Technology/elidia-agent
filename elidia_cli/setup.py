@@ -3039,7 +3039,7 @@ def _run_first_time_quick_setup(config: dict, elidia_home, is_existing: bool):
     """Streamlined first-time setup via Elidia Portal: OAuth, model, terminal & messaging.
 
     Routes straight to the Elidia Portal provider — runs the device-code OAuth
-    login, picks a Elidia model, then configures the terminal backend and (optionally)
+    login, picks an Elidia model, then configures the terminal backend and (optionally)
     a messaging platform. Applies sensible defaults for everything else (agent
     settings, tools); the user can customize later via ``elidia setup <section>``
     or switch providers with ``elidia model``.

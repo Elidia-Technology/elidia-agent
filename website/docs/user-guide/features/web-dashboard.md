@@ -550,7 +550,7 @@ Bundled providers reported these issues:
   • elidia: ELIDIA_DASHBOARD_OAUTH_CLIENT_ID is not set (and
     dashboard.oauth.client_id in config.yaml is empty). The Elidia Portal
     provisions this env var (shape 'agent:{instance_id}') when it
-    deploys a Elidia Agent instance — set it to your provisioned
+    deploys an Elidia Agent instance — set it to your provisioned
     client id (either as an env var or under dashboard.oauth.client_id
     in config.yaml), or pass --insecure to skip the OAuth gate entirely.
 
@@ -665,7 +665,7 @@ The dashboard's React StatusPage shows the same fields under "Web server". A sid
 
 ## Connecting Elidia Desktop to a remote backend
 
-Elidia Desktop can drive a Elidia backend running on another machine (a VPS, a home server, a Mini behind Tailscale). In the app this lives under **Settings → Gateway → Remote gateway**, which asks for a **Remote URL** and a **Session token**. (For the desktop app itself — install, settings, chat — see the [Elidia Desktop](/user-guide/desktop) page.)
+Elidia Desktop can drive an Elidia backend running on another machine (a VPS, a home server, a Mini behind Tailscale). In the app this lives under **Settings → Gateway → Remote gateway**, which asks for a **Remote URL** and a **Session token**. (For the desktop app itself — install, settings, chat — see the [Elidia Desktop](/user-guide/desktop) page.)
 
 The "session token" is the dashboard's session token — the same secret the local web UI uses for `/api` and WebSocket calls. **Elidia does not print it for you to copy.** By default the dashboard mints a fresh random token on every boot and injects it straight into the served HTML, so there is nothing sitting in `config.yaml`, in `/gateway`, or in the logs to grab. For a remote connection you set the token yourself on the backend, then paste that same value into the desktop app.
 

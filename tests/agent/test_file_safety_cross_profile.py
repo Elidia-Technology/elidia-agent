@@ -5,7 +5,7 @@ skills/plugins/cron/memories directory. It's a soft guard — defense in
 depth, NOT a security boundary — but it prevents the agent from silently
 corrupting a profile that belongs to a different session.
 
-Reference: May 2026 incident — a elidia-security profile session
+Reference: May 2026 incident — an elidia-security profile session
 accidentally edited skills under both ~/.elidia/profiles/elidia-security/skills/
 AND ~/.elidia/skills/ (the default profile's skills), realizing only
 afterwards that the second path belonged to a different profile.

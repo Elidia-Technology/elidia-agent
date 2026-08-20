@@ -1014,8 +1014,7 @@ def validate_media_delivery_path(path: str) -> Optional[str]:
     back any file that isn't a credential.
 
     Strict mode (opt-in via ``gateway.strict`` in ``config.yaml`` or
-    ``ELIDIA_MEDIA_DELIVERY_STRICT=1``): the file MUST live under a
-    Elidia-managed cache, under an operator-allowlisted root
+    ``ELIDIA_MEDIA_DELIVERY_STRICT=1``): the file MUST live under an Elidia-managed cache, under an operator-allowlisted root
     (``ELIDIA_MEDIA_ALLOW_DIRS``), or be freshly produced inside the
     configured recency window. Suitable for public-facing bots where
     prompt injection from one user shouldn't be able to exfiltrate the

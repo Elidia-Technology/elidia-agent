@@ -1236,7 +1236,7 @@ def test_reap_orphan_removes_stale_exited_container(monkeypatch):
 
 def test_reap_orphan_spares_recently_exited_container(monkeypatch):
     """A container exited within max_age_seconds must NOT be reaped — that
-    container belongs to a Elidia process that just finished and may be
+    container belongs to an Elidia process that just finished and may be
     about to be replaced. Conservative window prevents racing sibling
     processes."""
     recent = _now_iso(offset_seconds=60)  # 1 minute ago

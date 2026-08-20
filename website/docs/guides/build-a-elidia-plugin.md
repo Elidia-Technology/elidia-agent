@@ -1,11 +1,11 @@
 ---
 sidebar_position: 9
 sidebar_label: "Build a Plugin"
-title: "Build a Elidia Plugin"
+title: "Build an Elidia Plugin"
 description: "Step-by-step guide to building a complete Elidia plugin with tools, hooks, data files, and skills"
 ---
 
-# Build a Elidia Plugin
+# Build an Elidia Plugin
 
 This guide walks through building a complete Elidia plugin from scratch. By the end you'll have a working plugin with multiple tools, lifecycle hooks, shipped data files, and a bundled skill — everything the plugin system supports.
 

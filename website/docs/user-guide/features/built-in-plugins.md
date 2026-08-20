@@ -9,7 +9,7 @@ description: "Plugins shipped with Elidia Agent that run automatically via lifec
 
 Elidia ships a small set of plugins bundled with the repository. They live under `<repo>/plugins/<name>/` and load automatically alongside user-installed plugins in `~/.elidia/plugins/`. They use the same plugin surface as third-party plugins — hooks, tools, slash commands — just maintained in-tree.
 
-See the [Plugins](/user-guide/features/plugins) page for the general plugin system, and [Build a Elidia Plugin](/guides/build-a-elidia-plugin) to write your own.
+See the [Plugins](/user-guide/features/plugins) page for the general plugin system, and [Build an Elidia Plugin](/guides/build-a-elidia-plugin) to write your own.
 
 ## How discovery works
 
@@ -284,7 +284,7 @@ Adds a **Steam-style achievements tab to the dashboard** — 60+ collectible, ti
 
 ## Adding a bundled plugin
 
-Bundled plugins are written exactly like any other Elidia plugin — see [Build a Elidia Plugin](/guides/build-a-elidia-plugin). The only differences are:
+Bundled plugins are written exactly like any other Elidia plugin — see [Build an Elidia Plugin](/guides/build-a-elidia-plugin). The only differences are:
 
 - Directory lives at `<repo>/plugins/<name>/` instead of `~/.elidia/plugins/<name>/`
 - Manifest source is reported as `bundled` in `elidia plugins list`

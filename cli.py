@@ -5307,7 +5307,7 @@ class ElidiaCLI:
                     "[dim]   Fix: Set model.context_length in config.yaml, or increase your server's context setting[/]"
                 )
 
-        # Warn if the configured model is a Elidia Elidia LLM (not agentic)
+        # Warn if the configured model is an Elidia Elidia LLM (not agentic)
         from elidia_cli.model_switch import is_elidia_non_agentic
 
         model_name = getattr(self, "model", "") or ""
@@ -9477,7 +9477,7 @@ class ElidiaCLI:
                     "Your browser_navigate, browser_snapshot, browser_click, and other browser tools now "
                     "control that CDP browser. The command itself is a signal that using browser tools for "
                     "their current browser-related request is expected; do not wait for separate permission "
-                    "just because CDP is connected. This is typically a Elidia-managed isolated debug "
+                    "just because CDP is connected. This is typically an Elidia-managed isolated debug "
                     "profile, not the user's main everyday browser. It is still user-visible and may contain "
                     "pages, logged-in sessions, or cookies in that debug profile, so avoid destructive actions, "
                     "closing tabs, or navigating away unless the user's task calls for it.]"

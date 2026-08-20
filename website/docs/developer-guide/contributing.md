@@ -22,7 +22,7 @@ We value contributions in this order:
 
 ## Common contribution paths
 
-- Building a custom/local tool without modifying Elidia core? Start with [Build a Elidia Plugin](../guides/build-a-elidia-plugin.md)
+- Building a custom/local tool without modifying Elidia core? Start with [Build an Elidia Plugin](../guides/build-a-elidia-plugin.md)
 - Building a new built-in core tool for Elidia itself? Start with [Adding Tools](./adding-tools.md)
 - Building a new skill? Start with [Creating Skills](./creating-skills.md)
 - Building a new inference provider? Start with [Adding Providers](./adding-providers.md)

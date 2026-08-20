@@ -4,7 +4,7 @@
 This script reads the in-repo hardcoded curated lists (``OPENROUTER_MODELS``,
 ``_PROVIDER_MODELS["elidia"]``) and writes them to a JSON manifest that the
 Elidia CLI fetches at runtime. Publishing the catalog through the docs site
-lets maintainers update model lists without shipping a Elidia release.
+lets maintainers update model lists without shipping an Elidia release.
 
 The runtime fetcher falls back to the same in-repo hardcoded lists if the
 manifest is unreachable, so this script is a convenience for keeping the

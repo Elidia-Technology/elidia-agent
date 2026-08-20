@@ -195,7 +195,7 @@ The doctor checks:
 - Whether Gemini OAuth credentials exist for `google-gemini-cli`
 - Whether configured provider credentials can be resolved
 
-For OAuth quota usage, run this inside a Elidia session:
+For OAuth quota usage, run this inside an Elidia session:
 
 ```text
 /gquota

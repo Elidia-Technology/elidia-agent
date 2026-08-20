@@ -744,7 +744,7 @@ function Test-Node {
         Write-Warn "Node.js $version is too old for the desktop build (need ^20.19 or >=22.12)"
     }
 
-    # Prefer a Elidia-managed Node from a previous run over a too-old system one.
+    # Prefer an Elidia-managed Node from a previous run over a too-old system one.
     $managedNode = "$ElidiaHome\node\node.exe"
     if ((Test-Path $managedNode) -and (Test-NodeVersionOk (& $managedNode --version))) {
         $version = & $managedNode --version

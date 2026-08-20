@@ -57,7 +57,7 @@ The center of the app. You get:
 - **Drag-and-drop files** anywhere in the chat area to attach them to your next message.
 - **A right-hand preview rail** — render web pages, files, and tool outputs side by side while you keep chatting.
 
-Chatting against a Elidia instance on another machine instead of the bundled local backend? See [Connecting to a remote backend](#connecting-to-a-remote-backend) below — and for the full picture of how the remote-hosted dashboard connection works (the `/api/ws` chat socket, the `--tui` requirement, session-token pinning, and WebSocket close-code triage), see [Web Dashboard → Connecting Elidia Desktop to a remote backend](./features/web-dashboard.md#connecting-elidia-desktop-to-a-remote-backend).
+Chatting against an Elidia instance on another machine instead of the bundled local backend? See [Connecting to a remote backend](#connecting-to-a-remote-backend) below — and for the full picture of how the remote-hosted dashboard connection works (the `/api/ws` chat socket, the `--tui` requirement, session-token pinning, and WebSocket close-code triage), see [Web Dashboard → Connecting Elidia Desktop to a remote backend](./features/web-dashboard.md#connecting-elidia-desktop-to-a-remote-backend).
 
 ### File browser
 
@@ -108,7 +108,7 @@ The packaged app ships only the Electron shell. On first launch it installs the 
 
 ## Connecting to a remote backend
 
-By default the app starts and manages its own **local** backend. You can instead point it at a Elidia backend running on another machine — a VPS, a home server, or a Mini behind Tailscale — under **Settings → Gateway → Remote gateway**. It asks for two things:
+By default the app starts and manages its own **local** backend. You can instead point it at an Elidia backend running on another machine — a VPS, a home server, or a Mini behind Tailscale — under **Settings → Gateway → Remote gateway**. It asks for two things:
 
 - **Remote URL** — the backend's dashboard URL, e.g. `http://<host>:9119`
 - **Session token** — the backend's dashboard session token

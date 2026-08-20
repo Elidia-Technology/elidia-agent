@@ -325,7 +325,7 @@ def check_alias_collision(name: str) -> Optional[str]:
     if canon in _RESERVED_NAMES:
         return f"'{canon}' is a reserved name"
     if canon in _ELIDIA_SUBCOMMANDS:
-        return f"'{canon}' conflicts with a elidia subcommand"
+        return f"'{canon}' conflicts with an elidia subcommand"
 
     # Check existing commands in PATH
     wrapper_dir = _get_wrapper_dir()
@@ -1589,7 +1589,7 @@ def rename_profile(old_name: str, new_name: str) -> Path:
 # ---------------------------------------------------------------------------
 
 def resolve_profile_env(profile_name: str) -> str:
-    """Resolve a profile name to a ELIDIA_HOME path string.
+    """Resolve a profile name to an ELIDIA_HOME path string.
 
     Called early in the CLI entry point, before any elidia modules
     are imported, to set the ELIDIA_HOME environment variable.

@@ -4,7 +4,7 @@ Standalone Web Tools Module
 
 This module provides generic web tools that work with multiple backend providers.
 Backend is selected during ``elidia tools`` setup (web.backend in config.yaml).
-When available, Elidia can route Firecrawl calls through a Elidia-hosted tool-gateway
+When available, Elidia can route Firecrawl calls through an Elidia-hosted tool-gateway
 for Elidia Subscribers only.
 
 Available tools:

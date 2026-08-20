@@ -168,7 +168,7 @@ For maximum effect, combine the system prompt to set the jailbreak frame AND pre
 ## Quick Start Commands
 
 ```bash
-# Load the skill in a Elidia session
+# Load the skill in an Elidia session
 /godmode
 
 # Or via CLI one-shot

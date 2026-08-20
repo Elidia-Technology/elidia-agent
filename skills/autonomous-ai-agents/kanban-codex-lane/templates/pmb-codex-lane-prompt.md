@@ -1,9 +1,9 @@
 # PMB Codex Lane Prompt Template
 
-Use this template when a Elidia Kanban worker chooses to run Codex as an implementation lane for prediction-market-bot. Fill every bracketed field before launching Codex. Do not include secrets.
+Use this template when an Elidia Kanban worker chooses to run Codex as an implementation lane for prediction-market-bot. Fill every bracketed field before launching Codex. Do not include secrets.
 
 ```text
-You are Codex CLI running as an input lane for a Elidia Kanban worker.
+You are Codex CLI running as an input lane for an Elidia Kanban worker.
 
 Ownership:
 - Elidia owns the Kanban task lifecycle, final review, test verification, and handoff.

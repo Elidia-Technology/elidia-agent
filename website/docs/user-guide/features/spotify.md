@@ -185,7 +185,7 @@ Read-only tools work on Free accounts. Anything that mutates playback or the que
 
 ## Scheduling: Spotify + cron
 
-Because Spotify tools are regular Elidia tools, a cron job running in a Elidia session can trigger playback on any schedule. No new code needed.
+Because Spotify tools are regular Elidia tools, a cron job running in an Elidia session can trigger playback on any schedule. No new code needed.
 
 ### Morning wake-up playlist
 

@@ -584,7 +584,7 @@ def test_get_elidia_auth_status_checks_credential_pool(tmp_path, monkeypatch):
     }))
     monkeypatch.setenv("ELIDIA_HOME", str(elidia_home))
 
-    # Seed the credential pool with a Elidia entry
+    # Seed the credential pool with an Elidia entry
     from agent.credential_pool import PooledCredential, load_pool
     pool = load_pool("elidia")
     token = _invoke_jwt(seconds=3600)
@@ -1059,7 +1059,7 @@ class TestLoginElidiaSkipKeepsCurrent:
         assert auth_after["providers"]["openrouter"]["api_key"] == "sk-or-fake"
 
     def test_picking_model_switches_to_elidia(self, tmp_path, monkeypatch):
-        """User picks a Elidia model → provider flips to elidia with that model."""
+        """User picks an Elidia model → provider flips to elidia with that model."""
         import argparse
         import yaml
         from elidia_cli.auth import PROVIDER_REGISTRY, _login_elidia
@@ -1196,7 +1196,7 @@ def test_persist_elidia_credentials_allows_recovery_from_401(tmp_path, monkeypat
     must succeed (not raise "Elidia is not logged into Elidia Portal").
 
     This is the exact path that run_agent.py's `_try_refresh_elidia_client_credentials`
-    calls after a Elidia 401 — before the fix it would raise AuthError because
+    calls after an Elidia 401 — before the fix it would raise AuthError because
     providers.elidia was empty.
     """
     from elidia_cli.auth import (
@@ -1389,7 +1389,7 @@ def test_refresh_token_reuse_detection_surfaces_actionable_message():
     ``error_description`` containing "reuse detected", Elidia must surface an
     actionable message explaining that an external process consumed the
     refresh token.  The default opaque "Refresh token reuse detected; please
-    re-authenticate" string led users to report this as a Elidia persistence
+    re-authenticate" string led users to report this as an Elidia persistence
     bug when the true cause is external RT consumption (monitoring scripts,
     custom self-heal hooks).
     """

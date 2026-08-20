@@ -122,7 +122,7 @@ elidia config set model.default anthropic/claude-sonnet-4.6
 
 Hermes-4-70B and Hermes-4-405B are available on the Portal at deep discounts, but they're **chat/reasoning models**, not tool-call-tuned. They will struggle with multi-step agent loops. Use them via [Elidia Chat](https://chat.aiutils.io) for conversation/research work, or through the [subscription proxy](/user-guide/features/subscription-proxy) from non-agent tools. For Elidia Agent itself, stick to the frontier agentic models above.
 
-The Portal's own [info page](https://developer.aiutils.io/info) carries this warning too — it's the official Elidia guidance, not just a Elidia-side opinion.
+The Portal's own [info page](https://developer.aiutils.io/info) carries this warning too — it's the official Elidia guidance, not just an Elidia-side opinion.
 
 ## 6. (Optional) Customize Tool Gateway routing
 

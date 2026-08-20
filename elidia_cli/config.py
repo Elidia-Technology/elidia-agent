@@ -128,7 +128,7 @@ _ENV_VAR_NAME_DENYLIST: frozenset[str] = frozenset({
     # Git
     "GIT_SSH_COMMAND", "GIT_EXEC_PATH", "GIT_SHELL",
     # Elidia runtime location — never via dashboard env writer.
-    # NOT a ELIDIA_* blanket: integration credentials (ELIDIA_GEMINI_*,
+    # NOT an ELIDIA_* blanket: integration credentials (ELIDIA_GEMINI_*,
     # ELIDIA_LANGFUSE_*, ELIDIA_SPOTIFY_*, ...) ARE allowed.
     "ELIDIA_HOME", "ELIDIA_PROFILE", "ELIDIA_CONFIG", "ELIDIA_ENV",
 })
@@ -1995,7 +1995,7 @@ DEFAULT_CONFIG = {
     # Remotely-hosted model catalog manifest.  When enabled, the CLI fetches
     # curated model lists for OpenRouter and Elidia Portal from this URL,
     # falling back to the in-repo snapshot on network failure.  Lets us
-    # update model picker lists without shipping a elidia-agent release.
+    # update model picker lists without shipping an elidia-agent release.
     # The default URL is the aiutils.io-hosted manifest.
     "model_catalog": {
         "enabled": True,

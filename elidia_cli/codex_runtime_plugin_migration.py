@@ -534,7 +534,7 @@ def _looks_like_test_tempdir(path: str) -> bool:
     pytest tempdirs live under ``pytest-of-<user>/pytest-<n>/`` (created via
     ``tmp_path`` / ``tmp_path_factory``) and are reaped between sessions.
     macOS routes ``/tmp`` through ``/private/var/folders/<…>/T`` which is
-    what pytest's tempdir factory uses by default. If a ELIDIA_HOME pointing
+    what pytest's tempdir factory uses by default. If an ELIDIA_HOME pointing
     at one of those paths is burned into ``~/.codex/config.toml``, every
     codex-routed elidia-tools call fails silently once the directory is GC'd.
 
@@ -560,7 +560,7 @@ def _build_elidia_tools_mcp_entry() -> dict:
     this for browser/web/delegate_task/vision/memory/skills tools.
 
     The command runs the worktree's Python via the current sys.executable
-    so a elidia installed under /opt/, /usr/local/, or a venv all work.
+    so an elidia installed under /opt/, /usr/local/, or a venv all work.
     ELIDIA_HOME and PYTHONPATH are passed through so the spawned process
     sees the same config + module layout the user is running."""
     import sys

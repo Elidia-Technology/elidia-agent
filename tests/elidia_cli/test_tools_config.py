@@ -714,7 +714,7 @@ def test_fresh_install_browser_default_is_free_local_not_paid_elidia():
     backend, never the paid Elidia Subscription gateway.
 
     Regression: the Elidia row used to sort first, so the menu cursor defaulted
-    to index 0 (Elidia) and pressing Enter walked users straight into a Elidia
+    to index 0 (Elidia) and pressing Enter walked users straight into an Elidia
     Portal login for a paid offering (Javier's bug, June 2026).
     """
     from elidia_cli.tools_config import _detect_active_provider_index
@@ -823,7 +823,7 @@ def test_first_install_elidia_auto_configures_managed_defaults(monkeypatch):
 
 
 def test_first_install_elidia_auto_configures_video_gen(monkeypatch):
-    """When a Elidia subscriber checks video_gen in the toolset checklist,
+    """When an Elidia subscriber checks video_gen in the toolset checklist,
     apply_elidia_managed_defaults must write video_gen.provider and
     video_gen.use_gateway so the FAL plugin can route through the gateway
     at runtime.  Regression test for the bug where video_gen was marked as
@@ -1376,7 +1376,7 @@ def test_reconfigure_provider_runs_post_setup_for_env_var_providers(
 
 
 def test_configure_managed_provider_blocks_when_not_entitled(monkeypatch):
-    """Selecting a Elidia-managed backend without paid access writes no config."""
+    """Selecting an Elidia-managed backend without paid access writes no config."""
     monkeypatch.setattr(
         "elidia_cli.elidia_subscription.ensure_elidia_portal_access",
         lambda **kwargs: False,

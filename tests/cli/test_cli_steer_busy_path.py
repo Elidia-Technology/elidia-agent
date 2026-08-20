@@ -27,7 +27,7 @@ from unittest.mock import MagicMock, patch
 
 
 def _make_cli():
-    """Create a ElidiaCLI instance with prompt_toolkit stubbed out."""
+    """Create an ElidiaCLI instance with prompt_toolkit stubbed out."""
     _clean_config = {
         "model": {
             "default": "anthropic/claude-opus-4.6",

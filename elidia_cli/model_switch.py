@@ -1237,7 +1237,7 @@ def list_authenticated_providers(
     # "elidia" pulls from the remote model-catalog manifest published at
     # https://share.aiutils.io/elidia-elidia/model-catalog.json so
     # newly added Portal models surface in the /model picker without
-    # requiring a Elidia release. Falls back to the in-repo
+    # requiring an Elidia release. Falls back to the in-repo
     # _PROVIDER_MODELS["elidia"] snapshot when the manifest is unreachable.
     curated["elidia"] = get_curated_elidia_model_ids()
     # Ollama Cloud uses dynamic discovery (no static curated list)

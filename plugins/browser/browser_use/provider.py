@@ -7,7 +7,7 @@ is now the canonical implementation.
 
 Browser Use is the only browser backend with dual auth: a direct
 ``BROWSER_USE_API_KEY`` for self-billed users, or the managed Elidia tool
-gateway (which Elidia uses to bill Browser Use sessions to a Elidia
+gateway (which Elidia uses to bill Browser Use sessions to an Elidia
 subscription). The dispatch order — direct API key first, managed gateway
 second — preserves the pre-migration behaviour in
 ``tools.browser_providers.browser_use.BrowserUseProvider._get_config_or_none``.

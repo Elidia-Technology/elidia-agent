@@ -231,7 +231,7 @@ def get_bundled_skills_dir(default: Path | None = None) -> Path:
 
 
 def get_elidia_dir(new_subpath: str, old_name: str) -> Path:
-    """Resolve a Elidia subdirectory with backward compatibility.
+    """Resolve an Elidia subdirectory with backward compatibility.
 
     New installs get the consolidated layout (e.g. ``cache/images``).
     Existing installs that already have the old path (e.g. ``image_cache``)

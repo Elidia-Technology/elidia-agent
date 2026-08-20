@@ -2608,7 +2608,7 @@ class TestCheckSendMessage:
 
     def test_kanban_task_env_short_circuits_before_gateway_check(self, monkeypatch):
         """Honoring ELIDIA_KANBAN_TASK must not depend on importing or calling
-        gateway.status — the worker may run with a ELIDIA_HOME that has no
+        gateway.status — the worker may run with an ELIDIA_HOME that has no
         gateway.pid, and we don't want that import path to be load-bearing."""
         from tools.send_message_tool import _check_send_message
 

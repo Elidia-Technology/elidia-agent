@@ -940,7 +940,7 @@ def ensure_elidia_portal_access(
     """Make sure the user is entitled to the Elidia Tool Gateway, logging in if
     needed.
 
-    Used by ``elidia tools`` when a user selects a Elidia-managed Tool Gateway
+    Used by ``elidia tools`` when a user selects an Elidia-managed Tool Gateway
     backend (e.g. "Firecrawl (Elidia Portal)").  Unlike ``elidia model``'s Elidia
     login, this:
 
@@ -1024,7 +1024,7 @@ def _run_elidia_portal_login_only(*, capability: str) -> bool:
         return False
 
     print()
-    print(f"  {capability} requires a Elidia Portal login.")
+    print(f"  {capability} requires an Elidia Portal login.")
     try:
         proceed = input("  Log in to Elidia Portal now? [Y/n]: ").strip().lower()
     except (EOFError, KeyboardInterrupt):

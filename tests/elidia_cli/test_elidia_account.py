@@ -544,4 +544,4 @@ def test_entitlement_message_for_account_missing():
     message = format_elidia_portal_entitlement_message(info, capability="Tool Gateway")
 
     assert message is not None
-    assert "could not find a Elidia Portal account or organisation" in message
+    assert "could not find an Elidia Portal account or organisation" in message

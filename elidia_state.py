@@ -3709,7 +3709,7 @@ class SessionDB:
     ) -> None:
         """Bind one Telegram DM topic thread to one Elidia session.
 
-        A Elidia session may only be linked to one Telegram topic in MVP.
+        An Elidia session may only be linked to one Telegram topic in MVP.
         Rebinding the same topic to the same session is idempotent; trying to
         link the same session to a different topic raises ValueError.
         """
@@ -3762,7 +3762,7 @@ class SessionDB:
         self._execute_write(_do)
 
     def is_telegram_session_linked_to_topic(self, *, session_id: str) -> bool:
-        """Return True if a Elidia session is already bound to any Telegram DM topic.
+        """Return True if an Elidia session is already bound to any Telegram DM topic.
 
         Read-only: does NOT trigger the telegram-topic migration. If the
         topic-mode tables have not been created yet (i.e. nobody has run
