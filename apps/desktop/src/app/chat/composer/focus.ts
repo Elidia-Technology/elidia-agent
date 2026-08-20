@@ -23,8 +23,8 @@ interface InsertDetail {
   text: string
 }
 
-const FOCUS_EVENT = 'hermes:composer-focus'
-const INSERT_EVENT = 'hermes:composer-insert'
+const FOCUS_EVENT = 'elidia:composer-focus'
+const INSERT_EVENT = 'elidia:composer-insert'
 
 let activeTarget: ComposerTarget = 'main'
 

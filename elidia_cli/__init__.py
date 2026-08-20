@@ -1,14 +1,14 @@
 """
-Hermes CLI - Unified command-line interface for Hermes Agent.
+Elidia CLI - Unified command-line interface for Elidia Agent.
 
 Provides subcommands for:
-- hermes chat          - Interactive chat (same as ./hermes)
-- hermes gateway       - Run gateway in foreground
-- hermes gateway start - Start gateway service
-- hermes gateway stop  - Stop gateway service
-- hermes setup         - Interactive setup wizard
-- hermes status        - Show status of all components
-- hermes cron          - Manage cron jobs
+- elidia chat          - Interactive chat (same as ./elidia)
+- elidia gateway       - Run gateway in foreground
+- elidia gateway start - Start gateway service
+- elidia gateway stop  - Stop gateway service
+- elidia setup         - Interactive setup wizard
+- elidia status        - Show status of all components
+- elidia cron          - Manage cron jobs
 """
 
 import os

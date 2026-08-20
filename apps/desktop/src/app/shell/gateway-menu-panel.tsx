@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Activity, AlertCircle } from '@/lib/icons'
 import type { RuntimeReadinessResult } from '@/lib/runtime-readiness'
 import { cn } from '@/lib/utils'
-import type { StatusResponse } from '@/types/hermes'
+import type { StatusResponse } from '@/types/elidia'
 
 interface GatewayMenuPanelProps {
   gatewayState: string

@@ -156,7 +156,7 @@ class TestConfigPrompt:
         not force a setup prompt on the user."""
         from elidia_cli import tools_config
 
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
         monkeypatch.delenv("FAL_KEY", raising=False)
 
         image_gen_registry.register_provider(_FakeProvider("avail-img", available=True))
@@ -166,7 +166,7 @@ class TestConfigPrompt:
     def test_image_gen_still_prompts_when_nothing_available(self, monkeypatch, tmp_path):
         from elidia_cli import tools_config
 
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
         monkeypatch.delenv("FAL_KEY", raising=False)
 
         image_gen_registry.register_provider(_FakeProvider("unavail-img", available=False))
@@ -181,7 +181,7 @@ class TestConfigWriting:
         ``image_gen.provider`` and ``image_gen.model``."""
         from elidia_cli import tools_config
 
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
         image_gen_registry.register_provider(_FakeProvider("noenv", schema={
             "name": "NoEnv",
             "badge": "free",
@@ -208,7 +208,7 @@ class TestConfigWriting:
         and onto the selected plugin provider."""
         from elidia_cli import tools_config
 
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
         image_gen_registry.register_provider(_FakeProvider("testopenai"))
         monkeypatch.setattr(tools_config, "_prompt_choice", lambda *a, **kw: 0)
         monkeypatch.setattr(tools_config, "_prompt", lambda *a, **kw: "")
@@ -231,21 +231,21 @@ class TestConfigWriting:
         assert config["image_gen"]["model"] == "testopenai-model-v1"
         assert config["image_gen"]["use_gateway"] is False
 
-    def test_plugin_provider_active_overrides_managed_nous_active_label(self, monkeypatch):
+    def test_plugin_provider_active_overrides_managed_elidia_active_label(self, monkeypatch):
         from elidia_cli import tools_config
 
         monkeypatch.setattr(
             tools_config,
-            "get_nous_subscription_features",
+            "get_elidia_subscription_features",
             lambda config, **kwargs: SimpleNamespace(
-                features={"image_gen": SimpleNamespace(managed_by_nous=True)}
+                features={"image_gen": SimpleNamespace(managed_by_elidia=True)}
             ),
         )
 
         config = {"image_gen": {"provider": "openai", "use_gateway": False}}
-        nous_row = {
-            "name": "Nous Subscription",
-            "managed_nous_feature": "image_gen",
+        elidia_row = {
+            "name": "Elidia Subscription",
+            "managed_elidia_feature": "image_gen",
         }
         openai_row = {
             "name": "OpenAI",
@@ -253,7 +253,7 @@ class TestConfigWriting:
         }
 
         assert tools_config._is_provider_active(openai_row, config) is True
-        assert tools_config._is_provider_active(nous_row, config) is False
+        assert tools_config._is_provider_active(elidia_row, config) is False
 
     def test_reconfiguring_fal_clears_plugin_provider(self, monkeypatch):
         from elidia_cli import tools_config

@@ -1,8 +1,8 @@
-"""Tests for SIGHUP protection and stdout mirroring in ``hermes update``.
+"""Tests for SIGHUP protection and stdout mirroring in ``elidia update``.
 
 Covers ``_UpdateOutputStream``, ``_install_hangup_protection``, and
 ``_finalize_update_output`` in ``elidia_cli/main.py``.  These exist so
-that ``hermes update`` survives a terminal disconnect mid-install
+that ``elidia update`` survives a terminal disconnect mid-install
 (SSH drop, shell close) without leaving the venv half-installed.
 """
 
@@ -181,11 +181,11 @@ class TestInstallHangupProtection:
     )
     def test_installs_sighup_ignore(self, tmp_path, monkeypatch):
         """SIGHUP should be set to SIG_IGN so SSH disconnect doesn't kill the update."""
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-        # Clear cached get_hermes_home if present
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
+        # Clear cached get_elidia_home if present
         import elidia_cli.config as _cfg
-        if hasattr(_cfg, "_HERMES_HOME_CACHE"):
-            _cfg._HERMES_HOME_CACHE = None  # type: ignore[attr-defined]
+        if hasattr(_cfg, "_ELIDIA_HOME_CACHE"):
+            _cfg._ELIDIA_HOME_CACHE = None  # type: ignore[attr-defined]
 
         original_handler = signal.getsignal(signal.SIGHUP)
         state = _install_hangup_protection(gateway_mode=False)
@@ -198,11 +198,11 @@ class TestInstallHangupProtection:
             signal.signal(signal.SIGHUP, original_handler)
 
     def test_wraps_stdout_and_stderr_with_mirror(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
         # Nuke any cached home path
         import elidia_cli.config as _cfg
-        if hasattr(_cfg, "_HERMES_HOME_CACHE"):
-            _cfg._HERMES_HOME_CACHE = None  # type: ignore[attr-defined]
+        if hasattr(_cfg, "_ELIDIA_HOME_CACHE"):
+            _cfg._ELIDIA_HOME_CACHE = None  # type: ignore[attr-defined]
 
         prev_out, prev_err = sys.stdout, sys.stderr
         state = _install_hangup_protection(gateway_mode=False)
@@ -221,7 +221,7 @@ class TestInstallHangupProtection:
             assert log_path.exists()
             contents = log_path.read_text(encoding="utf-8")
             assert "checking mirror" in contents
-            assert "hermes update started" in contents
+            assert "elidia update started" in contents
         finally:
             _finalize_update_output(state)
             # Sanity-check restoration
@@ -229,10 +229,10 @@ class TestInstallHangupProtection:
             assert sys.stderr is prev_err
 
     def test_logs_dir_created_if_missing(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
         import elidia_cli.config as _cfg
-        if hasattr(_cfg, "_HERMES_HOME_CACHE"):
-            _cfg._HERMES_HOME_CACHE = None  # type: ignore[attr-defined]
+        if hasattr(_cfg, "_ELIDIA_HOME_CACHE"):
+            _cfg._ELIDIA_HOME_CACHE = None  # type: ignore[attr-defined]
 
         # No logs/ dir yet.
         assert not (tmp_path / "logs").exists()
@@ -245,7 +245,7 @@ class TestInstallHangupProtection:
             _finalize_update_output(state)
 
     def test_non_fatal_if_log_setup_fails(self, monkeypatch):
-        """If get_hermes_home() raises, stdio must be left untouched but SIGHUP still handled."""
+        """If get_elidia_home() raises, stdio must be left untouched but SIGHUP still handled."""
         prev_out, prev_err = sys.stdout, sys.stderr
 
         def _boom():
@@ -253,7 +253,7 @@ class TestInstallHangupProtection:
 
         # Patch the import inside _install_hangup_protection.
         monkeypatch.setattr(
-            "elidia_cli.config.get_hermes_home", _boom, raising=True
+            "elidia_cli.config.get_elidia_home", _boom, raising=True
         )
 
         original_handler = (
@@ -285,10 +285,10 @@ class TestFinalizeUpdateOutput:
         _finalize_update_output(None)  # must not raise
 
     def test_restores_streams_and_closes_log(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
         import elidia_cli.config as _cfg
-        if hasattr(_cfg, "_HERMES_HOME_CACHE"):
-            _cfg._HERMES_HOME_CACHE = None  # type: ignore[attr-defined]
+        if hasattr(_cfg, "_ELIDIA_HOME_CACHE"):
+            _cfg._ELIDIA_HOME_CACHE = None  # type: ignore[attr-defined]
 
         prev_out = sys.stdout
         state = _install_hangup_protection(gateway_mode=False)

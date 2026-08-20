@@ -1,6 +1,6 @@
 # CLAUDE.md — Elidia Agent V2 CLI
 
-Multi-platform AI agent (Hermes fork). Default AI provider = **AiUtils.io Developer API** (user supplies `ak-dev-*` key).
+Multi-platform AI agent (Elidia fork). Default AI provider = **AiUtils.io Developer API** (user supplies `ak-dev-*` key).
 
 ## Repo & deploy
 - Source of truth (private GitLab): `Saleem/elidia-agent-cli-v2` — branch `master` (protected). Work directly on master; never feature branches.
@@ -19,12 +19,12 @@ Multi-platform AI agent (Hermes fork). Default AI provider = **AiUtils.io Develo
 - **B3 / B6 / B7 / B8 ⬜ TODO** — API-knowledge layer, Portal RAG bridge, deep-research bridge, domain routing.
 
 ## Next tasks (in order)
-1. **Rebrand:** `pyproject.toml` `name = "hermes-agent"` → `"elidia-agent-cli"`, `version = "0.15.1"` → `"2.0.0"`.
+1. **Rebrand:** `pyproject.toml` `name = "elidia-agent"` → `"elidia-agent-cli"`, `version = "0.15.1"` → `"2.0.0"`.
 2. **B5 hard confirm** — extend the runner so tools can reach `agent.clarify_callback` (or add a credit-confirm path), then confirm-before-charge becomes possible.
 3. **B3 API-knowledge layer** — lazy-fetch + inject model catalog + service schemas.
 
 ## Key facts
 - `aiutils_sdk` v0.4.0: `AiUtils(api_key, base_url="https://developer-api.aiutils.io")`; namespaces `generations` / `wallet` / `tools` / `embeddings`. Lazy-imported; NOT a declared dependency (optional — `check_fn` fail-closes).
 - Off-by-default toolsets: `elidia_cli/tools_config.py:99` `_DEFAULT_OFF_TOOLSETS` (includes `aiutils`).
-- Hermes tool pattern: `registry.register(name, toolset, schema, handler, check_fn, requires_env, is_async, emoji, ...)`; auto-discovered from `tools/*.py` with top-level `register()`. Handlers are `def handler(args, **kw)` and return JSON via `tool_error()` / `tool_result()`.
-- Full Hermes project conventions: see `AGENTS.md`.
+- Elidia tool pattern: `registry.register(name, toolset, schema, handler, check_fn, requires_env, is_async, emoji, ...)`; auto-discovered from `tools/*.py` with top-level `register()`. Handlers are `def handler(args, **kw)` and return JSON via `tool_error()` / `tool_result()`.
+- Full Elidia project conventions: see `AGENTS.md`.

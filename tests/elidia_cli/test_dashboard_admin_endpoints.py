@@ -16,20 +16,20 @@ def _client():
     except ImportError:
         pytest.skip("fastapi/starlette not installed")
     import elidia_state
-    from elidia_constants import get_hermes_home
+    from elidia_constants import get_elidia_home
     from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
     client = TestClient(app)
     client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
-    # Keep the state DB under the isolated HERMES_HOME for any handler that
+    # Keep the state DB under the isolated ELIDIA_HOME for any handler that
     # touches it.
-    elidia_state.DEFAULT_DB_PATH = get_hermes_home() / "state.db"
+    elidia_state.DEFAULT_DB_PATH = get_elidia_home() / "state.db"
     return client, _SESSION_HEADER_NAME
 
 
 class TestMcpEndpoints:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, self.header = _client()
 
     def test_list_add_remove_roundtrip(self):
@@ -106,7 +106,7 @@ class TestMcpEndpoints:
 
 class TestCredentialPoolEndpoints:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_add_list_remove_and_cli_parity(self):
@@ -142,11 +142,11 @@ class TestCredentialPoolEndpoints:
 
 class TestMemoryEndpoints:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
-        from elidia_constants import get_hermes_home
+        from elidia_constants import get_elidia_home
 
-        (get_hermes_home() / "memories").mkdir(parents=True, exist_ok=True)
+        (get_elidia_home() / "memories").mkdir(parents=True, exist_ok=True)
 
     def test_status_and_select(self):
         data = self.client.get("/api/memory").json()
@@ -161,9 +161,9 @@ class TestMemoryEndpoints:
         assert r.status_code == 400
 
     def test_reset_targets(self):
-        from elidia_constants import get_hermes_home
+        from elidia_constants import get_elidia_home
 
-        mem = get_hermes_home() / "memories"
+        mem = get_elidia_home() / "memories"
         (mem / "MEMORY.md").write_text("notes")
         (mem / "USER.md").write_text("user")
 
@@ -178,7 +178,7 @@ class TestMemoryEndpoints:
 
 class TestPairingEndpoints:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_list_and_bad_approve(self):
@@ -192,7 +192,7 @@ class TestPairingEndpoints:
 
 class TestWebhookEndpoints:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_list_disabled_and_create_blocked(self):
@@ -204,7 +204,7 @@ class TestWebhookEndpoints:
 
 class TestOpsEndpoints:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_hooks_list_reads_config(self):
@@ -265,7 +265,7 @@ class TestOpsEndpoints:
 
 class TestSystemStatsEndpoint:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_stats_shape(self):
@@ -273,7 +273,7 @@ class TestSystemStatsEndpoint:
         assert r.status_code == 200
         s = r.json()
         # Identity fields always present (stdlib-sourced).
-        for key in ("os", "arch", "hostname", "python_version", "hermes_version"):
+        for key in ("os", "arch", "hostname", "python_version", "elidia_version"):
             assert key in s and s[key]
         # psutil flag tells the UI whether the richer metrics are populated.
         assert "psutil" in s
@@ -281,7 +281,7 @@ class TestSystemStatsEndpoint:
 
 class TestCuratorEndpoints:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_status_and_pause_toggle(self):
@@ -299,7 +299,7 @@ class TestCuratorEndpoints:
 
 class TestPortalEndpoint:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_status_shape(self):
@@ -312,7 +312,7 @@ class TestPortalEndpoint:
 
 class TestSessionManagementEndpoints:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
         from elidia_state import SessionDB
 
@@ -348,7 +348,7 @@ class TestSessionManagementEndpoints:
 
 class TestSkillsHubSearchEndpoint:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_empty_query_returns_empty(self):
@@ -361,7 +361,7 @@ class TestSkillsHubSearchEndpoint:
 
 class TestWebhookToggleEndpoint:
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
         # Enable the webhook platform so a subscription can be created.
         from elidia_cli.config import load_config, save_config
@@ -392,7 +392,7 @@ class TestAdminEndpointsAuthGate:
     """Every admin endpoint must sit behind the dashboard session-token gate."""
 
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         from starlette.testclient import TestClient
         from elidia_cli.web_server import app
 
@@ -412,7 +412,7 @@ class TestAdminEndpointsAuthGate:
             "/api/curator",
             "/api/portal",
             "/api/system/stats",
-            "/api/hermes/update/check",
+            "/api/elidia/update/check",
         ],
     )
     def test_gated(self, path):
@@ -421,15 +421,15 @@ class TestAdminEndpointsAuthGate:
 
 
 class TestUpdateCheckEndpoint:
-    """``GET /api/hermes/update/check`` reports availability without applying.
+    """``GET /api/elidia/update/check`` reports availability without applying.
 
     Powers the dashboard's check-before-you-update flow: the System page
     shows the commit-behind count and asks the user to confirm before
-    ``POST /api/hermes/update`` runs ``hermes update``.
+    ``POST /api/elidia/update`` runs ``elidia update``.
     """
 
     @pytest.fixture(autouse=True)
-    def _setup(self, _isolate_hermes_home):
+    def _setup(self, _isolate_elidia_home):
         self.client, _ = _client()
 
     def test_git_install_reports_behind_count(self, monkeypatch):
@@ -441,7 +441,7 @@ class TestUpdateCheckEndpoint:
 
         monkeypatch.setattr(banner, "check_for_updates", lambda: 5)
 
-        r = self.client.get("/api/hermes/update/check")
+        r = self.client.get("/api/elidia/update/check")
         assert r.status_code == 200
         body = r.json()
         assert {
@@ -466,7 +466,7 @@ class TestUpdateCheckEndpoint:
         monkeypatch.setattr(ws, "detect_install_method", lambda *a, **k: "git")
         monkeypatch.setattr(banner, "check_for_updates", lambda: 0)
 
-        body = self.client.get("/api/hermes/update/check").json()
+        body = self.client.get("/api/elidia/update/check").json()
         assert body["behind"] == 0
         assert body["update_available"] is False
 
@@ -474,7 +474,7 @@ class TestUpdateCheckEndpoint:
         import elidia_cli.web_server as ws
 
         monkeypatch.setattr(ws, "detect_install_method", lambda *a, **k: "docker")
-        body = self.client.get("/api/hermes/update/check").json()
+        body = self.client.get("/api/elidia/update/check").json()
         # Docker images are immutable — the dashboard can't apply an update.
         assert body["can_apply"] is False
         assert body["message"]
@@ -491,7 +491,7 @@ class TestUpdateCheckEndpoint:
 
         monkeypatch.setattr(banner, "check_for_updates", _boom)
         # A failed check must not 500 — it returns behind=null with guidance.
-        r = self.client.get("/api/hermes/update/check")
+        r = self.client.get("/api/elidia/update/check")
         assert r.status_code == 200
         body = r.json()
         assert body["behind"] is None

@@ -19,13 +19,13 @@ import pytest
 
 
 @pytest.fixture()
-def hermes_home(tmp_path, monkeypatch):
-    home = tmp_path / ".hermes"
+def elidia_home(tmp_path, monkeypatch):
+    home = tmp_path / ".elidia"
     home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELIDIA_HOME", str(home))
 
-    # Bust the goal-module DB cache so it re-resolves HERMES_HOME.
+    # Bust the goal-module DB cache so it re-resolves ELIDIA_HOME.
     from elidia_cli import goals
 
     goals._DB_CACHE.clear()
@@ -34,7 +34,7 @@ def hermes_home(tmp_path, monkeypatch):
 
 
 @pytest.fixture()
-def server(hermes_home):
+def server(elidia_home):
     with patch.dict(
         "sys.modules",
         {
@@ -187,7 +187,7 @@ def test_goal_requires_session(server):
 
 def test_slash_exec_rejects_goal_routes_to_command_dispatch(server, session):
     """slash.exec must reject /goal with 4018 so the TUI client falls through
-    to command.dispatch. Without this, the HermesCLI slash-worker subprocess
+    to command.dispatch. Without this, the ElidiaCLI slash-worker subprocess
     would set the goal but silently drop the kickoff — the queue is in-proc."""
     sid, _, _ = session
     r = _call(server, "slash.exec", command="goal status", session_id=sid)

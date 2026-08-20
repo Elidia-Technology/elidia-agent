@@ -23,14 +23,14 @@
  * terminal pane keeps working unimpaired.
  */
 
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Card } from "@nous-research/ui/ui/components/card";
+import { Button } from "@aiutils/ui/ui/components/button";
+import { Badge } from "@aiutils/ui/ui/components/badge";
+import { Card } from "@aiutils/ui/ui/components/card";
 
 import { ModelPickerDialog } from "@/components/ModelPickerDialog";
 import { ToolCall, type ToolEntry } from "@/components/ToolCall";
 import { GatewayClient, type ConnectionState } from "@/lib/gatewayClient";
-import { HERMES_BASE_PATH, buildWsAuthParam } from "@/lib/api";
+import { ELIDIA_BASE_PATH, buildWsAuthParam } from "@/lib/api";
 
 import { cn } from "@/lib/utils";
 import { AlertCircle, ChevronDown, RefreshCw } from "lucide-react";
@@ -170,7 +170,7 @@ export function ChatSidebar({ channel, className }: ChatSidebarProps) {
       const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
       const qs = new URLSearchParams({ [authName]: authValue, channel });
       ws = new WebSocket(
-        `${proto}//${window.location.host}${HERMES_BASE_PATH}/api/events?${qs.toString()}`,
+        `${proto}//${window.location.host}${ELIDIA_BASE_PATH}/api/events?${qs.toString()}`,
       );
 
       // `unmounting` suppresses the banner during cleanup — `ws.close()`

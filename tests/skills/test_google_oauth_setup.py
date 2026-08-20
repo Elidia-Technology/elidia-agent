@@ -258,67 +258,67 @@ class TestExchangeAuthCode:
         assert not setup_module.PENDING_AUTH_PATH.exists()
 
 
-class TestHermesConstantsFallback:
-    """Tests for _hermes_home.py fallback when elidia_constants is unavailable."""
+class TestElidiaConstantsFallback:
+    """Tests for _elidia_home.py fallback when elidia_constants is unavailable."""
 
     HELPER_PATH = (
         Path(__file__).resolve().parents[2]
-        / "skills/productivity/google-workspace/scripts/_hermes_home.py"
+        / "skills/productivity/google-workspace/scripts/_elidia_home.py"
     )
 
     def _load_helper(self, monkeypatch):
-        """Load _hermes_home.py with elidia_constants blocked."""
+        """Load _elidia_home.py with elidia_constants blocked."""
         monkeypatch.setitem(sys.modules, "elidia_constants", None)
-        spec = importlib.util.spec_from_file_location("_hermes_home_test", self.HELPER_PATH)
+        spec = importlib.util.spec_from_file_location("_elidia_home_test", self.HELPER_PATH)
         module = importlib.util.module_from_spec(spec)
         assert spec.loader is not None
         spec.loader.exec_module(module)
         return module
 
-    def test_fallback_uses_hermes_home_env_var(self, monkeypatch, tmp_path):
-        """When elidia_constants is missing, HERMES_HOME comes from env var."""
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path / "custom-hermes"))
+    def test_fallback_uses_elidia_home_env_var(self, monkeypatch, tmp_path):
+        """When elidia_constants is missing, ELIDIA_HOME comes from env var."""
+        monkeypatch.setenv("ELIDIA_HOME", str(tmp_path / "custom-elidia"))
         module = self._load_helper(monkeypatch)
-        assert module.get_hermes_home() == tmp_path / "custom-hermes"
+        assert module.get_elidia_home() == tmp_path / "custom-elidia"
 
-    def test_fallback_defaults_to_dot_hermes(self, monkeypatch):
-        """When elidia_constants is missing and HERMES_HOME unset, default to ~/.hermes."""
-        monkeypatch.delenv("HERMES_HOME", raising=False)
+    def test_fallback_defaults_to_dot_elidia(self, monkeypatch):
+        """When elidia_constants is missing and ELIDIA_HOME unset, default to ~/.elidia."""
+        monkeypatch.delenv("ELIDIA_HOME", raising=False)
         module = self._load_helper(monkeypatch)
-        assert module.get_hermes_home() == Path.home() / ".hermes"
+        assert module.get_elidia_home() == Path.home() / ".elidia"
 
-    def test_fallback_ignores_empty_hermes_home(self, monkeypatch):
-        """Empty/whitespace HERMES_HOME is treated as unset."""
-        monkeypatch.setenv("HERMES_HOME", "  ")
+    def test_fallback_ignores_empty_elidia_home(self, monkeypatch):
+        """Empty/whitespace ELIDIA_HOME is treated as unset."""
+        monkeypatch.setenv("ELIDIA_HOME", "  ")
         module = self._load_helper(monkeypatch)
-        assert module.get_hermes_home() == Path.home() / ".hermes"
+        assert module.get_elidia_home() == Path.home() / ".elidia"
 
-    def test_fallback_display_hermes_home_shortens_path(self, monkeypatch):
-        """Fallback display_hermes_home() uses ~/ shorthand like the real one."""
-        monkeypatch.delenv("HERMES_HOME", raising=False)
+    def test_fallback_display_elidia_home_shortens_path(self, monkeypatch):
+        """Fallback display_elidia_home() uses ~/ shorthand like the real one."""
+        monkeypatch.delenv("ELIDIA_HOME", raising=False)
         module = self._load_helper(monkeypatch)
-        assert module.display_hermes_home() == "~/.hermes"
+        assert module.display_elidia_home() == "~/.elidia"
 
-    def test_fallback_display_hermes_home_profile_path(self, monkeypatch):
-        """Fallback display_hermes_home() handles profile paths under ~/."""
-        monkeypatch.setenv("HERMES_HOME", str(Path.home() / ".hermes/profiles/coder"))
+    def test_fallback_display_elidia_home_profile_path(self, monkeypatch):
+        """Fallback display_elidia_home() handles profile paths under ~/."""
+        monkeypatch.setenv("ELIDIA_HOME", str(Path.home() / ".elidia/profiles/coder"))
         module = self._load_helper(monkeypatch)
-        assert module.display_hermes_home() == "~/.hermes/profiles/coder"
+        assert module.display_elidia_home() == "~/.elidia/profiles/coder"
 
-    def test_fallback_display_hermes_home_custom_path(self, monkeypatch):
-        """Fallback display_hermes_home() returns full path for non-home locations."""
-        monkeypatch.setenv("HERMES_HOME", "/opt/hermes-custom")
+    def test_fallback_display_elidia_home_custom_path(self, monkeypatch):
+        """Fallback display_elidia_home() returns full path for non-home locations."""
+        monkeypatch.setenv("ELIDIA_HOME", "/opt/elidia-custom")
         module = self._load_helper(monkeypatch)
-        assert module.display_hermes_home() == "/opt/hermes-custom"
+        assert module.display_elidia_home() == "/opt/elidia-custom"
 
     def test_delegates_to_elidia_constants_when_available(self):
-        """When elidia_constants IS importable, _hermes_home delegates to it."""
+        """When elidia_constants IS importable, _elidia_home delegates to it."""
         spec = importlib.util.spec_from_file_location(
-            "_hermes_home_happy", self.HELPER_PATH
+            "_elidia_home_happy", self.HELPER_PATH
         )
         module = importlib.util.module_from_spec(spec)
         assert spec.loader is not None
         spec.loader.exec_module(module)
         import elidia_constants
-        assert module.get_hermes_home is elidia_constants.get_hermes_home
-        assert module.display_hermes_home is elidia_constants.display_hermes_home
+        assert module.get_elidia_home is elidia_constants.get_elidia_home
+        assert module.display_elidia_home is elidia_constants.display_elidia_home

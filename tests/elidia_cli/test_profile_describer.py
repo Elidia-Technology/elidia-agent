@@ -16,10 +16,10 @@ from elidia_cli import profile_describer as describer
 
 @pytest.fixture
 def profile_env(tmp_path, monkeypatch):
-    """Set up an isolated HERMES_HOME with a default profile dir."""
-    home = tmp_path / ".hermes"
+    """Set up an isolated ELIDIA_HOME with a default profile dir."""
+    home = tmp_path / ".elidia"
     home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELIDIA_HOME", str(home))
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     return home
 

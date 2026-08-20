@@ -1,4 +1,4 @@
-"""Tests for the `hermes proxy` subcommand and its upstream adapters."""
+"""Tests for the `elidia proxy` subcommand and its upstream adapters."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import pytest
 
 from elidia_cli.proxy.adapters import ADAPTERS, get_adapter
 from elidia_cli.proxy.adapters.base import UpstreamAdapter, UpstreamCredential
-from elidia_cli.proxy.adapters.nous_portal import NousPortalAdapter
+from elidia_cli.proxy.adapters.elidia_portal import ElidiaPortalAdapter
 from elidia_cli.proxy.adapters.xai import XAIGrokAdapter
 
 
@@ -22,8 +22,8 @@ from elidia_cli.proxy.adapters.xai import XAIGrokAdapter
 # ---------------------------------------------------------------------------
 
 
-def test_registry_lists_nous():
-    assert "nous" in ADAPTERS
+def test_registry_lists_elidia():
+    assert "elidia" in ADAPTERS
 
 
 def test_registry_lists_xai():
@@ -31,8 +31,8 @@ def test_registry_lists_xai():
 
 
 def test_get_adapter_returns_instance():
-    adapter = get_adapter("nous")
-    assert isinstance(adapter, NousPortalAdapter)
+    adapter = get_adapter("elidia")
+    assert isinstance(adapter, ElidiaPortalAdapter)
     assert isinstance(adapter, UpstreamAdapter)
 
 
@@ -43,8 +43,8 @@ def test_get_adapter_returns_xai_instance():
 
 
 def test_get_adapter_case_insensitive():
-    assert isinstance(get_adapter("NOUS"), NousPortalAdapter)
-    assert isinstance(get_adapter("  Nous  "), NousPortalAdapter)
+    assert isinstance(get_adapter("ELIDIA"), ElidiaPortalAdapter)
+    assert isinstance(get_adapter("  Elidia  "), ElidiaPortalAdapter)
     assert isinstance(get_adapter("XAI"), XAIGrokAdapter)
 
 
@@ -54,121 +54,121 @@ def test_get_adapter_unknown_provider_raises():
 
 
 # ---------------------------------------------------------------------------
-# NousPortalAdapter
+# ElidiaPortalAdapter
 # ---------------------------------------------------------------------------
 
 
-def _write_auth_store(hermes_home: Path, nous_state: Dict[str, Any]) -> Path:
-    """Write an auth.json with the given nous state into a hermetic HERMES_HOME."""
-    auth_path = hermes_home / "auth.json"
+def _write_auth_store(elidia_home: Path, elidia_state: Dict[str, Any]) -> Path:
+    """Write an auth.json with the given elidia state into a hermetic ELIDIA_HOME."""
+    auth_path = elidia_home / "auth.json"
     auth_path.write_text(json.dumps({
         "version": 1,
-        "providers": {"nous": nous_state},
+        "providers": {"elidia": elidia_state},
     }))
     return auth_path
 
 
-def test_nous_adapter_metadata():
-    adapter = NousPortalAdapter()
-    assert adapter.name == "nous"
-    assert adapter.display_name == "Nous Portal"
+def test_elidia_adapter_metadata():
+    adapter = ElidiaPortalAdapter()
+    assert adapter.name == "elidia"
+    assert adapter.display_name == "Elidia Portal"
     assert "/chat/completions" in adapter.allowed_paths
     assert "/embeddings" in adapter.allowed_paths
     assert "/completions" in adapter.allowed_paths
     assert "/models" in adapter.allowed_paths
 
 
-def test_nous_adapter_not_authenticated_when_no_auth_file(tmp_path, monkeypatch):
-    # HERMES_HOME is already set by conftest, but make doubly sure
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    adapter = NousPortalAdapter()
+def test_elidia_adapter_not_authenticated_when_no_auth_file(tmp_path, monkeypatch):
+    # ELIDIA_HOME is already set by conftest, but make doubly sure
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
+    adapter = ElidiaPortalAdapter()
     assert not adapter.is_authenticated()
 
 
-def test_nous_adapter_not_authenticated_when_provider_missing(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def test_elidia_adapter_not_authenticated_when_provider_missing(tmp_path, monkeypatch):
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     (tmp_path / "auth.json").write_text(json.dumps({
         "version": 1,
         "providers": {},
     }))
-    assert not NousPortalAdapter().is_authenticated()
+    assert not ElidiaPortalAdapter().is_authenticated()
 
 
-def test_nous_adapter_authenticated_with_agent_key(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def test_elidia_adapter_authenticated_with_agent_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "agent_key": "ov-test-key",
         "agent_key_expires_at": "2099-01-01T00:00:00Z",
-        "inference_base_url": "https://inference-api.nousresearch.com/v1",
+        "inference_base_url": "https://inference-api.aiutils.io/v1",
     })
-    assert NousPortalAdapter().is_authenticated()
+    assert ElidiaPortalAdapter().is_authenticated()
 
 
-def test_nous_adapter_authenticated_with_refresh_token_only(tmp_path, monkeypatch):
+def test_elidia_adapter_authenticated_with_refresh_token_only(tmp_path, monkeypatch):
     """If access_token+refresh_token exist but no agent_key yet, we can still refresh."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "access_token": "access-tok",
         "refresh_token": "refresh-tok",
     })
-    assert NousPortalAdapter().is_authenticated()
+    assert ElidiaPortalAdapter().is_authenticated()
 
 
-def test_nous_adapter_get_credential_uses_runtime_resolver(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def test_elidia_adapter_get_credential_uses_runtime_resolver(tmp_path, monkeypatch):
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "access_token": "access-tok",
         "refresh_token": "refresh-tok",
-        "client_id": "hermes-cli",
-        "portal_base_url": "https://portal.nousresearch.com",
-        "inference_base_url": "https://inference-api.nousresearch.com/v1",
+        "client_id": "elidia-cli",
+        "portal_base_url": "https://developer.aiutils.io",
+        "inference_base_url": "https://inference-api.aiutils.io/v1",
     })
 
     refreshed_state = {
         "api_key": "jwt-bearer",
-        "base_url": "https://inference-api.nousresearch.com/v1",
+        "base_url": "https://inference-api.aiutils.io/v1",
         "expires_at": "2099-01-01T00:00:00Z",
     }
 
     with patch(
-        "elidia_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials",
+        "elidia_cli.proxy.adapters.elidia_portal.resolve_elidia_runtime_credentials",
         return_value=refreshed_state,
     ) as mock_resolve:
-        adapter = NousPortalAdapter()
+        adapter = ElidiaPortalAdapter()
         cred = adapter.get_credential()
 
     mock_resolve.assert_called_once()
     assert cred.bearer == "jwt-bearer"
-    assert cred.base_url == "https://inference-api.nousresearch.com/v1"
+    assert cred.base_url == "https://inference-api.aiutils.io/v1"
     assert cred.expires_at == "2099-01-01T00:00:00Z"
     assert cred.token_type == "Bearer"
 
 
-def test_nous_adapter_retry_credential_force_refreshes_on_jwt_401(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def test_elidia_adapter_retry_credential_force_refreshes_on_jwt_401(tmp_path, monkeypatch):
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "access_token": "jwt-access",
         "refresh_token": "refresh-tok",
-        "client_id": "hermes-cli",
-        "portal_base_url": "https://portal.nousresearch.com",
-        "inference_base_url": "https://inference-api.nousresearch.com/v1",
+        "client_id": "elidia-cli",
+        "portal_base_url": "https://developer.aiutils.io",
+        "inference_base_url": "https://inference-api.aiutils.io/v1",
         "agent_key": "jwt-access",
     })
     refreshed_state = {
         "api_key": "fresh-jwt-bearer",
-        "base_url": "https://inference-api.nousresearch.com/v1",
+        "base_url": "https://inference-api.aiutils.io/v1",
         "expires_at": "2099-01-01T00:00:00Z",
     }
 
     with patch(
-        "elidia_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials",
+        "elidia_cli.proxy.adapters.elidia_portal.resolve_elidia_runtime_credentials",
         return_value=refreshed_state,
     ) as mock_resolve:
-        adapter = NousPortalAdapter()
+        adapter = ElidiaPortalAdapter()
         cred = adapter.get_retry_credential(
             failed_credential=UpstreamCredential(
                 bearer="header.jwt.signature",
-                base_url="https://inference-api.nousresearch.com/v1",
+                base_url="https://inference-api.aiutils.io/v1",
             ),
             status_code=401,
         )
@@ -178,8 +178,8 @@ def test_nous_adapter_retry_credential_force_refreshes_on_jwt_401(tmp_path, monk
     assert mock_resolve.call_args.kwargs["force_refresh"] is True
 
 
-def test_nous_adapter_retry_credential_skips_non_401(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def test_elidia_adapter_retry_credential_skips_non_401(tmp_path, monkeypatch):
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "access_token": "jwt-access",
         "refresh_token": "refresh-tok",
@@ -187,13 +187,13 @@ def test_nous_adapter_retry_credential_skips_non_401(tmp_path, monkeypatch):
     })
 
     with patch(
-        "elidia_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials",
+        "elidia_cli.proxy.adapters.elidia_portal.resolve_elidia_runtime_credentials",
     ) as mock_resolve:
-        adapter = NousPortalAdapter()
+        adapter = ElidiaPortalAdapter()
         cred = adapter.get_retry_credential(
             failed_credential=UpstreamCredential(
                 bearer="opaque-bearer",
-                base_url="https://inference-api.nousresearch.com/v1",
+                base_url="https://inference-api.aiutils.io/v1",
             ),
             status_code=403,
         )
@@ -202,83 +202,83 @@ def test_nous_adapter_retry_credential_skips_non_401(tmp_path, monkeypatch):
     mock_resolve.assert_not_called()
 
 
-def test_nous_adapter_get_credential_raises_when_not_logged_in(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    adapter = NousPortalAdapter()
-    with pytest.raises(RuntimeError, match="hermes auth add nous"):
+def test_elidia_adapter_get_credential_raises_when_not_logged_in(tmp_path, monkeypatch):
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
+    adapter = ElidiaPortalAdapter()
+    with pytest.raises(RuntimeError, match="elidia auth add elidia"):
         adapter.get_credential()
 
 
-def test_nous_adapter_get_credential_raises_on_refresh_failure(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def test_elidia_adapter_get_credential_raises_on_refresh_failure(tmp_path, monkeypatch):
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "access_token": "access-tok",
         "refresh_token": "refresh-tok",
     })
 
     with patch(
-        "elidia_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials",
+        "elidia_cli.proxy.adapters.elidia_portal.resolve_elidia_runtime_credentials",
         side_effect=RuntimeError("Refresh session has been revoked"),
     ):
-        adapter = NousPortalAdapter()
+        adapter = ElidiaPortalAdapter()
         with pytest.raises(RuntimeError, match="Refresh session has been revoked"):
             adapter.get_credential()
 
 
-def test_nous_adapter_quarantines_terminal_refresh_failure(tmp_path, monkeypatch):
+def test_elidia_adapter_quarantines_terminal_refresh_failure(tmp_path, monkeypatch):
     from elidia_cli.auth import AuthError
     from agent.credential_pool import load_pool
 
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "access_token": "access-tok",
         "refresh_token": "refresh-tok",
         "agent_key": "stale-agent-key",
     })
-    assert load_pool("nous").select() is not None
+    assert load_pool("elidia").select() is not None
 
     with patch(
-        "elidia_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials",
+        "elidia_cli.proxy.adapters.elidia_portal.resolve_elidia_runtime_credentials",
         side_effect=AuthError(
             "Refresh session has been revoked",
-            provider="nous",
+            provider="elidia",
             code="invalid_grant",
             relogin_required=True,
         ),
     ):
-        adapter = NousPortalAdapter()
+        adapter = ElidiaPortalAdapter()
         with pytest.raises(RuntimeError, match="Refresh session has been revoked"):
             adapter.get_credential()
 
     stored = json.loads((tmp_path / "auth.json").read_text())
-    nous_state = stored["providers"]["nous"]
-    assert not nous_state.get("refresh_token")
-    assert not nous_state.get("access_token")
-    assert not nous_state.get("agent_key")
-    assert nous_state["last_auth_error"]["code"] == "invalid_grant"
-    assert stored.get("credential_pool", {}).get("nous") == []
+    elidia_state = stored["providers"]["elidia"]
+    assert not elidia_state.get("refresh_token")
+    assert not elidia_state.get("access_token")
+    assert not elidia_state.get("agent_key")
+    assert elidia_state["last_auth_error"]["code"] == "invalid_grant"
+    assert stored.get("credential_pool", {}).get("elidia") == []
 
 
-def test_nous_adapter_get_credential_raises_when_no_jwt_returned(tmp_path, monkeypatch):
+def test_elidia_adapter_get_credential_raises_when_no_jwt_returned(tmp_path, monkeypatch):
     """If the refresh helper succeeds but produces no JWT, we surface a clear error."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "access_token": "access-tok",
         "refresh_token": "refresh-tok",
     })
 
     with patch(
-        "elidia_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials",
+        "elidia_cli.proxy.adapters.elidia_portal.resolve_elidia_runtime_credentials",
         return_value={"access_token": "a", "refresh_token": "r"},
     ):
-        adapter = NousPortalAdapter()
+        adapter = ElidiaPortalAdapter()
         with pytest.raises(RuntimeError, match="did not return a usable inference JWT"):
             adapter.get_credential()
 
 
-def test_nous_adapter_concurrent_refresh_serialized(tmp_path, monkeypatch):
+def test_elidia_adapter_concurrent_refresh_serialized(tmp_path, monkeypatch):
     """Two parallel get_credential() calls must serialize through the lock."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_auth_store(tmp_path, {
         "access_token": "a", "refresh_token": "r",
     })
@@ -305,12 +305,12 @@ def test_nous_adapter_concurrent_refresh_serialized(tmp_path, monkeypatch):
             return {
                 "api_key": f"key-{idx}",
                 "expires_at": "2099-01-01T00:00:00Z",
-                "base_url": "https://inference-api.nousresearch.com/v1",
+                "base_url": "https://inference-api.aiutils.io/v1",
             }
         finally:
             in_flight.clear()
 
-    adapter = NousPortalAdapter()
+    adapter = ElidiaPortalAdapter()
     results: list = []
     errors: list = []
 
@@ -321,7 +321,7 @@ def test_nous_adapter_concurrent_refresh_serialized(tmp_path, monkeypatch):
             errors.append(exc)
 
     with patch(
-        "elidia_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials",
+        "elidia_cli.proxy.adapters.elidia_portal.resolve_elidia_runtime_credentials",
         side_effect=serializing_refresh,
     ):
         threads = [threading.Thread(target=worker) for _ in range(3)]
@@ -343,15 +343,15 @@ def test_nous_adapter_concurrent_refresh_serialized(tmp_path, monkeypatch):
 
 
 def _write_xai_pool_entry(
-    hermes_home: Path,
+    elidia_home: Path,
     *,
     access_token: str = "xai-access-token",
     refresh_token: str = "xai-refresh-token",
     base_url: str = "https://api.x.ai/v1",
     source: str = "manual:xai_pkce",
 ) -> Path:
-    """Write an xai-oauth pool entry into a hermetic HERMES_HOME."""
-    auth_path = hermes_home / "auth.json"
+    """Write an xai-oauth pool entry into a hermetic ELIDIA_HOME."""
+    auth_path = elidia_home / "auth.json"
     auth_path.write_text(json.dumps({
         "version": 1,
         "providers": {},
@@ -383,7 +383,7 @@ def test_xai_adapter_metadata():
 
 
 def test_xai_adapter_not_authenticated_when_no_pool_entry(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     (tmp_path / "auth.json").write_text(json.dumps({
         "version": 1,
         "providers": {},
@@ -393,13 +393,13 @@ def test_xai_adapter_not_authenticated_when_no_pool_entry(tmp_path, monkeypatch)
 
 
 def test_xai_adapter_authenticated_with_pool_entry(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_xai_pool_entry(tmp_path)
     assert XAIGrokAdapter().is_authenticated()
 
 
 def test_xai_adapter_get_credential_uses_oauth_pool(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_xai_pool_entry(
         tmp_path,
         access_token="pool-access-token",
@@ -414,7 +414,7 @@ def test_xai_adapter_get_credential_uses_oauth_pool(tmp_path, monkeypatch):
 
 
 def test_xai_adapter_get_credential_defaults_base_url(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_xai_pool_entry(tmp_path, base_url="")
 
     cred = XAIGrokAdapter().get_credential()
@@ -423,7 +423,7 @@ def test_xai_adapter_get_credential_defaults_base_url(tmp_path, monkeypatch):
 
 
 def test_xai_adapter_retry_refreshes_current_pool_entry(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_xai_pool_entry(tmp_path, access_token="old-access-token")
 
     def fake_refresh(access_token, refresh_token, **kwargs):
@@ -461,7 +461,7 @@ def test_xai_adapter_retry_rotates_pool_entry_on_429(tmp_path, monkeypatch):
     via ``EXHAUSTED_TTL_429_SECONDS`` on the offending key, and
     returns the next available credential.
     """
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
 
     # Two pool entries so rotation has somewhere to go.
     auth_path = tmp_path / "auth.json"
@@ -520,7 +520,7 @@ def test_xai_adapter_retry_returns_none_on_429_when_pool_exhausted(tmp_path, mon
     """Single-entry pool: 429 has nowhere to rotate to → return None
     so the 429 flows back to the client unchanged (existing behavior
     preserved)."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_xai_pool_entry(tmp_path)  # single entry
 
     def _refresh_must_not_run(*args, **kwargs):
@@ -544,7 +544,7 @@ def test_xai_adapter_retry_returns_none_on_429_when_pool_exhausted(tmp_path, mon
 def test_xai_adapter_retry_returns_none_for_unrelated_status(tmp_path, monkeypatch):
     """Non-{401, 429} statuses must NOT trigger any retry — pool
     untouched, no refresh attempted, return None immediately."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _write_xai_pool_entry(tmp_path)
 
     def _refresh_must_not_run(*args, **kwargs):
@@ -851,15 +851,15 @@ def test_server_strips_client_auth_header():
 
 
 def test_cmd_proxy_status_runs(capsys, tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     from elidia_cli.proxy.cli import cmd_proxy_status
 
     args = MagicMock()
     rc = cmd_proxy_status(args)
     assert rc == 0
     out = capsys.readouterr().out
-    assert "nous" in out
-    assert "Nous Portal" in out
+    assert "elidia" in out
+    assert "Elidia Portal" in out
     assert "not logged in" in out
 
 
@@ -870,8 +870,8 @@ def test_cmd_proxy_providers_runs(capsys):
     rc = cmd_proxy_list_providers(args)
     assert rc == 0
     out = capsys.readouterr().out
-    assert "nous" in out
-    assert "Nous Portal" in out
+    assert "elidia" in out
+    assert "Elidia Portal" in out
 
 
 def test_cmd_proxy_start_refuses_unknown_provider(capsys):
@@ -888,14 +888,14 @@ def test_cmd_proxy_start_refuses_unknown_provider(capsys):
 
 
 def test_cmd_proxy_start_refuses_when_unauthenticated(capsys, tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     from elidia_cli.proxy.cli import cmd_proxy_start
 
     args = MagicMock()
-    args.provider = "nous"
+    args.provider = "elidia"
     args.host = None
     args.port = None
     rc = cmd_proxy_start(args)
     assert rc == 2
     err = capsys.readouterr().err
-    assert "hermes auth add nous" in err
+    assert "elidia auth add elidia" in err

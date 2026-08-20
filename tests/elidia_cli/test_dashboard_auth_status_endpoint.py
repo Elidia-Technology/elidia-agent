@@ -76,7 +76,7 @@ def test_status_reports_auth_disabled_in_loopback_mode(loopback_client):
     assert r.status_code == 200
     body = r.json()
     assert body["auth_required"] is False
-    # Loopback mode has no registered providers (the Nous plugin's env
+    # Loopback mode has no registered providers (the Elidia plugin's env
     # vars aren't set in test).
     assert body["auth_providers"] == []
 
@@ -88,7 +88,7 @@ def test_status_preserves_existing_fields(loopback_client):
     r = loopback_client.get("/api/status")
     body = r.json()
     expected_keys = {
-        "version", "release_date", "hermes_home", "config_path", "env_path",
+        "version", "release_date", "elidia_home", "config_path", "env_path",
         "config_version", "latest_config_version", "gateway_running",
         "gateway_pid", "gateway_health_url", "gateway_state",
         "gateway_platforms", "gateway_exit_reason", "gateway_updated_at",

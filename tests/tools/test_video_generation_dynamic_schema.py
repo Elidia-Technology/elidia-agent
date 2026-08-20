@@ -20,7 +20,7 @@ def _reset_registry():
 
 @pytest.fixture
 def cfg_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -89,7 +89,7 @@ class TestDynamicSchemaBuilder:
 
         desc = _build_dynamic_video_schema()["description"]
         assert "No video backend is configured" in desc
-        assert "hermes tools" in desc
+        assert "elidia tools" in desc
 
     def test_does_not_mention_edit_or_extend(self, cfg_home):
         """The simplified surface only does text→video and image→video.

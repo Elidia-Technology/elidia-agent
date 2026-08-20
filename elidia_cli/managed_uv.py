@@ -1,10 +1,10 @@
 """Managed uv — one path, no guessing.
 
-Hermes owns its own uv binary at ``$HERMES_HOME/bin/uv`` (or ``uv.exe`` on
+Elidia owns its own uv binary at ``$ELIDIA_HOME/bin/uv`` (or ``uv.exe`` on
 Windows).  Every code path that needs uv resolves it from that single location.
 If the binary is missing, ``ensure_uv()`` bootstraps it via the official
 standalone installer with ``UV_UNMANAGED_INSTALL`` / ``UV_INSTALL_DIR`` pointed
-at ``$HERMES_HOME/bin`` so the installer writes directly there — no PATH
+at ``$ELIDIA_HOME/bin`` so the installer writes directly there — no PATH
 probing, no conda guards, no multi-location resolution chains.
 
 When ``ensure_uv()`` bootstraps uv for the first time (i.e. there was no
@@ -24,7 +24,7 @@ import tempfile
 from pathlib import Path
 from typing import Optional, Tuple
 
-from elidia_constants import get_hermes_home
+from elidia_constants import get_elidia_home
 
 logger = logging.getLogger(__name__)
 
@@ -33,13 +33,13 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 def managed_uv_path() -> Path:
-    """Return the path where Hermes keeps *its* uv binary.
+    """Return the path where Elidia keeps *its* uv binary.
 
-    ``$HERMES_HOME/bin/uv`` on POSIX, ``$HERMES_HOME\\bin\\uv.exe`` on
+    ``$ELIDIA_HOME/bin/uv`` on POSIX, ``$ELIDIA_HOME\\bin\\uv.exe`` on
     Windows.  The directory may not exist yet — callers should use
     ``ensure_uv()`` to bootstrap it.
     """
-    home = get_hermes_home()
+    home = get_elidia_home()
     if platform.system() == "Windows":
         return home / "bin" / "uv.exe"
     return home / "bin" / "uv"
@@ -135,7 +135,7 @@ def rebuild_venv(uv_bin: str, venv_dir: Path, python_version: str = "3.11") -> b
 def update_managed_uv() -> Optional[str]:
     """Run ``uv self update`` on the managed uv binary.
 
-    Call this during ``hermes update`` so the managed copy stays current.
+    Call this during ``elidia update`` so the managed copy stays current.
     Returns the managed path on success, ``None`` if uv isn't available or
     the self-update fails (non-fatal — the old version still works).
     """
@@ -173,7 +173,7 @@ def _install_uv(target: Path) -> None:
 
     Uses ``UV_UNMANAGED_INSTALL`` (POSIX) or ``UV_INSTALL_DIR`` (Windows)
     so the astral installer writes the binary directly into
-    ``$HERMES_HOME/bin/`` instead of ``~/.local/bin/``.
+    ``$ELIDIA_HOME/bin/`` instead of ``~/.local/bin/``.
     """
     system = platform.system()
     env = {

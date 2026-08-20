@@ -139,7 +139,7 @@ def test_s6_running_false_when_comm_unreadable(
 ) -> None:
     """Regression: /proc/1/exe was unreadable to UID 10000 and
     resolve() silently returned the unresolved path, making detection
-    always-False inside the container under the hermes user. The new
+    always-False inside the container under the elidia user. The new
     probe must FAIL CLOSED — not raise — when /proc/1/comm can't be
     read.
     """
@@ -416,7 +416,7 @@ def test_s6_manager_kind_and_supports_registration() -> None:
 #
 # The skeleton helper pre-creates the dirs and FIFOs that s6-supervise
 # would otherwise create as root mode 0700, locking out the
-# unprivileged hermes user from every lifecycle op. These tests run
+# unprivileged elidia user from every lifecycle op. These tests run
 # against tmp_path and assert the produced layout — the live-container
 # verification (against real s6-svc / s6-svstat) lives in
 # tests/docker/test_s6_profile_gateway_integration.py.
@@ -464,7 +464,7 @@ def test_seed_supervise_skeleton_handles_log_subservice(tmp_path) -> None:
 
     Without this, ``unregister_profile_gateway``'s rmtree would EACCES
     on the logger's root-owned supervise dir even after the parent
-    slot's supervise/ was hermes-owned.
+    slot's supervise/ was elidia-owned.
     """
     import stat
 
@@ -534,24 +534,24 @@ def test_s6_register_creates_service_dir_and_triggers_scan(
     assert run_path.stat().st_mode & 0o111  # executable
     run_text = run_path.read_text()
     assert "export HOME=/opt/data" in run_text
-    assert "hermes -p coder gateway run" in run_text
-    assert "s6-setuidgid hermes" in run_text
+    assert "elidia -p coder gateway run" in run_text
+    assert "s6-setuidgid elidia" in run_text
     # Sentinel marking this as the supervised-child invocation. Without
     # it, the supervised `gateway run` would re-enter the s6 redirect
     # in `_gateway_command_inner` and recurse. See the matching guard
     # in elidia_cli/gateway.py::_gateway_command_inner.
-    assert "export HERMES_S6_SUPERVISED_CHILD=1" in run_text
+    assert "export ELIDIA_S6_SUPERVISED_CHILD=1" in run_text
 
     log_run = svc_dir / "log" / "run"
     assert log_run.is_file()
     log_text = log_run.read_text()
-    # CRITICAL: HERMES_HOME must be a runtime env-var expansion, NOT
+    # CRITICAL: ELIDIA_HOME must be a runtime env-var expansion, NOT
     # a Python-substituted absolute path. Negative-assert the wrong
     # form so future regressions are caught.
-    assert "$HERMES_HOME" in log_text
+    assert "$ELIDIA_HOME" in log_text
     assert "logs/gateways/coder" in log_text
     assert "/opt/data/logs/gateways/coder" not in log_text, (
-        "log_dir was hard-coded; must use ${HERMES_HOME} at run time"
+        "log_dir was hard-coded; must use ${ELIDIA_HOME} at run time"
     )
     # `1` action directive forwards lines to stdout BEFORE the file
     # destination so the supervised gateway's stdout (including the
@@ -588,7 +588,7 @@ def test_render_run_script_resets_home_before_exec() -> None:
     run_text = S6ServiceManager._render_run_script("coder", {})
 
     assert "export HOME=/opt/data" in run_text
-    assert "exec s6-setuidgid hermes hermes -p coder gateway run" in run_text
+    assert "exec s6-setuidgid elidia elidia -p coder gateway run" in run_text
 
 
 def test_s6_register_rejects_invalid_profile_name(s6_scandir) -> None:
@@ -707,7 +707,7 @@ def test_lifecycle_raises_gateway_not_registered_for_missing_slot(
     assert excinfo.value.service == "gateway-typo"
     msg = str(excinfo.value)
     assert "'typo'" in msg
-    assert "hermes profile create typo" in msg
+    assert "elidia profile create typo" in msg
     # And critically: s6-svc was NOT invoked.
     assert not any(c[0] == "s6-svc" for c in fake_subprocess_run)
 

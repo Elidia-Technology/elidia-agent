@@ -147,12 +147,12 @@ export function isDesktopSlashCommand(command: string): boolean {
     return false
   }
 
-  return DESKTOP_COMMANDS.has(canonical) || !isKnownHermesSlashCommand(normalized)
+  return DESKTOP_COMMANDS.has(canonical) || !isKnownElidiaSlashCommand(normalized)
 }
 
 /**
  * An "extension" command is anything the backend surfaces that is NOT one of
- * Hermes' built-in slash commands — i.e. skill commands (`/gif-search`,
+ * Elidia' built-in slash commands — i.e. skill commands (`/gif-search`,
  * `/codex`, …) and user-defined quick commands. These are user-activated, so
  * they should appear in the desktop slash palette even though they aren't in
  * the curated `DESKTOP_COMMANDS` allow-list. This mirrors the predicate in
@@ -165,7 +165,7 @@ export function isDesktopSlashExtensionCommand(command: string): boolean {
     return false
   }
 
-  return !isKnownHermesSlashCommand(normalized)
+  return !isKnownElidiaSlashCommand(normalized)
 }
 
 export function isDesktopSlashSuggestion(command: string): boolean {
@@ -268,6 +268,6 @@ export function filterDesktopCommandsCatalog(catalog: CommandsCatalogLike): Comm
   }
 }
 
-function isKnownHermesSlashCommand(command: string): boolean {
+function isKnownElidiaSlashCommand(command: string): boolean {
   return DESKTOP_COMMANDS.has(command) || DESKTOP_ALIASES.has(command) || BLOCKED_COMMANDS.has(command)
 }

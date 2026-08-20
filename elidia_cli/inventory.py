@@ -27,7 +27,7 @@ Substrate facts (verified May 2026):
 - ``list_authenticated_providers`` already populates each row's
   ``models`` from the curated catalog (same source as the picker). Do
   NOT call ``provider_model_ids()`` per row to "freshen" — that bypasses
-  curation and pulls in non-agentic models (Nous /models returns ~400
+  curation and pulls in non-agentic models (Elidia /models returns ~400
   IDs including TTS, embeddings, rerankers, image/video generators).
 """
 
@@ -131,10 +131,10 @@ def build_models_payload(
       ``CANONICAL_PROVIDERS`` declaration order; truly-custom rows go
       last (TUI display order).
     - ``pricing``: enrich each row with formatted per-model pricing and,
-      for Nous, ``free_tier``/``unavailable_models`` so the GUI picker can
+      for Elidia, ``free_tier``/``unavailable_models`` so the GUI picker can
       show $/Mtok columns and gate paid models on free accounts —
-      mirroring the ``hermes model`` CLI picker. Adds network calls
-      (pricing fetch + Nous tier check); only set for interactive pickers.
+      mirroring the ``elidia model`` CLI picker. Adds network calls
+      (pricing fetch + Elidia tier check); only set for interactive pickers.
     - ``capabilities``: add a per-row ``capabilities`` map
       ``{model: {fast, reasoning}}`` so pickers can gate the model-options
       controls (fast toggle / reasoning) to what each model actually
@@ -268,7 +268,7 @@ def _apply_picker_hints(rows: list[dict]) -> None:
         row["warning"] = (
             f"paste {key_env} to activate"
             if auth_type == "api_key" and key_env
-            else f"run `hermes model` to configure ({auth_type})"
+            else f"run `elidia model` to configure ({auth_type})"
         )
 
 
@@ -294,15 +294,15 @@ def _reorder_canonical(rows: list[dict]) -> list[dict]:
 
 
 def _apply_pricing(rows: list[dict]) -> None:
-    """Enrich each provider row with per-model pricing + Nous tier gating.
+    """Enrich each provider row with per-model pricing + Elidia tier gating.
 
     Mutates ``rows`` in-place. For every row whose provider supports live
-    pricing (openrouter / nous / novita) adds::
+    pricing (openrouter / elidia / novita) adds::
 
         row["pricing"] = {model_id: {"input": "$3.00", "output": "$15.00",
                                      "cache": "$0.30" | None, "free": bool}}
 
-    For Nous additionally adds::
+    For Elidia additionally adds::
 
         row["free_tier"] = bool            # current account is free-tier
         row["unavailable_models"] = [...]  # paid models a free user can't pick
@@ -313,13 +313,13 @@ def _apply_pricing(rows: list[dict]) -> None:
     """
     from elidia_cli.models import (
         _format_price_per_mtok,
-        check_nous_free_tier,
+        check_elidia_free_tier,
         get_pricing_for_provider,
-        partition_nous_models_by_tier,
+        partition_elidia_models_by_tier,
     )
 
-    # Resolve Nous free-tier once (cached in models.py for the TTL window).
-    nous_free_tier: Optional[bool] = None
+    # Resolve Elidia free-tier once (cached in models.py for the TTL window).
+    elidia_free_tier: Optional[bool] = None
 
     for row in rows:
         slug = str(row.get("slug", "")).lower()
@@ -356,13 +356,13 @@ def _apply_pricing(rows: list[dict]) -> None:
         if formatted:
             row["pricing"] = formatted
 
-        if slug == "nous":
+        if slug == "elidia":
             try:
-                if nous_free_tier is None:
-                    nous_free_tier = check_nous_free_tier(force_fresh=True)
-                row["free_tier"] = bool(nous_free_tier)
-                if nous_free_tier:
-                    _selectable, unavailable = partition_nous_models_by_tier(
+                if elidia_free_tier is None:
+                    elidia_free_tier = check_elidia_free_tier(force_fresh=True)
+                row["free_tier"] = bool(elidia_free_tier)
+                if elidia_free_tier:
+                    _selectable, unavailable = partition_elidia_models_by_tier(
                         list(models), raw_pricing, free_tier=True
                     )
                     row["unavailable_models"] = unavailable

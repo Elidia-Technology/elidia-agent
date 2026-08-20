@@ -162,7 +162,7 @@ class TestTencentTokenhubModelCatalog:
 
 
 # =============================================================================
-# CANONICAL_PROVIDERS (hermes model picker)
+# CANONICAL_PROVIDERS (elidia model picker)
 # =============================================================================
 
 
@@ -186,12 +186,12 @@ class TestTencentTokenhubCanonicalProvider:
 
 
 # =============================================================================
-# OpenRouter / Nous Portal curated lists
+# OpenRouter / Elidia Portal curated lists
 # =============================================================================
 
 
-class TestTencentInOpenRouterAndNous:
-    """tencent/hy3-preview:free and tencent/hy3-preview should appear in OpenRouter and Nous curated lists."""
+class TestTencentInOpenRouterAndElidia:
+    """tencent/hy3-preview:free and tencent/hy3-preview should appear in OpenRouter and Elidia curated lists."""
 
     def test_in_openrouter_fallback(self):
         from elidia_cli.models import OPENROUTER_MODELS
@@ -204,9 +204,9 @@ class TestTencentInOpenRouterAndNous:
         ids = [mid for mid, _ in OPENROUTER_MODELS]
         assert "tencent/hy3-preview" in ids
 
-    def test_in_nous_provider_models(self):
+    def test_in_elidia_provider_models(self):
         from elidia_cli.models import _PROVIDER_MODELS
-        assert "tencent/hy3-preview" in _PROVIDER_MODELS["nous"]
+        assert "tencent/hy3-preview" in _PROVIDER_MODELS["elidia"]
 
 
 # =============================================================================
@@ -328,9 +328,9 @@ class TestTencentTokenhubProvidersModule:
     """Test Tencent TokenHub in the unified providers module."""
 
     def test_overlay_exists(self):
-        from elidia_cli.providers import HERMES_OVERLAYS
-        assert "tencent-tokenhub" in HERMES_OVERLAYS
-        overlay = HERMES_OVERLAYS["tencent-tokenhub"]
+        from elidia_cli.providers import ELIDIA_OVERLAYS
+        assert "tencent-tokenhub" in ELIDIA_OVERLAYS
+        overlay = ELIDIA_OVERLAYS["tencent-tokenhub"]
         assert overlay.transport == "openai_chat"
         assert overlay.base_url_env_var == "TOKENHUB_BASE_URL"
         assert not overlay.is_aggregator
@@ -381,7 +381,7 @@ class TestTencentTokenhubAuxiliary:
 
 
 class TestTencentTokenhubDoctor:
-    """Verify hermes doctor recognizes Tencent TokenHub env vars."""
+    """Verify elidia doctor recognizes Tencent TokenHub env vars."""
 
     def test_provider_env_hints(self):
         from elidia_cli.doctor import _PROVIDER_ENV_HINTS
@@ -402,8 +402,8 @@ class TestTencentTokenhubAgentInit:
         importlib.import_module("run_agent")
 
     def test_api_mode_is_chat_completions(self):
-        from elidia_cli.providers import HERMES_OVERLAYS, TRANSPORT_TO_API_MODE
-        overlay = HERMES_OVERLAYS["tencent-tokenhub"]
+        from elidia_cli.providers import ELIDIA_OVERLAYS, TRANSPORT_TO_API_MODE
+        overlay = ELIDIA_OVERLAYS["tencent-tokenhub"]
         api_mode = TRANSPORT_TO_API_MODE[overlay.transport]
         assert api_mode == "chat_completions"
 
@@ -418,7 +418,7 @@ class TestTencentTokenhubCLIDispatch:
 
     def test_in_api_key_provider_tuple(self):
         """tencent-tokenhub must appear in the elif tuple in _model_flow dispatch
-        so ``hermes model`` routes it through the generic api_key_provider flow.
+        so ``elidia model`` routes it through the generic api_key_provider flow.
         """
         import inspect
         from elidia_cli import main as main_mod

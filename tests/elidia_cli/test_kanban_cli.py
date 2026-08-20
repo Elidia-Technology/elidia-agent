@@ -15,9 +15,9 @@ from elidia_cli import kanban_db as kb
 
 @pytest.fixture
 def kanban_home(tmp_path, monkeypatch):
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elidia"
     home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELIDIA_HOME", str(home))
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     kb.init_db()
     return home
@@ -194,7 +194,7 @@ def test_run_slash_tenant_filter(kanban_home):
 
 
 def test_run_slash_session_filter(kanban_home):
-    """`hermes kanban list --session <id>` filters by the originating
+    """`elidia kanban list --session <id>` filters by the originating
     chat session id stamped on tasks created from inside an ACP loop."""
     from elidia_cli import kanban_db as kb
     with kb.connect() as conn:
@@ -504,11 +504,11 @@ def test_run_slash_missing_required_arg_friendly_error(kanban_home):
 def test_run_slash_board_override_restores_prior_env(kanban_home, monkeypatch):
     kb.create_board("alpha")
     kb.create_board("beta")
-    monkeypatch.setenv("HERMES_KANBAN_BOARD", "beta")
+    monkeypatch.setenv("ELIDIA_KANBAN_BOARD", "beta")
 
     kc.run_slash("--board alpha list")
 
-    assert os.environ.get("HERMES_KANBAN_BOARD") == "beta"
+    assert os.environ.get("ELIDIA_KANBAN_BOARD") == "beta"
 
 
 def test_run_slash_board_override_does_not_change_boards_show_current(kanban_home):

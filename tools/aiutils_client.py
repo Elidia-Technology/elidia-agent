@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-AiUtils Developer API client helper for the Hermes tool layer.
+AiUtils Developer API client helper for the Elidia tool layer.
 
 A thin, lazily-imported wrapper around the optional ``aiutils_sdk`` package.
-The SDK is not a hard Hermes dependency: the AiUtils tools gate themselves off
+The SDK is not a hard Elidia dependency: the AiUtils tools gate themselves off
 via :func:`check_aiutils_requirements` (returning ``False``) when either the
-SDK is not installed or no ``AIUTILS_API_KEY`` is set, so a stock Hermes
+SDK is not installed or no ``AIUTILS_API_KEY`` is set, so a stock Elidia
 install is unaffected.
 
 The Developer API bills in DT credits. Any tool that spends credits MUST run

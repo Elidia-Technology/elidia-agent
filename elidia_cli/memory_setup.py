@@ -1,4 +1,4 @@
-"""hermes memory setup|status — configure memory provider plugins.
+"""elidia memory setup|status — configure memory provider plugins.
 
 Auto-detects installed memory providers via the plugin system.
 Interactive curses-based UI for provider selection, then walks through
@@ -12,12 +12,12 @@ import sys
 import shlex
 from pathlib import Path
 
-from elidia_constants import get_hermes_home
+from elidia_constants import get_elidia_home
 from elidia_cli.secret_prompt import masked_secret_prompt
 
 
 # ---------------------------------------------------------------------------
-# Curses-based interactive picker (same pattern as hermes tools)
+# Curses-based interactive picker (same pattern as elidia tools)
 # ---------------------------------------------------------------------------
 
 def _curses_select(title: str, items: list[tuple[str, str]], default: int = 0) -> int:
@@ -101,7 +101,7 @@ def _install_dependencies(provider_name: str) -> None:
     if not uv_path:
         print(f"  ⚠ uv not found — cannot install dependencies")
         print(f"  Install uv: curl -LsSf https://astral.sh/uv/install.sh | sh")
-        print(f"  Then re-run: hermes memory setup")
+        print(f"  Then re-run: elidia memory setup")
         return
 
     try:
@@ -191,7 +191,7 @@ def cmd_setup_provider(provider_name: str) -> None:
 
     if not match:
         print(f"\n  Memory provider '{provider_name}' not found.")
-        print("  Run 'hermes memory setup' to see available providers.\n")
+        print("  Run 'elidia memory setup' to see available providers.\n")
         return
 
     name, _, provider = match
@@ -203,8 +203,8 @@ def cmd_setup_provider(provider_name: str) -> None:
         config["memory"] = {}
 
     if hasattr(provider, "post_setup"):
-        hermes_home = str(get_hermes_home())
-        provider.post_setup(hermes_home, config)
+        elidia_home = str(get_elidia_home())
+        provider.post_setup(elidia_home, config)
         return
 
     # Fallback: generic schema-based setup (same as cmd_setup)
@@ -222,7 +222,7 @@ def cmd_setup(args) -> None:
 
     if not providers:
         print("\n  No memory provider plugins detected.")
-        print("  Install a plugin to ~/.hermes/plugins/ and try again.\n")
+        print("  Install a plugin to ~/.elidia/plugins/ and try again.\n")
         return
 
     # Build picker items
@@ -254,8 +254,8 @@ def cmd_setup(args) -> None:
     # If the provider has a post_setup hook, delegate entirely to it.
     # The hook handles its own config, connection test, and activation.
     if hasattr(provider, "post_setup"):
-        hermes_home = str(get_hermes_home())
-        provider.post_setup(hermes_home, config)
+        elidia_home = str(get_elidia_home())
+        provider.post_setup(elidia_home, config)
         return
 
     schema = provider.get_config_schema() if hasattr(provider, "get_config_schema") else []
@@ -264,7 +264,7 @@ def cmd_setup(args) -> None:
     if not isinstance(provider_config, dict):
         provider_config = {}
 
-    env_path = get_hermes_home() / ".env"
+    env_path = get_elidia_home() / ".env"
     env_writes = {}
 
     if schema:
@@ -331,10 +331,10 @@ def cmd_setup(args) -> None:
     save_config(config)
 
     # Write non-secret config to provider's native location
-    hermes_home = str(get_hermes_home())
+    elidia_home = str(get_elidia_home())
     if provider_config and hasattr(provider, "save_config"):
         try:
-            provider.save_config(provider_config, hermes_home)
+            provider.save_config(provider_config, elidia_home)
         except Exception as e:
             print(f"  Failed to write provider config: {e}")
 
@@ -432,7 +432,7 @@ def cmd_status(args) -> None:
                     break
         else:
             print(f"\n  Plugin:    NOT installed ✗")
-            print(f"  Install the '{provider_name}' memory plugin to ~/.hermes/plugins/")
+            print(f"  Install the '{provider_name}' memory plugin to ~/.elidia/plugins/")
 
     providers = _get_available_providers()
     if providers:

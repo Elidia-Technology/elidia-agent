@@ -17,7 +17,7 @@ def _maybe_keep_current_tts(question, choices):
 
 def _clear_provider_env(monkeypatch):
     for key in (
-        "NOUS_API_KEY",
+        "ELIDIA_API_KEY",
         "OPENROUTER_API_KEY",
         "OPENAI_BASE_URL",
         "OPENAI_API_KEY",
@@ -52,7 +52,7 @@ def _write_model_config(tmp_path, provider, base_url="", model_name="test-model"
 
 def test_setup_delegates_to_select_provider_and_model(tmp_path, monkeypatch):
     """setup_model_provider calls select_provider_and_model and syncs config."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
     _stub_tts(monkeypatch)
 
@@ -76,7 +76,7 @@ def test_setup_delegates_to_select_provider_and_model(tmp_path, monkeypatch):
 def test_setup_syncs_openrouter_from_disk(tmp_path, monkeypatch):
     """When select_provider_and_model saves OpenRouter config to disk,
     the wizard's config dict picks it up."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
     _stub_tts(monkeypatch)
 
@@ -96,16 +96,16 @@ def test_setup_syncs_openrouter_from_disk(tmp_path, monkeypatch):
     assert reloaded["model"]["provider"] == "openrouter"
 
 
-def test_setup_syncs_nous_from_disk(tmp_path, monkeypatch):
-    """Nous OAuth writes config to disk; wizard config dict must pick it up."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def test_setup_syncs_elidia_from_disk(tmp_path, monkeypatch):
+    """Elidia OAuth writes config to disk; wizard config dict must pick it up."""
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
     _stub_tts(monkeypatch)
 
     config = load_config()
 
     def fake_select():
-        _write_model_config(tmp_path, "nous", "https://inference.example.com/v1", "gemini-3-flash")
+        _write_model_config(tmp_path, "elidia", "https://inference.example.com/v1", "gemini-3-flash")
 
     monkeypatch.setattr("elidia_cli.main.select_provider_and_model", fake_select)
 
@@ -114,13 +114,13 @@ def test_setup_syncs_nous_from_disk(tmp_path, monkeypatch):
 
     reloaded = load_config()
     assert isinstance(reloaded["model"], dict)
-    assert reloaded["model"]["provider"] == "nous"
+    assert reloaded["model"]["provider"] == "elidia"
     assert reloaded["model"]["base_url"] == "https://inference.example.com/v1"
 
 
 def test_setup_custom_providers_synced(tmp_path, monkeypatch):
     """custom_providers written by select_provider_and_model must survive."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
     _stub_tts(monkeypatch)
 
@@ -176,7 +176,7 @@ def test_setup_gateway_skips_service_install_when_systemctl_missing(monkeypatch,
     out = capsys.readouterr().out
     assert "Messaging platforms configured!" in out
     assert "Start the gateway to bring your bots online:" in out
-    assert "hermes gateway" in out
+    assert "elidia gateway" in out
 
 
 def test_setup_gateway_in_container_shows_docker_guidance(monkeypatch, capsys):
@@ -224,7 +224,7 @@ def test_setup_gateway_in_container_shows_docker_guidance(monkeypatch, capsys):
 
 def test_setup_syncs_custom_provider_removal_from_disk(tmp_path, monkeypatch):
     """Removing the last custom provider in model setup should persist."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
     _stub_tts(monkeypatch)
 
@@ -249,7 +249,7 @@ def test_setup_syncs_custom_provider_removal_from_disk(tmp_path, monkeypatch):
 
 def test_setup_cancel_preserves_existing_config(tmp_path, monkeypatch):
     """When the user cancels provider selection, existing config is preserved."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
     _stub_tts(monkeypatch)
 
@@ -275,7 +275,7 @@ def test_setup_cancel_preserves_existing_config(tmp_path, monkeypatch):
 
 def test_setup_exception_in_select_gracefully_handled(tmp_path, monkeypatch):
     """If select_provider_and_model raises, setup continues with existing config."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
     _stub_tts(monkeypatch)
 
@@ -292,7 +292,7 @@ def test_setup_exception_in_select_gracefully_handled(tmp_path, monkeypatch):
 
 def test_setup_keyboard_interrupt_gracefully_handled(tmp_path, monkeypatch):
     """KeyboardInterrupt during provider selection is handled."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
     _stub_tts(monkeypatch)
 
@@ -310,7 +310,7 @@ def test_select_provider_and_model_warns_if_named_custom_provider_disappears(
     tmp_path, monkeypatch, capsys
 ):
     """If a saved custom provider is deleted mid-selection, show a warning instead of silently doing nothing."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
 
     cfg = load_config()
@@ -341,7 +341,7 @@ def test_select_provider_and_model_warns_if_named_custom_provider_disappears(
 def test_select_provider_and_model_accepts_named_provider_from_providers_section(
     tmp_path, monkeypatch, capsys
 ):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     _clear_provider_env(monkeypatch)
 
     cfg = load_config()
@@ -375,7 +375,7 @@ def test_select_provider_and_model_accepts_named_provider_from_providers_section
 
 def test_codex_setup_uses_runtime_access_token_for_live_model_list(tmp_path, monkeypatch):
     """Codex model list fetching uses the runtime access token."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     monkeypatch.setenv("OPENROUTER_API_KEY", "or-test-key")
     _clear_provider_env(monkeypatch)
     monkeypatch.setenv("OPENROUTER_API_KEY", "or-test-key")
@@ -396,9 +396,9 @@ def test_codex_setup_uses_runtime_access_token_for_live_model_list(tmp_path, mon
     assert reloaded["model"]["provider"] == "openai-codex"
 
 
-def test_modal_setup_can_use_nous_subscription_without_modal_creds(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr("elidia_cli.setup.managed_nous_tools_enabled", lambda: True)
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def test_modal_setup_can_use_elidia_subscription_without_modal_creds(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("elidia_cli.setup.managed_elidia_tools_enabled", lambda: True)
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     config = load_config()
 
     def fake_prompt_choice(question, choices, default=0):
@@ -416,8 +416,8 @@ def test_modal_setup_can_use_nous_subscription_without_modal_creds(tmp_path, mon
     monkeypatch.setattr("elidia_cli.setup.prompt", fake_prompt)
     monkeypatch.setattr("elidia_cli.setup._prompt_container_resources", lambda config: None)
     monkeypatch.setattr(
-        "elidia_cli.setup.get_nous_subscription_features",
-        lambda config: type("Features", (), {"nous_auth_present": True})(),
+        "elidia_cli.setup.get_elidia_subscription_features",
+        lambda config: type("Features", (), {"elidia_auth_present": True})(),
     )
     monkeypatch.setitem(
         sys.modules,
@@ -439,8 +439,8 @@ def test_modal_setup_can_use_nous_subscription_without_modal_creds(tmp_path, mon
 
 
 def test_modal_setup_persists_direct_mode_when_user_chooses_their_own_account(tmp_path, monkeypatch):
-    monkeypatch.setattr("elidia_cli.setup.managed_nous_tools_enabled", lambda: True)
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr("elidia_cli.setup.managed_elidia_tools_enabled", lambda: True)
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     monkeypatch.delenv("MODAL_TOKEN_ID", raising=False)
     monkeypatch.delenv("MODAL_TOKEN_SECRET", raising=False)
     config = load_config()
@@ -458,8 +458,8 @@ def test_modal_setup_persists_direct_mode_when_user_chooses_their_own_account(tm
     monkeypatch.setattr("elidia_cli.setup.prompt", lambda *args, **kwargs: next(prompt_values))
     monkeypatch.setattr("elidia_cli.setup._prompt_container_resources", lambda config: None)
     monkeypatch.setattr(
-        "elidia_cli.setup.get_nous_subscription_features",
-        lambda config: type("Features", (), {"nous_auth_present": True})(),
+        "elidia_cli.setup.get_elidia_subscription_features",
+        lambda config: type("Features", (), {"elidia_auth_present": True})(),
     )
     monkeypatch.setitem(
         sys.modules,

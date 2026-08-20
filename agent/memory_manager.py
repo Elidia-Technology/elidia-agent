@@ -636,13 +636,13 @@ class MemoryManager:
     def initialize_all(self, session_id: str, **kwargs) -> None:
         """Initialize all providers.
 
-        Automatically injects ``hermes_home`` into *kwargs* so that every
+        Automatically injects ``elidia_home`` into *kwargs* so that every
         provider can resolve profile-scoped storage paths without importing
-        ``get_hermes_home()`` themselves.
+        ``get_elidia_home()`` themselves.
         """
-        if "hermes_home" not in kwargs:
-            from elidia_constants import get_hermes_home
-            kwargs["hermes_home"] = str(get_hermes_home())
+        if "elidia_home" not in kwargs:
+            from elidia_constants import get_elidia_home
+            kwargs["elidia_home"] = str(get_elidia_home())
         for provider in self._providers:
             try:
                 provider.initialize(session_id=session_id, **kwargs)

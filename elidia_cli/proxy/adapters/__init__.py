@@ -8,13 +8,13 @@ token. See :class:`UpstreamAdapter` for the contract.
 from typing import Dict, Type
 
 from elidia_cli.proxy.adapters.base import UpstreamAdapter
-from elidia_cli.proxy.adapters.nous_portal import NousPortalAdapter
+from elidia_cli.proxy.adapters.elidia_portal import ElidiaPortalAdapter
 from elidia_cli.proxy.adapters.xai import XAIGrokAdapter
 
 # Registry of available adapter classes keyed by provider name as used on
-# the ``hermes proxy start --provider <name>`` CLI flag.
+# the ``elidia proxy start --provider <name>`` CLI flag.
 ADAPTERS: Dict[str, Type[UpstreamAdapter]] = {
-    "nous": NousPortalAdapter,
+    "elidia": ElidiaPortalAdapter,
     "xai": XAIGrokAdapter,
 }
 

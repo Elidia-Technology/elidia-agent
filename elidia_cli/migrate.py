@@ -1,6 +1,6 @@
-"""CLI handlers for ``hermes migrate ...``.
+"""CLI handlers for ``elidia migrate ...``.
 
-Currently exposes only ``hermes migrate xai`` — diagnoses and (with --apply)
+Currently exposes only ``elidia migrate xai`` — diagnoses and (with --apply)
 rewrites references to xAI models retired on May 15, 2026.
 """
 from __future__ import annotations
@@ -14,12 +14,12 @@ from elidia_cli.config import load_config
 
 
 def cmd_migrate(args: Any) -> int:
-    """Dispatcher for ``hermes migrate <subtype>``."""
+    """Dispatcher for ``elidia migrate <subtype>``."""
     sub = getattr(args, "migrate_type", None)
     if sub == "xai":
         return cmd_migrate_xai(args)
 
-    print("usage: hermes migrate xai [--apply] [--no-backup]", file=sys.stderr)
+    print("usage: elidia migrate xai [--apply] [--no-backup]", file=sys.stderr)
     return 2
 
 
@@ -63,7 +63,7 @@ def cmd_migrate_xai(args: Any) -> int:
     if not apply:
         print(color("Dry-run mode — no changes written.", Colors.DIM))
         print(color(
-            "Re-run with `hermes migrate xai --apply` to rewrite "
+            "Re-run with `elidia migrate xai --apply` to rewrite "
             f"{config_path} in-place (backup created automatically).",
             Colors.DIM,
         ))
@@ -102,7 +102,7 @@ def cmd_migrate_xai(args: Any) -> int:
     )
     print()
     print(color(
-        "Run `hermes doctor` to confirm no retired xAI models remain.",
+        "Run `elidia doctor` to confirm no retired xAI models remain.",
         Colors.DIM,
     ))
     return 0
@@ -110,6 +110,6 @@ def cmd_migrate_xai(args: Any) -> int:
 
 def _resolve_config_path() -> Path:
     """Best-effort: locate the active config.yaml on disk."""
-    from elidia_cli.config import get_hermes_home
+    from elidia_cli.config import get_elidia_home
 
-    return get_hermes_home() / "config.yaml"
+    return get_elidia_home() / "config.yaml"

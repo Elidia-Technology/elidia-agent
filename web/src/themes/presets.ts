@@ -40,8 +40,8 @@ const DEFAULT_LAYOUT: ThemeLayout = {
 
 export const defaultTheme: DashboardTheme = {
   name: "default",
-  label: "Hermes Teal",
-  description: "Classic dark teal — the canonical Hermes look",
+  label: "Elidia Teal",
+  description: "Classic dark teal — the canonical Elidia look",
   palette: {
     background: { hex: "#041c1c", alpha: 1 },
     midground: { hex: "#ffe6cb", alpha: 1 },
@@ -185,8 +185,8 @@ export const roseTheme: DashboardTheme = {
 };
 
 /**
- * Nous Blue — the inverted "light mode" Hermes look, ported from the
- * LENS_5I overlay preset in `@nous-research/ui`.
+ * Elidia Blue — the inverted "light mode" Elidia look, ported from the
+ * LENS_5I overlay preset in `@aiutils/ui`.
  *
  * Unlike the other built-ins (which paint dark color directly on the
  * canvas), this theme relies on `<Backdrop />`'s foreground inversion
@@ -194,11 +194,11 @@ export const roseTheme: DashboardTheme = {
  * that flips the entire stack below it. Authoring colors stay dark
  * (`#170d02` brown background, `#FFAC02` orange midground), and the
  * inversion converts them to their visual complements at paint time —
- * the orange midground reads as #0053FD Nous-blue on screen, against a
+ * the orange midground reads as #0053FD Elidia-blue on screen, against a
  * cream `#E8F2FD` canvas.
  *
  * Note on bg blend mode: the DS Lens uses `multiply` for LENS_5I because
- * nousnet-web's <body> is white; hermes-agent's App root is `bg-black`,
+ * nousnet-web's <body> is white; elidia-agent's App root is `bg-black`,
  * so we leave the bg layer's blend mode at the `difference` default —
  * `difference(#170d02, #000)` passes the bg through unchanged, and the
  * subsequent FG-difference layer then inverts it to cream. Using
@@ -209,10 +209,10 @@ export const roseTheme: DashboardTheme = {
  * Source of truth for the palette: `design-language/src/ui/components/
  * overlays/lens.ts` (LENS_5I export).
  */
-export const nousBlueTheme: DashboardTheme = {
-  name: "nous-blue",
-  label: "Nous Blue",
-  description: "Light mode — vivid Nous-blue accents on cream canvas",
+export const elidiaBlueTheme: DashboardTheme = {
+  name: "elidia-blue",
+  label: "Elidia Blue",
+  description: "Light mode — vivid Elidia-blue accents on cream canvas",
   palette: {
     background: { hex: "#170d02", alpha: 1 },
     midground: { hex: "#FFAC02", alpha: 1 },
@@ -258,13 +258,13 @@ export const nousBlueTheme: DashboardTheme = {
   // Pre-inverted data-series accents for the Analytics/Models token
   // charts. The defaults (#ffe6cb cream + #34d399 emerald) would render
   // through the FG difference layer as dark navy + hot-coral on the
-  // bright Nous-blue canvas — the coral is the "red" users see for
+  // bright Elidia-blue canvas — the coral is the "red" users see for
   // Output values without these overrides. Source → on-screen:
   //   Input:  #ffe6cb → #001934 (dark navy)        ← unchanged
-  //   Output: #ffac02 → #0053fd (vivid Nous-blue)  ← brand accent
+  //   Output: #ffac02 → #0053fd (vivid Elidia-blue)  ← brand accent
   // Input keeps the cream source so it stays a neutral, low-contrast
   // dark-blue against the cream canvas; output paints as the brand
-  // Nous-blue so the "primary" series in token-flow charts reads as
+  // Elidia-blue so the "primary" series in token-flow charts reads as
   // the highlight color, matching the rest of the inverted UI chrome.
   seriesColors: {
     inputTokenAccent: "#ffe6cb",
@@ -273,7 +273,7 @@ export const nousBlueTheme: DashboardTheme = {
   // Explicit picker swatch — the raw palette hex (`#170d02`, `#FFAC02`,
   // amber rgba) doesn't reflect what users see after the FG inversion,
   // so we paint the post-inversion visual triplet directly:
-  //   white → vivid Nous-blue → cream/light-blue
+  //   white → vivid Elidia-blue → cream/light-blue
   // matching the actual on-screen rendering of the theme.
   swatchColors: ["#FFFFFF", "#0053FD", "#E8F2FD"],
 };
@@ -285,8 +285,8 @@ export const nousBlueTheme: DashboardTheme = {
  */
 export const defaultLargeTheme: DashboardTheme = {
   name: "default-large",
-  label: "Hermes Teal (Large)",
-  description: "Hermes Teal with bigger fonts and roomier spacing",
+  label: "Elidia Teal (Large)",
+  description: "Elidia Teal with bigger fonts and roomier spacing",
   palette: defaultTheme.palette,
   typography: {
     ...DEFAULT_TYPOGRAPHY,
@@ -302,7 +302,7 @@ export const defaultLargeTheme: DashboardTheme = {
 export const BUILTIN_THEMES: Record<string, DashboardTheme> = {
   default: defaultTheme,
   "default-large": defaultLargeTheme,
-  "nous-blue": nousBlueTheme,
+  "elidia-blue": elidiaBlueTheme,
   midnight: midnightTheme,
   ember: emberTheme,
   mono: monoTheme,

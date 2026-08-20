@@ -1,6 +1,6 @@
 """Tests for cross-profile auth fallback.
 
-When ``HERMES_HOME`` points to a named profile, ``read_credential_pool()``
+When ``ELIDIA_HOME`` points to a named profile, ``read_credential_pool()``
 and ``get_provider_auth_state()`` fall back to the global-root
 ``auth.json`` per-provider when the profile has no entries for that
 provider.  Writes still target the profile only.
@@ -28,21 +28,21 @@ def _make_auth_store(pool: dict | None = None, providers: dict | None = None) ->
 
 @pytest.fixture()
 def profile_env(tmp_path, monkeypatch):
-    """Set up a global root + an active profile under Path.home()/.hermes/profiles/coder.
+    """Set up a global root + an active profile under Path.home()/.elidia/profiles/coder.
 
     * Path.home() -> tmp_path
-    * Global root -> tmp_path/.hermes            (has its own auth.json fixture)
-    * Profile     -> tmp_path/.hermes/profiles/coder   (active, HERMES_HOME points here)
+    * Global root -> tmp_path/.elidia            (has its own auth.json fixture)
+    * Profile     -> tmp_path/.elidia/profiles/coder   (active, ELIDIA_HOME points here)
 
     This mirrors the real "named profile mounted under the default root"
     layout that profile users actually have on disk.
     """
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    global_root = tmp_path / ".hermes"
+    global_root = tmp_path / ".elidia"
     global_root.mkdir()
     profile_dir = global_root / "profiles" / "coder"
     profile_dir.mkdir(parents=True)
-    monkeypatch.setenv("HERMES_HOME", str(profile_dir))
+    monkeypatch.setenv("ELIDIA_HOME", str(profile_dir))
     return {"global": global_root, "profile": profile_dir}
 
 
@@ -242,28 +242,28 @@ def test_provider_auth_state_falls_back_to_global_when_profile_has_none(profile_
     from elidia_cli.auth import get_provider_auth_state
 
     _write(profile_env["global"] / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "nous-global", "refresh_token": "rt-global"},
+        "elidia": {"access_token": "elidia-global", "refresh_token": "rt-global"},
     }))
     _write(profile_env["profile"] / "auth.json", _make_auth_store(providers={}))
 
-    state = get_provider_auth_state("nous")
+    state = get_provider_auth_state("elidia")
     assert state is not None
-    assert state["access_token"] == "nous-global"
+    assert state["access_token"] == "elidia-global"
 
 
 def test_provider_auth_state_profile_wins_when_present(profile_env):
     from elidia_cli.auth import get_provider_auth_state
 
     _write(profile_env["global"] / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "nous-global"},
+        "elidia": {"access_token": "elidia-global"},
     }))
     _write(profile_env["profile"] / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "nous-profile"},
+        "elidia": {"access_token": "elidia-profile"},
     }))
 
-    state = get_provider_auth_state("nous")
+    state = get_provider_auth_state("elidia")
     assert state is not None
-    assert state["access_token"] == "nous-profile"
+    assert state["access_token"] == "elidia-profile"
 
 
 def test_provider_auth_state_returns_none_when_neither_has_it(profile_env):
@@ -272,18 +272,18 @@ def test_provider_auth_state_returns_none_when_neither_has_it(profile_env):
     _write(profile_env["global"] / "auth.json", _make_auth_store(providers={}))
     _write(profile_env["profile"] / "auth.json", _make_auth_store(providers={}))
 
-    assert get_provider_auth_state("nous") is None
+    assert get_provider_auth_state("elidia") is None
 
 
 # ---------------------------------------------------------------------------
 # _load_provider_state — internal global fallback (issue #18594 follow-up)
 #
-# Several runtime helpers (notably ``resolve_nous_runtime_credentials`` and
-# ``resolve_nous_access_token``) call ``_load_provider_state`` directly with
+# Several runtime helpers (notably ``resolve_elidia_runtime_credentials`` and
+# ``resolve_elidia_access_token``) call ``_load_provider_state`` directly with
 # a profile-loaded auth store rather than going through
 # ``get_provider_auth_state``. Without the fallback wired into
-# ``_load_provider_state`` itself, those helpers raise ``"Hermes is not
-# logged into Nous Portal"`` even though the user has a valid global Nous
+# ``_load_provider_state`` itself, those helpers raise ``"Elidia is not
+# logged into Elidia Portal"`` even though the user has a valid global Elidia
 # login. These tests pin the per-provider shadowing into the helper.
 # ---------------------------------------------------------------------------
 
@@ -293,28 +293,28 @@ def test_load_provider_state_falls_back_to_global(profile_env):
     from elidia_cli.auth import _load_auth_store, _load_provider_state
 
     _write(profile_env["global"] / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "global-nous-token", "refresh_token": "rt"},
+        "elidia": {"access_token": "global-elidia-token", "refresh_token": "rt"},
     }))
     _write(profile_env["profile"] / "auth.json", _make_auth_store(providers={}))
 
     auth_store = _load_auth_store()
-    state = _load_provider_state(auth_store, "nous")
+    state = _load_provider_state(auth_store, "elidia")
     assert state is not None
-    assert state["access_token"] == "global-nous-token"
+    assert state["access_token"] == "global-elidia-token"
 
 
 def test_load_provider_state_profile_wins_over_global(profile_env):
     from elidia_cli.auth import _load_auth_store, _load_provider_state
 
     _write(profile_env["global"] / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "global-token"},
+        "elidia": {"access_token": "global-token"},
     }))
     _write(profile_env["profile"] / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "profile-token"},
+        "elidia": {"access_token": "profile-token"},
     }))
 
     auth_store = _load_auth_store()
-    state = _load_provider_state(auth_store, "nous")
+    state = _load_provider_state(auth_store, "elidia")
     assert state is not None
     assert state["access_token"] == "profile-token"
 
@@ -326,7 +326,7 @@ def test_load_provider_state_returns_none_when_neither_has_it(profile_env):
     _write(profile_env["profile"] / "auth.json", _make_auth_store(providers={}))
 
     auth_store = _load_auth_store()
-    assert _load_provider_state(auth_store, "nous") is None
+    assert _load_provider_state(auth_store, "elidia") is None
 
 
 def test_load_provider_state_classic_mode_no_fallback(tmp_path, monkeypatch):
@@ -334,18 +334,18 @@ def test_load_provider_state_classic_mode_no_fallback(tmp_path, monkeypatch):
     fake_home = tmp_path / "home"
     fake_home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: fake_home)
-    hermes_home = tmp_path / "classic"
-    hermes_home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+    elidia_home = tmp_path / "classic"
+    elidia_home.mkdir()
+    monkeypatch.setenv("ELIDIA_HOME", str(elidia_home))
 
-    _write(hermes_home / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "classic-token"},
+    _write(elidia_home / "auth.json", _make_auth_store(providers={
+        "elidia": {"access_token": "classic-token"},
     }))
 
     from elidia_cli.auth import _load_auth_store, _load_provider_state
 
     auth_store = _load_auth_store()
-    state = _load_provider_state(auth_store, "nous")
+    state = _load_provider_state(auth_store, "elidia")
     assert state is not None
     assert state["access_token"] == "classic-token"
     # Absent providers still return None.
@@ -356,13 +356,13 @@ def test_load_provider_state_malformed_global_does_not_break_profile(profile_env
     """A corrupt global auth.json must not break profile reads."""
     (profile_env["global"] / "auth.json").write_text("{not valid json")
     _write(profile_env["profile"] / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "profile-token"},
+        "elidia": {"access_token": "profile-token"},
     }))
 
     from elidia_cli.auth import _load_auth_store, _load_provider_state
 
     auth_store = _load_auth_store()
-    state = _load_provider_state(auth_store, "nous")
+    state = _load_provider_state(auth_store, "elidia")
     assert state is not None
     assert state["access_token"] == "profile-token"
 
@@ -373,22 +373,22 @@ def test_load_provider_state_malformed_global_does_not_break_profile(profile_env
 
 
 def test_classic_mode_does_not_double_read_same_file(tmp_path, monkeypatch):
-    """In classic mode (HERMES_HOME == global root), no fallback path runs.
+    """In classic mode (ELIDIA_HOME == global root), no fallback path runs.
 
     This guards against the merge accidentally duplicating entries when the
     profile and global resolve to the same directory.
     """
     # Put Path.home() under a subdir so the seat belt in _auth_file_path()
-    # sees tmp_path/home/.hermes as the "real home" — which is NOT equal
-    # to the HERMES_HOME we set (tmp_path/classic), so the guard passes.
+    # sees tmp_path/home/.elidia as the "real home" — which is NOT equal
+    # to the ELIDIA_HOME we set (tmp_path/classic), so the guard passes.
     fake_home = tmp_path / "home"
     fake_home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: fake_home)
-    hermes_home = tmp_path / "classic"
-    hermes_home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+    elidia_home = tmp_path / "classic"
+    elidia_home.mkdir()
+    monkeypatch.setenv("ELIDIA_HOME", str(elidia_home))
 
-    _write(hermes_home / "auth.json", _make_auth_store(pool={
+    _write(elidia_home / "auth.json", _make_auth_store(pool={
         "openrouter": [{
             "id": "only",
             "label": "classic",
@@ -401,8 +401,8 @@ def test_classic_mode_does_not_double_read_same_file(tmp_path, monkeypatch):
 
     from elidia_cli.auth import read_credential_pool, _global_auth_file_path
 
-    # Classic mode: HERMES_HOME is set to a custom path that is NOT under
-    # ~/.hermes/profiles/ — get_default_hermes_root() returns HERMES_HOME
+    # Classic mode: ELIDIA_HOME is set to a custom path that is NOT under
+    # ~/.elidia/profiles/ — get_default_elidia_root() returns ELIDIA_HOME
     # itself, so the profile root and global root are the same directory,
     # and the helper correctly returns None (no fallback).
     assert _global_auth_file_path() is None

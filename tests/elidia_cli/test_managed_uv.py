@@ -27,13 +27,13 @@ def _make_executable(path: Path) -> None:
 
 class TestManagedUvPath:
     def test_posix(self, tmp_path):
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path), \
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path), \
              patch("elidia_cli.managed_uv.platform.system", return_value="Linux"):
             from elidia_cli.managed_uv import managed_uv_path
             assert managed_uv_path() == tmp_path / "bin" / "uv"
 
     def test_windows(self, tmp_path):
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path), \
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path), \
              patch("elidia_cli.managed_uv.platform.system", return_value="Windows"):
             from elidia_cli.managed_uv import managed_uv_path
             assert managed_uv_path() == tmp_path / "bin" / "uv.exe"
@@ -45,13 +45,13 @@ class TestManagedUvPath:
 
 class TestResolveUv:
     def test_missing_returns_none(self, tmp_path):
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path):
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path):
             from elidia_cli.managed_uv import resolve_uv
             assert resolve_uv() is None
 
     def test_existing_executable(self, tmp_path):
         _make_executable(tmp_path / "bin" / "uv")
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path):
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path):
             from elidia_cli.managed_uv import resolve_uv
             result = resolve_uv()
             assert result == str(tmp_path / "bin" / "uv")
@@ -62,7 +62,7 @@ class TestResolveUv:
         uv.write_text("not a binary")
         # Ensure no execute bit
         uv.chmod(0o644)
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path):
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path):
             from elidia_cli.managed_uv import resolve_uv
             assert resolve_uv() is None
 
@@ -74,14 +74,14 @@ class TestResolveUv:
 class TestEnsureUv:
     def test_already_installed_no_bootstrap(self, tmp_path):
         _make_executable(tmp_path / "bin" / "uv")
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path):
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path):
             from elidia_cli.managed_uv import ensure_uv
             path, fresh = ensure_uv()
             assert path == str(tmp_path / "bin" / "uv")
             assert fresh is False
 
     def test_installs_if_missing_sets_bootstrap_flag(self, tmp_path):
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path), \
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path), \
              patch("elidia_cli.managed_uv._install_uv") as mock_install:
             # Simulate the installer creating the binary
             def fake_install(target):
@@ -95,7 +95,7 @@ class TestEnsureUv:
             mock_install.assert_called_once()
 
     def test_install_failure_returns_none_false(self, tmp_path):
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path), \
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path), \
              patch("elidia_cli.managed_uv._install_uv", side_effect=RuntimeError("network down")):
             from elidia_cli.managed_uv import ensure_uv
             path, fresh = ensure_uv()
@@ -152,13 +152,13 @@ class TestRebuildVenv:
 
 class TestUpdateManagedUv:
     def test_no_uv_returns_none(self, tmp_path):
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path):
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path):
             from elidia_cli.managed_uv import update_managed_uv
             assert update_managed_uv() is None
 
     def test_self_update_success(self, tmp_path):
         _make_executable(tmp_path / "bin" / "uv")
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path), \
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path), \
              patch("elidia_cli.managed_uv.subprocess.run") as mock_run:
             # uv self update succeeds
             mock_run.return_value = MagicMock(returncode=0, stdout="uv 0.2.0")
@@ -171,7 +171,7 @@ class TestUpdateManagedUv:
 
     def test_self_update_failure_non_fatal(self, tmp_path):
         _make_executable(tmp_path / "bin" / "uv")
-        with patch("elidia_cli.managed_uv.get_hermes_home", return_value=tmp_path), \
+        with patch("elidia_cli.managed_uv.get_elidia_home", return_value=tmp_path), \
              patch("elidia_cli.managed_uv.subprocess.run") as mock_run:
             mock_run.return_value = MagicMock(returncode=1, stderr="nope")
             from elidia_cli.managed_uv import update_managed_uv

@@ -13,11 +13,11 @@ import pytest
 
 @pytest.fixture
 def isolated_home(tmp_path, monkeypatch):
-    """Isolate HERMES_HOME + reset any module-level catalog cache per test."""
-    home = tmp_path / ".hermes"
+    """Isolate ELIDIA_HOME + reset any module-level catalog cache per test."""
+    home = tmp_path / ".elidia"
     home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELIDIA_HOME", str(home))
 
     # Force a fresh catalog module state for each test.
     import importlib
@@ -41,8 +41,8 @@ def _valid_manifest() -> dict:
                     {"id": "openrouter/elephant-alpha", "description": "free"},
                 ],
             },
-            "nous": {
-                "metadata": {"display_name": "Nous Portal"},
+            "elidia": {
+                "metadata": {"display_name": "Elidia Portal"},
                 "models": [
                     {"id": "anthropic/claude-opus-4.7"},
                     {"id": "moonshotai/kimi-k2.6"},
@@ -180,9 +180,9 @@ class TestFallbackChain:
     picker.
     """
 
-    PRIMARY = "https://share.aiutils.io/elidia-hermes/model-catalog.json"
+    PRIMARY = "https://share.aiutils.io/elidia-elidia/model-catalog.json"
     FALLBACK = (
-        "https://raw.githubusercontent.com/NousResearch/hermes-agent"
+        "https://raw.githubusercontent.com/Elidia-Technology/elidia-agent"
         "/main/website/static/api/model-catalog.json"
     )
 
@@ -269,12 +269,12 @@ class TestCuratedAccessors:
             ("openrouter/elephant-alpha", "free"),
         ]
 
-    def test_nous_returns_ids(self, isolated_home):
+    def test_elidia_returns_ids(self, isolated_home):
         from elidia_cli import model_catalog
         with patch.object(
             model_catalog, "_fetch_manifest", return_value=_valid_manifest()
         ):
-            result = model_catalog.get_curated_nous_models()
+            result = model_catalog.get_curated_elidia_models()
         assert result == ["anthropic/claude-opus-4.7", "moonshotai/kimi-k2.6"]
 
     def test_openrouter_returns_none_when_catalog_empty(self, isolated_home):
@@ -282,10 +282,10 @@ class TestCuratedAccessors:
         with patch.object(model_catalog, "_fetch_manifest", return_value=None):
             assert model_catalog.get_curated_openrouter_models() is None
 
-    def test_nous_returns_none_when_catalog_empty(self, isolated_home):
+    def test_elidia_returns_none_when_catalog_empty(self, isolated_home):
         from elidia_cli import model_catalog
         with patch.object(model_catalog, "_fetch_manifest", return_value=None):
-            assert model_catalog.get_curated_nous_models() is None
+            assert model_catalog.get_curated_elidia_models() is None
 
 
 class TestDisabled:
@@ -346,31 +346,31 @@ class TestProviderOverride:
 class TestIntegrationWithModelsModule:
     """Exercise the fallback paths via the real callers in elidia_cli.models."""
 
-    def test_curated_nous_ids_falls_back_to_hardcoded_on_empty_catalog(
+    def test_curated_elidia_ids_falls_back_to_hardcoded_on_empty_catalog(
         self, isolated_home
     ):
         from elidia_cli import model_catalog
-        from elidia_cli.models import get_curated_nous_model_ids, _PROVIDER_MODELS
+        from elidia_cli.models import get_curated_elidia_model_ids, _PROVIDER_MODELS
 
         with patch.object(model_catalog, "_fetch_manifest", return_value=None):
-            result = get_curated_nous_model_ids()
+            result = get_curated_elidia_model_ids()
 
-        assert result == list(_PROVIDER_MODELS["nous"])
+        assert result == list(_PROVIDER_MODELS["elidia"])
 
-    def test_curated_nous_ids_prefers_manifest(self, isolated_home):
+    def test_curated_elidia_ids_prefers_manifest(self, isolated_home):
         from elidia_cli import model_catalog
-        from elidia_cli.models import get_curated_nous_model_ids
+        from elidia_cli.models import get_curated_elidia_model_ids
 
         with patch.object(
             model_catalog, "_fetch_manifest", return_value=_valid_manifest()
         ):
-            result = get_curated_nous_model_ids()
+            result = get_curated_elidia_model_ids()
 
         assert result == ["anthropic/claude-opus-4.7", "moonshotai/kimi-k2.6"]
 
-    def test_picker_nous_row_uses_curated_list(self, tmp_path, monkeypatch):
-        """The /model picker surfaces the curated ``_PROVIDER_MODELS["nous"]``
-        list in curated order — matching the ``hermes model`` CLI — not the live
+    def test_picker_elidia_row_uses_curated_list(self, tmp_path, monkeypatch):
+        """The /model picker surfaces the curated ``_PROVIDER_MODELS["elidia"]``
+        list in curated order — matching the ``elidia model`` CLI — not the live
         ``/v1/models`` catalog or the manifest. Portal free/paid recommendations
         are unioned in when reachable; offline (as here, with the Portal calls
         stubbed out) it's exactly the curated list.
@@ -378,21 +378,21 @@ class TestIntegrationWithModelsModule:
         # We deliberately do NOT use the ``isolated_home`` fixture here:
         # that fixture monkeypatches ``Path.home`` to ``tmp_path``, which
         # trips the auth-store seat-belt in ``_auth_file_path()`` because
-        # ``HERMES_HOME / auth.json`` then resolves to the same path the
+        # ``ELIDIA_HOME / auth.json`` then resolves to the same path the
         # seat-belt thinks is the "real" user store. Use the autouse
-        # ``_hermetic_environment`` HERMES_HOME directly instead.
+        # ``_hermetic_environment`` ELIDIA_HOME directly instead.
         import importlib
         from elidia_cli import model_catalog
-        from elidia_cli.models import get_curated_nous_model_ids
+        from elidia_cli.models import get_curated_elidia_model_ids
         importlib.reload(model_catalog)
         try:
             from elidia_cli.model_switch import list_picker_providers
 
-            active_home = Path(os.environ["HERMES_HOME"])
+            active_home = Path(os.environ["ELIDIA_HOME"])
             (active_home / "auth.json").write_text(
                 json.dumps(
                     {
-                        "providers": {"nous": {"access_token": "fake"}},
+                        "providers": {"elidia": {"access_token": "fake"}},
                         "credential_pool": {},
                     }
                 )
@@ -401,34 +401,34 @@ class TestIntegrationWithModelsModule:
             # Stub the Portal recommendation union so the row is deterministic
             # (the curated list alone) and never touches the network. ``expected``
             # is computed from the same source the picker uses internally
-            # (``curated["nous"] = get_curated_nous_model_ids()``), so the test
+            # (``curated["elidia"] = get_curated_elidia_model_ids()``), so the test
             # stays an invariant — it can't rot as the curated/manifest list grows.
             with patch.object(
                 model_catalog, "_fetch_manifest", return_value=_valid_manifest()
-            ), patch("elidia_cli.models.check_nous_free_tier", return_value=False), patch(
+            ), patch("elidia_cli.models.check_elidia_free_tier", return_value=False), patch(
                 "elidia_cli.models.union_with_portal_free_recommendations",
                 side_effect=lambda ids, *a, **k: (ids, {}),
             ), patch(
                 "elidia_cli.models.union_with_portal_paid_recommendations",
                 side_effect=lambda ids, *a, **k: (ids, {}),
             ):
-                expected = get_curated_nous_model_ids()
+                expected = get_curated_elidia_model_ids()
                 picker = list_picker_providers(
-                    current_provider="nous", max_models=99
+                    current_provider="elidia", max_models=99
                 )
         finally:
             model_catalog.reset_cache()
 
-        nous_row = next((r for r in picker if r["slug"] == "nous"), None)
-        assert nous_row is not None, "nous row must appear when authed"
-        assert nous_row["models"] == expected
+        elidia_row = next((r for r in picker if r["slug"] == "elidia"), None)
+        assert elidia_row is not None, "elidia row must appear when authed"
+        assert elidia_row["models"] == expected
 
 
 # -----------------------------------------------------------------------------
 # Drift guard — prevent the in-repo curated lists from going out of sync with
 # the docs-hosted manifest at website/static/api/model-catalog.json.
 #
-# History: qwen/qwen3.6-plus was added to _PROVIDER_MODELS["nous"] in commit
+# History: qwen/qwen3.6-plus was added to _PROVIDER_MODELS["elidia"] in commit
 # 9dd6e5510 but website/static/api/model-catalog.json was not regenerated for
 # weeks, so free-tier users on a new install fetched a stale manifest and the
 # free-tier picker showed "No free models currently available." even though
@@ -473,7 +473,7 @@ class TestManifestMatchesInRepoLists:
 
         assert self._strip_volatile(actual) == self._strip_volatile(expected), (
             "website/static/api/model-catalog.json is out of sync with "
-            "_PROVIDER_MODELS['nous'] / OPENROUTER_MODELS. "
+            "_PROVIDER_MODELS['elidia'] / OPENROUTER_MODELS. "
             "Run: python scripts/build_model_catalog.py && "
             "git add website/static/api/model-catalog.json"
         )

@@ -28,20 +28,20 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolate_env(monkeypatch, tmp_path):
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elidia"
     home.mkdir(parents=True)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELIDIA_HOME", str(home))
     for key in (
-        "HERMES_GEMINI_CLIENT_ID",
-        "HERMES_GEMINI_CLIENT_SECRET",
-        "HERMES_GEMINI_PROJECT_ID",
+        "ELIDIA_GEMINI_CLIENT_ID",
+        "ELIDIA_GEMINI_CLIENT_SECRET",
+        "ELIDIA_GEMINI_PROJECT_ID",
         "GOOGLE_CLOUD_PROJECT",
         "GOOGLE_CLOUD_PROJECT_ID",
         "SSH_CONNECTION",
         "SSH_CLIENT",
         "SSH_TTY",
-        "HERMES_HEADLESS",
+        "ELIDIA_HEADLESS",
     ):
         monkeypatch.delenv(key, raising=False)
     return home
@@ -108,7 +108,7 @@ class TestClientCredResolution:
     def test_env_override(self, monkeypatch):
         from agent.google_oauth import _get_client_id
 
-        monkeypatch.setenv("HERMES_GEMINI_CLIENT_ID", "custom-id.apps.googleusercontent.com")
+        monkeypatch.setenv("ELIDIA_GEMINI_CLIENT_ID", "custom-id.apps.googleusercontent.com")
         assert _get_client_id() == "custom-id.apps.googleusercontent.com"
 
     def test_shipped_default_used_when_no_env(self):
@@ -336,7 +336,7 @@ class TestGetValidAccessToken:
 
 class TestProjectIdResolution:
     @pytest.mark.parametrize("env_var", [
-        "HERMES_GEMINI_PROJECT_ID",
+        "ELIDIA_GEMINI_PROJECT_ID",
         "GOOGLE_CLOUD_PROJECT",
         "GOOGLE_CLOUD_PROJECT_ID",
     ])
@@ -350,7 +350,7 @@ class TestProjectIdResolution:
         from agent.google_oauth import resolve_project_id_from_env
 
         monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "lower-priority")
-        monkeypatch.setenv("HERMES_GEMINI_PROJECT_ID", "higher-priority")
+        monkeypatch.setenv("ELIDIA_GEMINI_PROJECT_ID", "higher-priority")
         assert resolve_project_id_from_env() == "higher-priority"
 
     def test_no_env_returns_empty(self):
@@ -366,10 +366,10 @@ class TestHeadlessDetection:
         monkeypatch.setenv("SSH_CONNECTION", "1.2.3.4 22 5.6.7.8 9876")
         assert _is_headless() is True
 
-    def test_detects_hermes_headless(self, monkeypatch):
+    def test_detects_elidia_headless(self, monkeypatch):
         from agent.google_oauth import _is_headless
 
-        monkeypatch.setenv("HERMES_HEADLESS", "1")
+        monkeypatch.setenv("ELIDIA_HEADLESS", "1")
         assert _is_headless() is True
 
     def test_default_not_headless(self):
@@ -1159,16 +1159,16 @@ class TestProviderRegistration:
     def test_oauth_capable_set_preserves_existing(self):
         from elidia_cli.auth_commands import _OAUTH_CAPABLE_PROVIDERS
 
-        for required in ("anthropic", "nous", "openai-codex", "qwen-oauth", "google-gemini-cli"):
+        for required in ("anthropic", "elidia", "openai-codex", "qwen-oauth", "google-gemini-cli"):
             assert required in _OAUTH_CAPABLE_PROVIDERS
 
     def test_config_env_vars_registered(self):
         from elidia_cli.config import OPTIONAL_ENV_VARS
 
         for key in (
-            "HERMES_GEMINI_CLIENT_ID",
-            "HERMES_GEMINI_CLIENT_SECRET",
-            "HERMES_GEMINI_PROJECT_ID",
+            "ELIDIA_GEMINI_CLIENT_ID",
+            "ELIDIA_GEMINI_CLIENT_SECRET",
+            "ELIDIA_GEMINI_PROJECT_ID",
         ):
             assert key in OPTIONAL_ENV_VARS
 
@@ -1187,13 +1187,13 @@ class TestAuthStatus:
         save_credentials(GoogleCredentials(
             access_token="tok", refresh_token="rt",
             expires_ms=int((time.time() + 3600) * 1000),
-            email="tek@nous.ai",
+            email="tek@elidia.ai",
             project_id="tek-proj",
         ))
 
         s = get_auth_status("google-gemini-cli")
         assert s["logged_in"] is True
-        assert s["email"] == "tek@nous.ai"
+        assert s["email"] == "tek@elidia.ai"
         assert s["project_id"] == "tek-proj"
 
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { ActionStatusResponse } from "@/lib/api";
-import { Toast } from "@nous-research/ui/ui/components/toast";
+import { Toast } from "@aiutils/ui/ui/components/toast";
 import { useI18n } from "@/i18n";
 import {
   SystemActionsContext,
@@ -10,7 +10,7 @@ import {
 
 const ACTION_NAMES: Record<SystemAction, string> = {
   restart: "gateway-restart",
-  update: "hermes-update",
+  update: "elidia-update",
 };
 
 export function SystemActionsProvider({
@@ -73,8 +73,8 @@ export function SystemActionsProvider({
           await api.restartGateway();
           setActiveAction(action);
         } else {
-          const resp = await api.updateHermes();
-          // In a Docker install the image is immutable, so `hermes update`
+          const resp = await api.updateElidia();
+          // In a Docker install the image is immutable, so `elidia update`
           // can't apply — the endpoint returns 200 with a structured
           // {ok:false, error:"docker_update_unsupported", message, update_command}
           // envelope instead of spawning the action (see #34347 / #36263).

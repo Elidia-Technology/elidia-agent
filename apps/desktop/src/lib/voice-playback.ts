@@ -1,4 +1,4 @@
-import { speakText } from '@/hermes'
+import { speakText } from '@/elidia'
 import {
   $voicePlayback,
   setVoicePlaybackState,

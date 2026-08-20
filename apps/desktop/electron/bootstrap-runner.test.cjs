@@ -10,10 +10,10 @@ test('runBootstrap bails immediately when the signal is already aborted', async 
   const events = []
   const result = await runBootstrap({
     installStamp: null,
-    activeRoot: '/tmp/hermes-runner-test',
+    activeRoot: '/tmp/elidia-runner-test',
     sourceRepoRoot: null,
-    hermesHome: '/tmp/hermes-runner-test',
-    logRoot: '/tmp/hermes-runner-test',
+    elidiaHome: '/tmp/elidia-runner-test',
+    logRoot: '/tmp/elidia-runner-test',
     onEvent: ev => events.push(ev),
     abortSignal: controller.signal
   })

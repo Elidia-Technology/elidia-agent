@@ -1,1 +1,1 @@
-# Hermes plugins package
+# Elidia plugins package

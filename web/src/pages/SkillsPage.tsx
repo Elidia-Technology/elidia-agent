@@ -19,16 +19,16 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { SkillInfo, ToolsetInfo, SkillHubResult } from "@/lib/api";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
-import { Toast } from "@nous-research/ui/ui/components/toast";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { ListItem } from "@nous-research/ui/ui/components/list-item";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Switch } from "@nous-research/ui/ui/components/switch";
+import { useToast } from "@aiutils/ui/hooks/use-toast";
+import { Toast } from "@aiutils/ui/ui/components/toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@aiutils/ui/ui/components/card";
+import { Badge } from "@aiutils/ui/ui/components/badge";
+import { Button } from "@aiutils/ui/ui/components/button";
+import { ListItem } from "@aiutils/ui/ui/components/list-item";
+import { Spinner } from "@aiutils/ui/ui/components/spinner";
+import { Switch } from "@aiutils/ui/ui/components/switch";
 import { cn } from "@/lib/utils";
-import { Input } from "@nous-research/ui/ui/components/input";
+import { Input } from "@aiutils/ui/ui/components/input";
 import { useI18n } from "@/i18n";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { PluginSlot } from "@/plugins";
@@ -685,7 +685,7 @@ function HubBrowser({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Results come from the same sources as <span className="font-mono">hermes skills search</span>.
+            Results come from the same sources as <span className="font-mono">elidia skills search</span>.
             Installs run in the background; the log streams below.
           </p>
         </CardContent>

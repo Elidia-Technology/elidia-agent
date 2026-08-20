@@ -30,7 +30,7 @@ def test_main_version_prints_without_starting_server(monkeypatch, capsys):
 
     output = capsys.readouterr().out.strip()
     assert output
-    assert "Starting hermes-agent ACP adapter" not in output
+    assert "Starting elidia-agent ACP adapter" not in output
 
 
 def test_main_check_prints_ok_without_starting_server(monkeypatch, capsys):
@@ -38,16 +38,16 @@ def test_main_check_prints_ok_without_starting_server(monkeypatch, capsys):
 
     entry.main(["--check"])
 
-    assert capsys.readouterr().out.strip() == "Hermes ACP check OK"
+    assert capsys.readouterr().out.strip() == "Elidia ACP check OK"
 
 
 def test_main_setup_runs_model_configuration(monkeypatch):
     calls = {}
 
-    def fake_hermes_main():
+    def fake_elidia_main():
         calls["argv"] = sys.argv[:]
 
-    monkeypatch.setattr("elidia_cli.main.main", fake_hermes_main)
+    monkeypatch.setattr("elidia_cli.main.main", fake_elidia_main)
     # Pretend stdin is not a TTY so the follow-up browser prompt is skipped.
     # That keeps this test focused on the model-setup wiring; the
     # browser-prompt path has its own test below.
@@ -95,7 +95,7 @@ def test_main_setup_skips_browser_prompt_on_no(monkeypatch):
 
 
 def test_main_setup_browser_calls_ensure_dependency(monkeypatch):
-    """`hermes-acp --setup-browser` routes through dep_ensure.ensure_dependency."""
+    """`elidia-acp --setup-browser` routes through dep_ensure.ensure_dependency."""
     calls = []
 
     def fake_ensure(dep, interactive=True):

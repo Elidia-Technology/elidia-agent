@@ -2,10 +2,10 @@
   "id": "elidia-agent",
   "name": "Elidia Agent",
   "version": "2.0.0",
-  "description": "Self-improving open-source AI agent (Hermes fork) with ACP editor integration, persistent memory, skills, and rich tool support.",
-  "repository": "https://github.com/NousResearch/hermes-agent",
+  "description": "Self-improving open-source AI agent (Elidia fork) with ACP editor integration, persistent memory, skills, and rich tool support.",
+  "repository": "https://github.com/Elidia-Technology/elidia-agent",
   "website": "https://aiutils.io/docs/user-guide/features/acp",
-  "authors": ["Nous Research"],
+  "authors": ["AiUtils"],
   "license": "MIT",
   "distribution": {
     "uvx": {

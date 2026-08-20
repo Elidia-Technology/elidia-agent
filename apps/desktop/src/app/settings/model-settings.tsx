@@ -8,8 +8,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { getAuxiliaryModels, getGlobalModelInfo, getGlobalModelOptions, setModelAssignment } from '@/hermes'
-import type { AuxiliaryModelsResponse, ModelOptionProvider } from '@/hermes'
+import { getAuxiliaryModels, getGlobalModelInfo, getGlobalModelOptions, setModelAssignment } from '@/elidia'
+import type { AuxiliaryModelsResponse, ModelOptionProvider } from '@/elidia'
 import { Cpu, Loader2, Sparkles } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 

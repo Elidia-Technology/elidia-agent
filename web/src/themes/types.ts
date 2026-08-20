@@ -124,12 +124,12 @@ export interface ThemeComponentStyles {
  *  `--series-input-token` / `--series-output-token` CSS vars consumed
  *  inline by pages that render input-vs-output token flows. Themes can
  *  omit either field to inherit the default token defined in
- *  `index.css` (Hermes-teal `#ffe6cb` for input, `#34d399` for output).
+ *  `index.css` (Elidia-teal `#ffe6cb` for input, `#34d399` for output).
  *
- *  Inverted-lens themes (e.g. Nous Blue) must pre-invert these hex
+ *  Inverted-lens themes (e.g. Elidia Blue) must pre-invert these hex
  *  values so they read as their intended visual color after the FG
  *  difference layer flips them (`out = 255 − channel`). E.g. to make
- *  output paint as Nous-blue `#0053FD` on screen, set
+ *  output paint as Elidia-blue `#0053FD` on screen, set
  *  `outputTokenAccent: "#FFAC02"` — the difference math reverses it. */
 export interface ThemeSeriesColors {
   /** Input-tokens series accent (Analytics chart bars + table values). */
@@ -207,7 +207,7 @@ export interface ThemeListEntry {
   label: string;
   name: string;
   /** Full theme definition. Present for user-defined themes loaded from
-   *  `~/.hermes/dashboard-themes/*.yaml`; undefined for built-ins (the
+   *  `~/.elidia/dashboard-themes/*.yaml`; undefined for built-ins (the
    *  client already has those in `BUILTIN_THEMES`). */
   definition?: DashboardTheme;
 }

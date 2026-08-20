@@ -1,8 +1,8 @@
-"""Tests for `hermes portal` dispatch.
+"""Tests for `elidia portal` dispatch.
 
-`hermes portal` (no subcommand) is the human-readable alias for the Nous Portal
-one-shot onboarding (`hermes auth add nous --type oauth` / `hermes setup
---portal`). The prior status default moved to `hermes portal info`, with
+`elidia portal` (no subcommand) is the human-readable alias for the Elidia Portal
+one-shot onboarding (`elidia auth add elidia --type oauth` / `elidia setup
+--portal`). The prior status default moved to `elidia portal info`, with
 `status` retained as a back-compat alias.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ def _args(portal_command):
 
 @pytest.mark.parametrize("sub", [None, "", "login"])
 def test_bare_portal_and_login_run_one_shot(monkeypatch, sub):
-    """`hermes portal`, `hermes portal login` -> one-shot onboarding."""
+    """`elidia portal`, `elidia portal login` -> one-shot onboarding."""
     calls = {"login": 0, "status": 0}
 
     def fake_one_shot(config):
@@ -46,7 +46,7 @@ def test_bare_portal_and_login_run_one_shot(monkeypatch, sub):
 
 @pytest.mark.parametrize("sub", ["info", "status"])
 def test_info_and_status_alias_run_status(monkeypatch, sub):
-    """`hermes portal info` and the `status` back-compat alias -> status."""
+    """`elidia portal info` and the `status` back-compat alias -> status."""
     calls = {"login": 0, "status": 0}
 
     monkeypatch.setattr(
@@ -111,9 +111,9 @@ def test_parser_registers_subcommands():
         assert ns.portal_command == sub
 
 
-def test_one_shot_delegates_to_model_flow_nous(monkeypatch):
-    """`hermes portal` must run the quick-setup Nous flow (login + MODEL PICK +
-    provider + Tool Gateway), i.e. delegate to `_model_flow_nous` — not the
+def test_one_shot_delegates_to_model_flow_elidia(monkeypatch):
+    """`elidia portal` must run the quick-setup Elidia flow (login + MODEL PICK +
+    provider + Tool Gateway), i.e. delegate to `_model_flow_elidia` — not the
     lighter auth-only path that skipped model selection.
     """
     import elidia_cli.setup as setup_mod
@@ -123,25 +123,25 @@ def test_one_shot_delegates_to_model_flow_nous(monkeypatch):
     def fake_model_flow(config):
         calls["model_flow"] += 1
 
-    # _model_flow_nous lives in elidia_cli.main and is imported lazily inside
+    # _model_flow_elidia lives in elidia_cli.main and is imported lazily inside
     # _run_portal_one_shot, so patch it at the source module.
-    monkeypatch.setattr("elidia_cli.main._model_flow_nous", fake_model_flow)
+    monkeypatch.setattr("elidia_cli.main._model_flow_elidia", fake_model_flow)
     # Keep the disk re-sync a no-op so the test never touches real config.
     monkeypatch.setattr("elidia_cli.config.load_config", lambda: {})
 
     setup_mod._run_portal_one_shot({})
 
     assert calls["model_flow"] == 1, (
-        "`hermes portal` must route through _model_flow_nous so the model "
+        "`elidia portal` must route through _model_flow_elidia so the model "
         "picker runs every time (matching quick setup)."
     )
 
 
 @pytest.mark.parametrize("exc", [KeyboardInterrupt, EOFError, SystemExit])
 def test_one_shot_swallows_cancel_and_systemexit(monkeypatch, exc):
-    """A cancel/abort from the delegated Nous flow must NOT escape and kill the
-    CLI. `_login_nous` raises SystemExit(130)/(1) on cancel/failure, and the
-    expired-session re-login path inside `_model_flow_nous` only catches
+    """A cancel/abort from the delegated Elidia flow must NOT escape and kill the
+    CLI. `_login_elidia` raises SystemExit(130)/(1) on cancel/failure, and the
+    expired-session re-login path inside `_model_flow_elidia` only catches
     Exception — so SystemExit could otherwise propagate out. The portal handler
     must treat KeyboardInterrupt/EOFError/SystemExit as a graceful cancel.
     """
@@ -150,7 +150,7 @@ def test_one_shot_swallows_cancel_and_systemexit(monkeypatch, exc):
     def boom(config):
         raise exc
 
-    monkeypatch.setattr("elidia_cli.main._model_flow_nous", boom)
+    monkeypatch.setattr("elidia_cli.main._model_flow_elidia", boom)
     monkeypatch.setattr("elidia_cli.config.load_config", lambda: {})
 
     # Must return normally (None), not propagate the exception.

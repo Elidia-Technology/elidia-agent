@@ -2,7 +2,7 @@
   "version": 1,
   "updated_at": "2026-06-01T08:20:18Z",
   "metadata": {
-    "source": "hermes-agent repo",
+    "source": "elidia-agent repo",
     "docs": "https://aiutils.io/docs/reference/model-catalog"
   },
   "providers": {
@@ -126,10 +126,10 @@
         }
       ]
     },
-    "nous": {
+    "elidia": {
       "metadata": {
-        "display_name": "Nous Portal",
-        "note": "Free-tier gating is determined live via Portal pricing (partition_nous_models_by_tier), not this manifest."
+        "display_name": "Elidia Portal",
+        "note": "Free-tier gating is determined live via Portal pricing (partition_elidia_models_by_tier), not this manifest."
       },
       "models": [
         {

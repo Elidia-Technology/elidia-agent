@@ -40,18 +40,18 @@ def catalog_dir(tmp_path, monkeypatch):
     """Provide an isolated optional-mcps/ directory."""
     cat = tmp_path / "optional-mcps"
     cat.mkdir()
-    monkeypatch.setenv("HERMES_OPTIONAL_MCPS", str(cat))
+    monkeypatch.setenv("ELIDIA_OPTIONAL_MCPS", str(cat))
     return cat
 
 
 @pytest.fixture(autouse=True)
-def _isolate_hermes_home(tmp_path, monkeypatch):
-    """Redirect all config I/O to a temp HERMES_HOME."""
-    hh = tmp_path / "hermes-home"
+def _isolate_elidia_home(tmp_path, monkeypatch):
+    """Redirect all config I/O to a temp ELIDIA_HOME."""
+    hh = tmp_path / "elidia-home"
     hh.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(hh))
+    monkeypatch.setenv("ELIDIA_HOME", str(hh))
     monkeypatch.setattr(
-        "elidia_cli.config.get_hermes_home", lambda: hh
+        "elidia_cli.config.get_elidia_home", lambda: hh
     )
     monkeypatch.setattr(
         "elidia_cli.config.get_config_path", lambda: hh / "config.yaml"
@@ -59,9 +59,9 @@ def _isolate_hermes_home(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "elidia_cli.config.get_env_path", lambda: hh / ".env"
     )
-    # mcp_catalog grabs get_hermes_home() lazily through elidia_constants
+    # mcp_catalog grabs get_elidia_home() lazily through elidia_constants
     monkeypatch.setattr(
-        "elidia_constants.get_hermes_home", lambda: hh
+        "elidia_constants.get_elidia_home", lambda: hh
     )
     return hh
 
@@ -558,7 +558,7 @@ class TestCatalogDiagnostics:
 
     def test_picker_surfaces_future_manifest_warning(self, catalog_dir, capsys, monkeypatch):
         """The text-dump path should print a warning line for future-manifest
-        entries so users running headless or after `hermes setup` know to update."""
+        entries so users running headless or after `elidia setup` know to update."""
         body = _basic_manifest()
         body["manifest_version"] = 999
         _write_manifest(catalog_dir, "futuristic", body)
@@ -571,7 +571,7 @@ class TestCatalogDiagnostics:
         show_catalog()
         out = capsys.readouterr().out
         assert "futuristic" in out
-        assert "requires a newer Hermes" in out
+        assert "requires a newer Elidia" in out
 
 
 # ---------------------------------------------------------------------------
@@ -774,9 +774,9 @@ class TestShippedCatalog:
         manifest. Intentionally NOT a snapshot of catalog names (those are
         expected to change as PRs land).
         """
-        # Use the actual repo's optional-mcps directory (no HERMES_OPTIONAL_MCPS
+        # Use the actual repo's optional-mcps directory (no ELIDIA_OPTIONAL_MCPS
         # override) so this test catches real manifests.
-        monkeypatch.delenv("HERMES_OPTIONAL_MCPS", raising=False)
+        monkeypatch.delenv("ELIDIA_OPTIONAL_MCPS", raising=False)
         from elidia_cli.mcp_catalog import _catalog_root, _parse_manifest
 
         root = _catalog_root()

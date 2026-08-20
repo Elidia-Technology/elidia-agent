@@ -2,11 +2,11 @@
 name: findmy
 description: "Track Apple devices/AirTags via FindMy.app on macOS."
 version: 1.0.0
-author: Hermes Agent
+author: Elidia Agent
 license: MIT
 platforms: [macos]
 metadata:
-  hermes:
+  elidia:
     tags: [FindMy, AirTag, location, tracking, macOS, Apple]
 ---
 

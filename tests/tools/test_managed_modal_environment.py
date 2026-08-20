@@ -51,7 +51,7 @@ def _install_fake_tools_package(*, credential_mounts=None):
     elidia_cli.__path__ = []  # type: ignore[attr-defined]
     sys.modules["elidia_cli"] = elidia_cli
     sys.modules["elidia_cli.config"] = types.SimpleNamespace(
-        get_hermes_home=lambda: Path(tempfile.gettempdir()) / "hermes-home",
+        get_elidia_home=lambda: Path(tempfile.gettempdir()) / "elidia-home",
     )
 
     tools_package = types.ModuleType("tools")
@@ -83,7 +83,7 @@ def _install_fake_tools_package(*, credential_mounts=None):
         resolve_managed_tool_gateway=lambda vendor: types.SimpleNamespace(
             vendor=vendor,
             gateway_origin="https://modal-gateway.example.com",
-            nous_user_token="user-token",
+            elidia_user_token="user-token",
             managed_mode=True,
         )
     )
@@ -280,7 +280,7 @@ def test_managed_modal_rejects_host_credential_passthrough():
     _install_fake_tools_package(
         credential_mounts=[{
             "host_path": "/tmp/token.json",
-            "container_path": "/root/.hermes/token.json",
+            "container_path": "/root/.elidia/token.json",
         }]
     )
     managed_modal = _load_tool_module("tools.environments.managed_modal", "environments/managed_modal.py")

@@ -15,15 +15,15 @@ import {
   getUsageAnalytics,
   restartGateway,
   searchSessions,
-  updateHermes
-} from '@/hermes'
+  updateElidia
+} from '@/elidia'
 import type {
   ActionStatusResponse,
   AnalyticsResponse,
   SessionInfo,
   SessionSearchResult as SessionSearchApiResult,
   StatusResponse
-} from '@/hermes'
+} from '@/elidia'
 import { sessionTitle } from '@/lib/chat-runtime'
 import { Activity, AlertCircle, BarChart3, Pin } from '@/lib/icons'
 import { exportSession } from '@/lib/session-export'
@@ -82,7 +82,7 @@ interface SectionSearchEntry {
 
 const NAVIGATION_SEARCH_ENTRIES: readonly NavigationSearchEntry[] = [
   { id: 'nav-new-chat', route: NEW_CHAT_ROUTE, title: 'New session', detail: 'Start a fresh session' },
-  { id: 'nav-settings', route: SETTINGS_ROUTE, title: 'Settings', detail: 'Configure Hermes desktop' },
+  { id: 'nav-settings', route: SETTINGS_ROUTE, title: 'Settings', detail: 'Configure Elidia desktop' },
   { id: 'nav-skills', route: SKILLS_ROUTE, title: 'Skills & Tools', detail: 'Enable skills, toolsets, and providers' },
   {
     id: 'nav-messaging',
@@ -376,7 +376,7 @@ export function CommandCenterView({
       setSystemError('')
 
       try {
-        const started = kind === 'restart' ? await restartGateway() : await updateHermes()
+        const started = kind === 'restart' ? await restartGateway() : await updateElidia()
         let nextStatus: ActionStatusResponse | null = null
 
         for (let attempt = 0; attempt < 18; attempt += 1) {
@@ -651,7 +651,7 @@ export function CommandCenterView({
                           </span>
                         </div>
                         <div className="mt-1 text-xs text-muted-foreground">
-                          Hermes {status.version} · Active sessions {status.active_sessions}
+                          Elidia {status.version} · Active sessions {status.active_sessions}
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
@@ -659,7 +659,7 @@ export function CommandCenterView({
                           Restart messaging
                         </OverlayActionButton>
                         <OverlayActionButton className="h-7 px-2.5" onClick={() => void runSystemAction('update')}>
-                          Update Hermes
+                          Update Elidia
                         </OverlayActionButton>
                       </div>
                     </div>

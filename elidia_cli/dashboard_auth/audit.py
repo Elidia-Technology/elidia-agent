@@ -1,6 +1,6 @@
 """Audit log for dashboard-auth events.
 
-Profile-aware location: ``$HERMES_HOME/logs/dashboard-auth.log``.
+Profile-aware location: ``$ELIDIA_HOME/logs/dashboard-auth.log``.
 Format: one JSON object per line. Token-like fields are stripped before
 serialisation to avoid leaking refresh tokens or JWTs to disk.
 
@@ -50,13 +50,13 @@ class AuditEvent(enum.Enum):
 
 
 def _resolve_log_path() -> Path:
-    """``$HERMES_HOME/logs/dashboard-auth.log`` with the standard fallback.
+    """``$ELIDIA_HOME/logs/dashboard-auth.log`` with the standard fallback.
 
-    Mirrors ``elidia_constants.get_hermes_home`` semantics: env var wins,
-    else ``~/.hermes``. A local copy avoids an import cycle with the
+    Mirrors ``elidia_constants.get_elidia_home`` semantics: env var wins,
+    else ``~/.elidia``. A local copy avoids an import cycle with the
     middleware which lives below ``elidia_cli``.
     """
-    home = os.environ.get("HERMES_HOME") or str(Path.home() / ".hermes")
+    home = os.environ.get("ELIDIA_HOME") or str(Path.home() / ".elidia")
     return Path(home) / "logs" / "dashboard-auth.log"
 
 

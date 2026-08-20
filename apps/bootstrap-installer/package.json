@@ -1,8 +1,8 @@
 {
-  "name": "@hermes/bootstrap-installer",
+  "name": "@elidia/bootstrap-installer",
   "private": true,
   "version": "0.0.1",
-  "description": "Hermes Setup — signed installer that drives scripts/install.ps1 with a polished native UI.",
+  "description": "Elidia Setup — signed installer that drives scripts/install.ps1 with a polished native UI.",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5175",
@@ -14,7 +14,7 @@
     "tauri:build:debug": "tauri build --debug"
   },
   "dependencies": {
-    "@nous-research/ui": "0.16.0",
+    "@aiutils/ui": "0.16.0",
     "@tailwindcss/vite": "^4.2.1",
     "@tailwindcss/typography": "^0.5.19",
     "@tauri-apps/api": "^2.0.0",

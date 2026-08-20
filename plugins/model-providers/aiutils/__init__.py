@@ -47,7 +47,19 @@ aiutils = AiUtilsProfile(
     signup_url="https://developer.aiutils.io/",
     env_vars=("AIUTILS_API_KEY",),
     base_url="https://developer-api.aiutils.io/v1",
-    default_headers={"API-Version": "2026-07-01"},
+    # The Developer API only streams on a dedicated POST /v1/chat/completions/stream
+    # endpoint; POST /v1/chat/completions returns a single non-stream object even
+    # when stream=true (which the OpenAI SDK then yields as 0 chunks → empty reply).
+    # Force non-streaming so the standard /chat/completions path is used.
+    supports_streaming=False,
+    default_headers={
+        "API-Version": "2026-07-01",
+        # Cloudflare WAF in front of developer-api.aiutils.io returns HTTP 403
+        # "Your request was blocked." for the OpenAI SDK's default User-Agent
+        # ("OpenAI/Python <ver>"). Override it so the bundled OpenAI client in
+        # run_agent.py sends an identifiable, non-blocked UA instead.
+        "User-Agent": "ElidiaAgent/2.0.0",
+    },
     fallback_models=(
         # Anthropic (current agentic line)
         "claude-opus-5",

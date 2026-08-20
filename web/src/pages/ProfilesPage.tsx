@@ -21,24 +21,24 @@ import {
   X,
 } from "lucide-react";
 import spinners from "unicode-animations";
-import { H2 } from "@nous-research/ui/ui/components/typography/h2";
+import { H2 } from "@aiutils/ui/ui/components/typography/h2";
 import { api } from "@/lib/api";
 import type { ActiveProfileInfo, ProfileInfo } from "@/lib/api";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
-import { useConfirmDelete } from "@nous-research/ui/hooks/use-confirm-delete";
+import { useToast } from "@aiutils/ui/hooks/use-toast";
+import { useConfirmDelete } from "@aiutils/ui/hooks/use-confirm-delete";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
-import { Toast } from "@nous-research/ui/ui/components/toast";
-import { Card, CardContent } from "@nous-research/ui/ui/components/card";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Label } from "@nous-research/ui/ui/components/label";
-import { Checkbox } from "@nous-research/ui/ui/components/checkbox";
+import { Toast } from "@aiutils/ui/ui/components/toast";
+import { Card, CardContent } from "@aiutils/ui/ui/components/card";
+import { Badge } from "@aiutils/ui/ui/components/badge";
+import { Button } from "@aiutils/ui/ui/components/button";
+import { Input } from "@aiutils/ui/ui/components/input";
+import { Label } from "@aiutils/ui/ui/components/label";
+import { Checkbox } from "@aiutils/ui/ui/components/checkbox";
 import {
   Select,
   SelectOption,
-} from "@nous-research/ui/ui/components/select";
+} from "@aiutils/ui/ui/components/select";
 import { useI18n } from "@/i18n";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { cn, themedBody } from "@/lib/utils";

@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from elidia_cli.nous_account import NousPortalAccountInfo
+from elidia_cli.elidia_account import ElidiaPortalAccountInfo
 from elidia_cli.tools_config import (
     _DEFAULT_OFF_TOOLSETS,
     _apply_toolset_change,
@@ -174,7 +174,7 @@ def test_get_platform_tools_x_search_auto_enabled_when_xai_oauth_present(monkeyp
     tokens are present, mirroring the HASS_TOKEN → homeassistant rule.
 
     The user already authenticated via SuperGrok OAuth; they shouldn't have
-    to also click through `hermes tools` → X (Twitter) Search to flip the
+    to also click through `elidia tools` → X (Twitter) Search to flip the
     toolset on. Tool's check_fn still gates schema registration if creds
     later go missing.
     """
@@ -210,7 +210,7 @@ def test_get_platform_tools_x_search_off_when_no_xai_credentials(monkeypatch):
 
 
 def test_get_platform_tools_x_search_respects_explicit_config(monkeypatch):
-    """Once the user has saved an explicit toolset list via `hermes tools`,
+    """Once the user has saved an explicit toolset list via `elidia tools`,
     that list is authoritative — x_search auto-enable does NOT fire even
     when xAI creds exist. The saved list represents deliberate choices."""
     monkeypatch.delenv("XAI_API_KEY", raising=False)
@@ -218,26 +218,26 @@ def test_get_platform_tools_x_search_respects_explicit_config(monkeypatch):
         "elidia_cli.tools_config._xai_credentials_present", lambda: True
     )
 
-    # User explicitly opted into spotify but not x_search via `hermes tools`.
-    config = {"platform_toolsets": {"cli": ["hermes-cli", "spotify"]}}
+    # User explicitly opted into spotify but not x_search via `elidia tools`.
+    config = {"platform_toolsets": {"cli": ["elidia-cli", "spotify"]}}
     enabled = _get_platform_tools(config, "cli")
     assert "x_search" not in enabled
     assert "spotify" in enabled
 
 
 def test_get_platform_tools_expands_composite_when_mixed_with_configurable():
-    """``[hermes-cli, spotify]`` (composite + configurable) must keep the full
-    ``hermes-cli`` toolset alongside the explicit Spotify opt-in. The
-    has_explicit_config branch used to drop ``hermes-cli`` on the floor,
+    """``[elidia-cli, spotify]`` (composite + configurable) must keep the full
+    ``elidia-cli`` toolset alongside the explicit Spotify opt-in. The
+    has_explicit_config branch used to drop ``elidia-cli`` on the floor,
     leaving sessions with only ``{spotify, kanban}``."""
-    config = {"platform_toolsets": {"cli": ["hermes-cli", "spotify"]}}
+    config = {"platform_toolsets": {"cli": ["elidia-cli", "spotify"]}}
 
     enabled = _get_platform_tools(config, "cli", include_default_mcp_servers=False)
 
     # Native tools must reappear.
     for ts in ("terminal", "file", "web", "browser", "memory", "delegation",
                "code_execution", "todo", "session_search", "skills"):
-        assert ts in enabled, f"{ts} should be enabled when hermes-cli is listed"
+        assert ts in enabled, f"{ts} should be enabled when elidia-cli is listed"
     # User explicitly opted into Spotify — must survive _DEFAULT_OFF_TOOLSETS subtraction.
     assert "spotify" in enabled
 
@@ -247,7 +247,7 @@ def test_get_platform_tools_composite_only_unchanged():
     else-branch path and produce the full toolset — guards against the new
     code accidentally hijacking the composite-only case."""
     composite_only = _get_platform_tools(
-        {"platform_toolsets": {"cli": ["hermes-cli"]}},
+        {"platform_toolsets": {"cli": ["elidia-cli"]}},
         "cli",
         include_default_mcp_servers=False,
     )
@@ -272,9 +272,9 @@ def test_get_platform_tools_configurable_only_no_expansion():
 
 def test_get_platform_tools_mixed_does_not_resurrect_default_off():
     """Expansion must subtract _DEFAULT_OFF_TOOLSETS from the implicit
-    pull-in. Without this, ``hermes-cli`` expansion would re-enable
+    pull-in. Without this, ``elidia-cli`` expansion would re-enable
     ``moa`` / ``rl`` / ``homeassistant`` for users who never opted in."""
-    config = {"platform_toolsets": {"cli": ["hermes-cli", "terminal"]}}
+    config = {"platform_toolsets": {"cli": ["elidia-cli", "terminal"]}}
 
     enabled = _get_platform_tools(config, "cli", include_default_mcp_servers=False)
 
@@ -291,8 +291,8 @@ def test_get_platform_tools_preserves_explicit_empty_selection():
     # An explicit empty list disables every CONFIGURABLE toolset (web,
     # terminal, memory, …). Non-configurable platform toolsets that ride
     # along on the platform's default composite (e.g. `kanban`, whose tools
-    # live in _HERMES_CORE_TOOLS but aren't user-toggleable) are still
-    # auto-recovered by _get_platform_tools so saving via `hermes tools`
+    # live in _ELIDIA_CORE_TOOLS but aren't user-toggleable) are still
+    # auto-recovered by _get_platform_tools so saving via `elidia tools`
     # doesn't silently drop them. The contract this test guards is the
     # configurable side: nothing the user could have checked in the TUI
     # checklist should reappear here.
@@ -421,7 +421,7 @@ def test_get_platform_tools_no_mcp_sentinel_does_not_affect_other_platforms():
 
 
 def test_toolset_has_keys_for_vision_accepts_codex_auth(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     (tmp_path / "auth.json").write_text(
         '{"active_provider":"openai-codex","providers":{"openai-codex":{"tokens":{"access_token": "codex-...oken","refresh_token": "codex-...oken"}}}}'
     )
@@ -440,7 +440,7 @@ def test_toolset_has_keys_for_vision_accepts_codex_auth(tmp_path, monkeypatch):
 def test_save_platform_tools_preserves_mcp_server_names():
     """Ensure MCP server names are preserved when saving platform tools.
 
-    Regression test for https://github.com/NousResearch/hermes-agent/issues/1247
+    Regression test for https://github.com/Elidia-Technology/elidia-agent/issues/1247
     """
     config = {
         "platform_toolsets": {
@@ -491,7 +491,7 @@ def test_save_platform_tools_handles_invalid_existing_config():
 
 
 def test_save_platform_tools_does_not_preserve_platform_default_toolsets():
-    """Platform default toolsets (hermes-cli, hermes-telegram, etc.) must NOT
+    """Platform default toolsets (elidia-cli, elidia-telegram, etc.) must NOT
     be preserved across saves.
 
     These "super" toolsets resolve to ALL tools, so if they survive in the
@@ -501,14 +501,14 @@ def test_save_platform_tools_does_not_preserve_platform_default_toolsets():
     (like MCP server names), causing them to be kept unconditionally.
 
     Regression test: user unchecks image_gen and homeassistant via
-    ``hermes tools``, but hermes-cli stays in the config and re-enables
+    ``elidia tools``, but elidia-cli stays in the config and re-enables
     everything on the next read.
     """
     config = {
         "platform_toolsets": {
             "cli": [
                 "browser", "clarify", "code_execution", "cronjob",
-                "delegation", "file", "hermes-cli",  # <-- the culprit
+                "delegation", "file", "elidia-cli",  # <-- the culprit
                 "memory", "session_search", "skills", "terminal",
                 "todo", "tts", "vision", "web",
             ]
@@ -527,8 +527,8 @@ def test_save_platform_tools_does_not_preserve_platform_default_toolsets():
 
     saved = config["platform_toolsets"]["cli"]
 
-    # hermes-cli must NOT survive — it's a platform default, not an MCP server
-    assert "hermes-cli" not in saved
+    # elidia-cli must NOT survive — it's a platform default, not an MCP server
+    assert "elidia-cli" not in saved
 
     # The individual toolset keys the user selected must be present
     assert "web" in saved
@@ -541,12 +541,12 @@ def test_save_platform_tools_does_not_preserve_platform_default_toolsets():
     assert "moa" not in saved
 
 
-def test_save_platform_tools_does_not_preserve_hermes_telegram():
-    """Same bug for Telegram — hermes-telegram must not be preserved."""
+def test_save_platform_tools_does_not_preserve_elidia_telegram():
+    """Same bug for Telegram — elidia-telegram must not be preserved."""
     config = {
         "platform_toolsets": {
             "telegram": [
-                "browser", "file", "hermes-telegram", "terminal", "web",
+                "browser", "file", "elidia-telegram", "terminal", "web",
             ]
         }
     }
@@ -557,7 +557,7 @@ def test_save_platform_tools_does_not_preserve_hermes_telegram():
         _save_platform_tools(config, "telegram", new_selection)
 
     saved = config["platform_toolsets"]["telegram"]
-    assert "hermes-telegram" not in saved
+    assert "elidia-telegram" not in saved
     assert "web" in saved
 
 
@@ -567,7 +567,7 @@ def test_save_platform_tools_still_preserves_mcp_with_platform_default_present()
     config = {
         "platform_toolsets": {
             "cli": [
-                "web", "terminal", "hermes-cli", "my-mcp-server", "github-tools",
+                "web", "terminal", "elidia-cli", "my-mcp-server", "github-tools",
             ]
         }
     }
@@ -584,7 +584,7 @@ def test_save_platform_tools_still_preserves_mcp_with_platform_default_present()
     assert "github-tools" in saved
 
     # Platform default stripped
-    assert "hermes-cli" not in saved
+    assert "elidia-cli" not in saved
 
     # User selections present
     assert "web" in saved
@@ -594,12 +594,12 @@ def test_save_platform_tools_still_preserves_mcp_with_platform_default_present()
     assert "terminal" not in saved
 
 
-def test_visible_providers_include_nous_subscription_when_logged_in(monkeypatch):
-    config = {"model": {"provider": "nous"}}
+def test_visible_providers_include_elidia_subscription_when_logged_in(monkeypatch):
+    config = {"model": {"provider": "elidia"}}
 
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.get_nous_portal_account_info",
-        lambda: NousPortalAccountInfo(
+        "elidia_cli.elidia_subscription.get_elidia_portal_account_info",
+        lambda: ElidiaPortalAccountInfo(
             logged_in=True,
             source="jwt",
             fresh=False,
@@ -609,16 +609,16 @@ def test_visible_providers_include_nous_subscription_when_logged_in(monkeypatch)
 
     providers = _visible_providers(TOOL_CATEGORIES["browser"], config)
 
-    # The managed Nous row is listed (not necessarily first — "Local Browser"
+    # The managed Elidia row is listed (not necessarily first — "Local Browser"
     # sorts first so a fresh-install Enter lands on the free local backend).
-    assert any(p["name"].startswith("Nous Subscription") for p in providers)
+    assert any(p["name"].startswith("Elidia Subscription") for p in providers)
     # "Local Browser" must be the index-0 default so pressing Enter never
-    # walks a user into a paid Nous Portal login.
+    # walks a user into a paid Elidia Portal login.
     assert providers[0]["name"] == "Local Browser"
 
 
-def test_visible_providers_show_nous_subscription_when_logged_out(monkeypatch):
-    """Nous-managed Tool Gateway rows are always listed, even logged out.
+def test_visible_providers_show_elidia_subscription_when_logged_out(monkeypatch):
+    """Elidia-managed Tool Gateway rows are always listed, even logged out.
 
     Selecting one triggers an inline Portal login (entitlement is checked at
     selection time, not visibility time).
@@ -626,8 +626,8 @@ def test_visible_providers_show_nous_subscription_when_logged_out(monkeypatch):
     config = {"model": {"provider": "openrouter"}}
 
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.get_nous_portal_account_info",
-        lambda: NousPortalAccountInfo(
+        "elidia_cli.elidia_subscription.get_elidia_portal_account_info",
+        lambda: ElidiaPortalAccountInfo(
             logged_in=False,
             source="none",
             fresh=False,
@@ -637,20 +637,20 @@ def test_visible_providers_show_nous_subscription_when_logged_out(monkeypatch):
 
     providers = _visible_providers(TOOL_CATEGORIES["browser"], config)
 
-    assert any(p["name"].startswith("Nous Subscription") for p in providers)
+    assert any(p["name"].startswith("Elidia Subscription") for p in providers)
 
 
-def test_visible_providers_show_nous_subscription_when_paid_access_is_false(monkeypatch):
+def test_visible_providers_show_elidia_subscription_when_paid_access_is_false(monkeypatch):
     """Logged-in-but-unpaid users still see the managed rows.
 
     The paid-access gate moved from visibility to selection time — the row is
-    shown; ``ensure_nous_portal_access`` blocks activation if still unpaid.
+    shown; ``ensure_elidia_portal_access`` blocks activation if still unpaid.
     """
-    config = {"model": {"provider": "nous"}}
+    config = {"model": {"provider": "elidia"}}
 
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.get_nous_portal_account_info",
-        lambda: NousPortalAccountInfo(
+        "elidia_cli.elidia_subscription.get_elidia_portal_account_info",
+        lambda: ElidiaPortalAccountInfo(
                 logged_in=True,
                 source="jwt",
                 fresh=False,
@@ -660,17 +660,17 @@ def test_visible_providers_show_nous_subscription_when_paid_access_is_false(monk
 
     providers = _visible_providers(TOOL_CATEGORIES["browser"], config)
 
-    assert any(p["name"].startswith("Nous Subscription") for p in providers)
+    assert any(p["name"].startswith("Elidia Subscription") for p in providers)
 
 
-def test_visible_providers_force_fresh_shows_nous_subscription_after_upgrade(monkeypatch):
+def test_visible_providers_force_fresh_shows_elidia_subscription_after_upgrade(monkeypatch):
     calls = []
 
     def fake_subscription_features(config, *, force_fresh=False):
         calls.append(("features", force_fresh))
         return SimpleNamespace(
-            nous_auth_present=True,
-            account_info=NousPortalAccountInfo(
+            elidia_auth_present=True,
+            account_info=ElidiaPortalAccountInfo(
                 logged_in=True,
                 source="account_api" if force_fresh else "jwt",
                 fresh=force_fresh,
@@ -680,19 +680,19 @@ def test_visible_providers_force_fresh_shows_nous_subscription_after_upgrade(mon
         )
 
     monkeypatch.setattr(
-        "elidia_cli.tools_config.get_nous_subscription_features",
+        "elidia_cli.tools_config.get_elidia_subscription_features",
         fake_subscription_features,
     )
 
     providers = _visible_providers(
         TOOL_CATEGORIES["browser"],
-        {"model": {"provider": "nous"}},
+        {"model": {"provider": "elidia"}},
         force_fresh=True,
     )
 
-    # The managed Nous row reappears after the entitlement upgrade. It is no
+    # The managed Elidia row reappears after the entitlement upgrade. It is no
     # longer asserted to be first — "Local Browser" sorts first by design.
-    assert any(p["name"].startswith("Nous Subscription") for p in providers)
+    assert any(p["name"].startswith("Elidia Subscription") for p in providers)
     assert ("features", True) in calls
 
 
@@ -709,12 +709,12 @@ def test_local_browser_provider_is_saved_explicitly(monkeypatch):
     assert config["browser"]["cloud_provider"] == "local"
 
 
-def test_fresh_install_browser_default_is_free_local_not_paid_nous():
+def test_fresh_install_browser_default_is_free_local_not_paid_elidia():
     """On a fresh install the browser picker must default to the free local
-    backend, never the paid Nous Subscription gateway.
+    backend, never the paid Elidia Subscription gateway.
 
-    Regression: the Nous row used to sort first, so the menu cursor defaulted
-    to index 0 (Nous) and pressing Enter walked users straight into a Nous
+    Regression: the Elidia row used to sort first, so the menu cursor defaulted
+    to index 0 (Elidia) and pressing Enter walked users straight into a Elidia
     Portal login for a paid offering (Javier's bug, June 2026).
     """
     from elidia_cli.tools_config import _detect_active_provider_index
@@ -726,7 +726,7 @@ def test_fresh_install_browser_default_is_free_local_not_paid_nous():
     assert _detect_active_provider_index(providers, {}) == 0
 
 
-def test_fresh_install_tts_default_is_free_edge_not_paid_nous():
+def test_fresh_install_tts_default_is_free_edge_not_paid_elidia():
     """TTS picker defaults to the free Edge backend on a fresh install."""
     from elidia_cli.tools_config import _detect_active_provider_index
 
@@ -763,10 +763,10 @@ def test_reconfigure_lists_enabled_web_without_existing_provider_config(monkeypa
     assert configured == ["web"]
 
 
-def test_first_install_nous_auto_configures_managed_defaults(monkeypatch):
-    monkeypatch.setattr("elidia_cli.nous_subscription.managed_nous_tools_enabled", lambda: True)
+def test_first_install_elidia_auto_configures_managed_defaults(monkeypatch):
+    monkeypatch.setattr("elidia_cli.elidia_subscription.managed_elidia_tools_enabled", lambda: True)
     config = {
-        "model": {"provider": "nous"},
+        "model": {"provider": "elidia"},
         "platform_toolsets": {"cli": []},
     }
     for env_var in (
@@ -791,15 +791,15 @@ def test_first_install_nous_auto_configures_managed_defaults(monkeypatch):
     monkeypatch.setattr("elidia_cli.tools_config.save_config", lambda config: None)
     # Prevent leaked platform tokens (e.g. DISCORD_BOT_TOKEN from gateway.run
     # import) from adding extra platforms. The loop in tools_command runs
-    # apply_nous_managed_defaults per platform; a second iteration sees values
+    # apply_elidia_managed_defaults per platform; a second iteration sees values
     # set by the first as "explicit" and skips them.
     monkeypatch.setattr(
         "elidia_cli.tools_config._get_enabled_platforms",
         lambda: ["cli"],
     )
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.get_nous_portal_account_info",
-        lambda *args, **kwargs: NousPortalAccountInfo(
+        "elidia_cli.elidia_subscription.get_elidia_portal_account_info",
+        lambda *args, **kwargs: ElidiaPortalAccountInfo(
             logged_in=True,
             source="jwt",
             fresh=False,
@@ -822,15 +822,15 @@ def test_first_install_nous_auto_configures_managed_defaults(monkeypatch):
     assert configured == []
 
 
-def test_first_install_nous_auto_configures_video_gen(monkeypatch):
-    """When a Nous subscriber checks video_gen in the toolset checklist,
-    apply_nous_managed_defaults must write video_gen.provider and
+def test_first_install_elidia_auto_configures_video_gen(monkeypatch):
+    """When a Elidia subscriber checks video_gen in the toolset checklist,
+    apply_elidia_managed_defaults must write video_gen.provider and
     video_gen.use_gateway so the FAL plugin can route through the gateway
     at runtime.  Regression test for the bug where video_gen was marked as
     auto-configured but no config was actually written."""
-    monkeypatch.setattr("elidia_cli.nous_subscription.managed_nous_tools_enabled", lambda: True)
+    monkeypatch.setattr("elidia_cli.elidia_subscription.managed_elidia_tools_enabled", lambda: True)
     config = {
-        "model": {"provider": "nous"},
+        "model": {"provider": "elidia"},
         "platform_toolsets": {"cli": []},
     }
     for env_var in (
@@ -858,8 +858,8 @@ def test_first_install_nous_auto_configures_video_gen(monkeypatch):
         lambda: ["cli"],
     )
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.get_nous_portal_account_info",
-        lambda *args, **kwargs: NousPortalAccountInfo(
+        "elidia_cli.elidia_subscription.get_elidia_portal_account_info",
+        lambda *args, **kwargs: ElidiaPortalAccountInfo(
             logged_in=True,
             source="jwt",
             fresh=False,
@@ -899,11 +899,11 @@ class TestPlatformToolsetConsistency:
             )
 
     def test_gateway_toolset_includes_all_messaging_platforms(self):
-        """hermes-gateway includes list should cover all messaging platforms."""
+        """elidia-gateway includes list should cover all messaging platforms."""
         from elidia_cli.tools_config import PLATFORMS
         from toolsets import TOOLSETS
 
-        gateway_includes = set(TOOLSETS["hermes-gateway"]["includes"])
+        gateway_includes = set(TOOLSETS["elidia-gateway"]["includes"])
         # Exclude non-messaging platforms from the check
         non_messaging = {"cli", "api_server", "cron"}
         for platform, meta in PLATFORMS.items():
@@ -912,7 +912,7 @@ class TestPlatformToolsetConsistency:
             ts_name = meta["default_toolset"]
             assert ts_name in gateway_includes, (
                 f"Platform {platform!r} toolset {ts_name!r} missing from "
-                f"hermes-gateway includes"
+                f"elidia-gateway includes"
             )
 
     def test_skills_config_covers_tools_config_platforms(self):
@@ -936,7 +936,7 @@ def test_numeric_mcp_server_name_does_not_crash_sorted():
     _get_platform_tools must normalise them to str so that sorted()
     on the returned set never raises TypeError on mixed int/str.
 
-    Regression test for https://github.com/NousResearch/hermes-agent/issues/6901
+    Regression test for https://github.com/Elidia-Technology/elidia-agent/issues/6901
     """
     config = {
         "platform_toolsets": {"cli": ["web", 12306]},
@@ -969,7 +969,7 @@ def test_toolset_has_keys_treats_no_key_providers_as_configured():
 def test_computer_use_needs_configuration_when_cua_driver_post_setup_pending():
     """No-key providers can still need setup when their post_setup is unsatisfied.
 
-    Returning users enabling Computer Use through `hermes tools` must reach the
+    Returning users enabling Computer Use through `elidia tools` must reach the
     cua-driver post-setup installer even though the provider has no API keys.
     """
     with patch("shutil.which", return_value=None):
@@ -986,11 +986,11 @@ def test_computer_use_skips_configuration_when_cua_driver_already_installed():
 
 
 def test_computer_use_respects_custom_cua_driver_command():
-    """The setup gate should match runtime's HERMES_CUA_DRIVER_CMD override."""
+    """The setup gate should match runtime's ELIDIA_CUA_DRIVER_CMD override."""
     def fake_which(name: str):
         return "/opt/bin/custom-cua" if name == "custom-cua" else None
 
-    with patch.dict("os.environ", {"HERMES_CUA_DRIVER_CMD": "custom-cua"}), \
+    with patch.dict("os.environ", {"ELIDIA_CUA_DRIVER_CMD": "custom-cua"}), \
          patch("shutil.which", side_effect=fake_which):
         assert _toolset_needs_configuration_prompt("computer_use", {}) is False
 
@@ -1000,7 +1000,7 @@ def test_computer_use_blank_custom_driver_command_falls_back_to_default():
     def fake_which(name: str):
         return "/usr/local/bin/cua-driver" if name == "cua-driver" else None
 
-    with patch.dict("os.environ", {"HERMES_CUA_DRIVER_CMD": "   "}), \
+    with patch.dict("os.environ", {"ELIDIA_CUA_DRIVER_CMD": "   "}), \
          patch("shutil.which", side_effect=fake_which):
         assert _toolset_needs_configuration_prompt("computer_use", {}) is False
 
@@ -1010,7 +1010,7 @@ def test_computer_use_post_setup_respects_custom_driver_command_when_installed()
     def fake_which(name: str):
         return "/opt/bin/custom-cua" if name == "custom-cua" else None
 
-    with patch.dict("os.environ", {"HERMES_CUA_DRIVER_CMD": "custom-cua"}), \
+    with patch.dict("os.environ", {"ELIDIA_CUA_DRIVER_CMD": "custom-cua"}), \
          patch("platform.system", return_value="Darwin"), \
          patch("shutil.which", side_effect=fake_which), \
          patch("subprocess.run") as run:
@@ -1034,7 +1034,7 @@ def test_computer_use_post_setup_missing_override_does_not_accept_default_binary
             return None
         return None
 
-    with patch.dict("os.environ", {"HERMES_CUA_DRIVER_CMD": "custom-cua"}), \
+    with patch.dict("os.environ", {"ELIDIA_CUA_DRIVER_CMD": "custom-cua"}), \
          patch("platform.system", return_value="Darwin"), \
          patch("shutil.which", side_effect=fake_which), \
          patch("subprocess.run") as run:
@@ -1061,7 +1061,7 @@ class TestImagegenBackendRegistry:
         assert "fal-ai/flux-2-pro" in catalog
 
     def test_image_gen_providers_tagged_with_fal_backend(self):
-        """Both Nous Subscription and FAL.ai providers must carry the
+        """Both Elidia Subscription and FAL.ai providers must carry the
         imagegen_backend tag so _configure_provider fires the picker."""
         from elidia_cli.tools_config import TOOL_CATEGORIES
         providers = TOOL_CATEGORIES["image_gen"]["providers"]
@@ -1149,7 +1149,7 @@ def test_save_platform_tools_normalizes_numeric_entries():
 
 
 def test_save_platform_tools_clears_no_mcp_sentinel():
-    """`hermes tools` has no UI for no_mcp, so saving from the picker clears
+    """`elidia tools` has no UI for no_mcp, so saving from the picker clears
     the sentinel unconditionally — otherwise a user who once set no_mcp by
     hand could never re-enable MCP servers through the UI.
     """
@@ -1198,14 +1198,14 @@ def test_get_platform_tools_recovers_non_configurable_toolsets_from_composite():
         "tools": ["_test_special_tool"],
         "includes": [],
     }
-    fake_toolsets["hermes-_test_platform"] = {
+    fake_toolsets["elidia-_test_platform"] = {
         "description": "test composite",
         "tools": ["web_search", "web_extract", "terminal", "process", "_test_special_tool"],
         "includes": [],
     }
 
     test_platforms = {
-        "_test_platform": {"label": "Test", "default_toolset": "hermes-_test_platform"},
+        "_test_platform": {"label": "Test", "default_toolset": "elidia-_test_platform"},
     }
 
     with mock_patch("elidia_cli.tools_config.PLATFORMS", {**PLATFORMS, **test_platforms}):
@@ -1219,7 +1219,7 @@ def test_get_platform_tools_recovers_non_configurable_toolsets_from_composite():
 
 def test_get_platform_tools_second_pass_skips_fully_claimed_toolsets():
     """Toolsets whose tools are fully covered by configurable keys should NOT
-    be added by the second pass (prevents 'search', 'hermes-acp' noise).
+    be added by the second pass (prevents 'search', 'elidia-acp' noise).
     """
     enabled = _get_platform_tools({}, "cli")
 
@@ -1227,7 +1227,7 @@ def test_get_platform_tools_second_pass_skips_fully_claimed_toolsets():
 
 
 def test_get_platform_tools_discord_both_off_by_default():
-    """Both `discord` and `discord_admin` are opt-in via `hermes tools`,
+    """Both `discord` and `discord_admin` are opt-in via `elidia tools`,
     even on the Discord platform itself.  Users shouldn't auto-inherit 19
     extra tools just because DISCORD_BOT_TOKEN is set."""
     enabled = _get_platform_tools({}, "discord")
@@ -1262,7 +1262,7 @@ def test_discord_toolsets_not_available_on_other_platforms():
 
 
 def test_discord_toolsets_user_enabled_are_honored():
-    """When the user opts in via `hermes tools`, the toolset appears."""
+    """When the user opts in via `elidia tools`, the toolset appears."""
     config = {"platform_toolsets": {"discord": ["web", "terminal", "discord"]}}
     enabled = _get_platform_tools(config, "discord")
     assert "discord" in enabled
@@ -1298,7 +1298,7 @@ def test_get_platform_tools_feishu_tools_not_on_other_platforms():
 def test_get_effective_configurable_toolsets_dedupes_bundled_plugins():
     """Bundled plugins (plugins/spotify) share their toolset key with the
     built-in CONFIGURABLE_TOOLSETS entry. The effective list must not list
-    them twice — otherwise `hermes tools` → "reconfigure existing" shows
+    them twice — otherwise `elidia tools` → "reconfigure existing" shows
     the same toolset two rows in a row.
     """
     from elidia_cli.tools_config import _get_effective_configurable_toolsets
@@ -1318,9 +1318,9 @@ def test_get_effective_configurable_toolsets_dedupes_bundled_plugins():
 
 @pytest.mark.parametrize("provider,config_key,expected", [
     # managed provider → use_gateway True
-    ({"name": "T", "tts_provider": "elevenlabs", "managed_nous_feature": "tts", "env_vars": []}, "tts", True),
-    ({"name": "B", "browser_provider": "browserbase", "managed_nous_feature": "browser", "env_vars": []}, "browser", True),
-    ({"name": "W", "web_backend": "tavily", "managed_nous_feature": "web", "env_vars": []}, "web", True),
+    ({"name": "T", "tts_provider": "elevenlabs", "managed_elidia_feature": "tts", "env_vars": []}, "tts", True),
+    ({"name": "B", "browser_provider": "browserbase", "managed_elidia_feature": "browser", "env_vars": []}, "browser", True),
+    ({"name": "W", "web_backend": "tavily", "managed_elidia_feature": "web", "env_vars": []}, "web", True),
     # self-hosted provider → use_gateway False
     ({"name": "T", "tts_provider": "elevenlabs", "env_vars": []}, "tts", False),
     ({"name": "B", "browser_provider": "browserbase", "env_vars": []}, "browser", False),
@@ -1330,7 +1330,7 @@ def test_reconfigure_provider_syncs_use_gateway(monkeypatch, provider, config_ke
     # Managed providers run the inline Portal entitlement gate; treat the user
     # as already entitled so the test exercises the use_gateway sync.
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.ensure_nous_portal_access",
+        "elidia_cli.elidia_subscription.ensure_elidia_portal_access",
         lambda **kwargs: True,
     )
     config = {}
@@ -1371,20 +1371,20 @@ def test_reconfigure_provider_runs_post_setup_for_env_var_providers(
 
 
 # ---------------------------------------------------------------------------
-# Inline Nous Portal login gate on managed-provider selection
+# Inline Elidia Portal login gate on managed-provider selection
 # ---------------------------------------------------------------------------
 
 
 def test_configure_managed_provider_blocks_when_not_entitled(monkeypatch):
-    """Selecting a Nous-managed backend without paid access writes no config."""
+    """Selecting a Elidia-managed backend without paid access writes no config."""
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.ensure_nous_portal_access",
+        "elidia_cli.elidia_subscription.ensure_elidia_portal_access",
         lambda **kwargs: False,
     )
     provider = {
-        "name": "Nous Subscription (Firecrawl)",
+        "name": "Elidia Subscription (Firecrawl)",
         "web_backend": "firecrawl",
-        "managed_nous_feature": "web",
+        "managed_elidia_feature": "web",
         "env_vars": [],
     }
     config = {}
@@ -1398,13 +1398,13 @@ def test_configure_managed_provider_blocks_when_not_entitled(monkeypatch):
 def test_configure_managed_provider_enables_when_entitled(monkeypatch):
     """Once entitled, selecting the managed backend sets use_gateway=True."""
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.ensure_nous_portal_access",
+        "elidia_cli.elidia_subscription.ensure_elidia_portal_access",
         lambda **kwargs: True,
     )
     provider = {
-        "name": "Nous Subscription (Firecrawl)",
+        "name": "Elidia Subscription (Firecrawl)",
         "web_backend": "firecrawl",
-        "managed_nous_feature": "web",
+        "managed_elidia_feature": "web",
         "env_vars": [],
     }
     config = {}
@@ -1416,7 +1416,7 @@ def test_configure_managed_provider_enables_when_entitled(monkeypatch):
 
 
 def test_configure_non_managed_provider_skips_portal_gate(monkeypatch):
-    """A self-hosted provider must never trigger the Nous Portal login gate."""
+    """A self-hosted provider must never trigger the Elidia Portal login gate."""
     called = {"gate": False}
 
     def _boom(**kwargs):
@@ -1424,7 +1424,7 @@ def test_configure_non_managed_provider_skips_portal_gate(monkeypatch):
         return False
 
     monkeypatch.setattr(
-        "elidia_cli.nous_subscription.ensure_nous_portal_access", _boom
+        "elidia_cli.elidia_subscription.ensure_elidia_portal_access", _boom
     )
     provider = {"name": "Tavily", "web_backend": "tavily", "env_vars": []}
     config = {}
