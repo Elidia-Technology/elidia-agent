@@ -20,13 +20,13 @@ import pytest
 
 @pytest.fixture
 def fresh_constants(monkeypatch, tmp_path):
-    """Import hermes_constants fresh and reset the one-shot warn flag."""
+    """Import elidia_constants fresh and reset the one-shot warn flag."""
     import importlib
-    import hermes_constants
-    importlib.reload(hermes_constants)
+    import elidia_constants
+    importlib.reload(elidia_constants)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.delenv("HERMES_HOME", raising=False)
-    return hermes_constants
+    return elidia_constants
 
 
 class TestGetHermesHomeProfileWarning:

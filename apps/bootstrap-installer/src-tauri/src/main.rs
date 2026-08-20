@@ -15,5 +15,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    hermes_bootstrap_lib::run()
+    elidia_bootstrap_lib::run()
 }

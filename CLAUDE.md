@@ -25,6 +25,6 @@ Multi-platform AI agent (Hermes fork). Default AI provider = **AiUtils.io Develo
 
 ## Key facts
 - `aiutils_sdk` v0.4.0: `AiUtils(api_key, base_url="https://developer-api.aiutils.io")`; namespaces `generations` / `wallet` / `tools` / `embeddings`. Lazy-imported; NOT a declared dependency (optional — `check_fn` fail-closes).
-- Off-by-default toolsets: `hermes_cli/tools_config.py:99` `_DEFAULT_OFF_TOOLSETS` (includes `aiutils`).
+- Off-by-default toolsets: `elidia_cli/tools_config.py:99` `_DEFAULT_OFF_TOOLSETS` (includes `aiutils`).
 - Hermes tool pattern: `registry.register(name, toolset, schema, handler, check_fn, requires_env, is_async, emoji, ...)`; auto-discovered from `tools/*.py` with top-level `register()`. Handlers are `def handler(args, **kw)` and return JSON via `tool_error()` / `tool_result()`.
 - Full Hermes project conventions: see `AGENTS.md`.
