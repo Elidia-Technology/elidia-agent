@@ -3392,7 +3392,7 @@ def check_for_skill_updates(
 # Hermes centralized index source
 # ---------------------------------------------------------------------------
 
-HERMES_INDEX_URL = "https://hermes-agent.nousresearch.com/docs/api/skills-index.json"
+HERMES_INDEX_URL = "https://share.aiutils.io/elidia-hermes/skills-index.json"
 HERMES_INDEX_CACHE_FILE = INDEX_CACHE_DIR / "hermes-index.json"
 HERMES_INDEX_TTL = 6 * 3600  # 6 hours
 
@@ -3400,7 +3400,7 @@ HERMES_INDEX_TTL = 6 * 3600  # 6 hours
 def _load_hermes_index() -> Optional[dict]:
     """Fetch the centralized skills index, with local cache.
 
-    The index is a JSON file hosted on the docs site, rebuilt daily by CI.
+    The index is a JSON file hosted on aiutils.io, rebuilt daily by CI.
     We cache it locally for HERMES_INDEX_TTL seconds to avoid repeated
     downloads within a session.
     """

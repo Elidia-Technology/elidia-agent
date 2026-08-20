@@ -174,13 +174,13 @@ class TestFetchFailure:
 
 class TestFallbackChain:
     """``_fetch_manifest_with_fallback`` walks ``DEFAULT_CATALOG_FALLBACK_URLS``
-    when the primary URL fails. Regression: the Docusaurus site behind Vercel
-    occasionally returns HTTP 403 + x-vercel-mitigated: challenge for urllib;
-    without a fallback URL the user's disk cache freezes and new model
-    releases (opus 4.8, etc.) never reach the picker.
+    when the primary URL fails. Regression: the aiutils.io-hosted manifest can
+    be unreachable (CDN hiccup, DNS, transient 5xx); without a fallback URL
+    the user's disk cache freezes and new model releases never reach the
+    picker.
     """
 
-    PRIMARY = "https://hermes-agent.nousresearch.com/docs/api/model-catalog.json"
+    PRIMARY = "https://share.aiutils.io/elidia-hermes/model-catalog.json"
     FALLBACK = (
         "https://raw.githubusercontent.com/NousResearch/hermes-agent"
         "/main/website/static/api/model-catalog.json"
@@ -207,7 +207,7 @@ class TestFallbackChain:
         def fake_fetch(url, timeout):
             calls.append(url)
             if url == self.PRIMARY:
-                return None  # simulate Vercel 403
+                return None  # simulate primary failure
             return _valid_manifest()
 
         with patch.object(model_catalog, "_fetch_manifest", side_effect=fake_fetch):
