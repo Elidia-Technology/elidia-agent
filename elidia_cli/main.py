@@ -7585,7 +7585,7 @@ def _print_curator_first_run_notice() -> None:
     print("  Preview now:  elidia curator run --dry-run")
     print("  Pause it:     elidia curator pause")
     print(
-        "  Docs:         https://aiutils.io/docs/user-guide/features/curator"
+        "  Docs:         https://aiutils.io/elidia/user-guide/features/curator"
     )
 
 
@@ -12454,7 +12454,7 @@ def main():
             "Manage the fallback provider chain.  Fallback providers are tried "
             "in order when the primary model fails with rate-limit, overload, or "
             "connection errors.  See: "
-            "https://aiutils.io/docs/user-guide/features/fallback-providers"
+            "https://aiutils.io/elidia/user-guide/features/fallback-providers"
         ),
     )
     fallback_subparsers = fallback_parser.add_subparsers(dest="fallback_command")
@@ -12488,7 +12488,7 @@ def main():
             "Pull API keys from an external secret manager at process startup "
             "instead of storing them in ~/.elidia/.env.  Currently supports "
             "Bitwarden Secrets Manager.  See: "
-            "https://aiutils.io/docs/user-guide/secrets/bitwarden"
+            "https://aiutils.io/elidia/user-guide/secrets/bitwarden"
         ),
     )
     secrets_subparsers = secrets_parser.add_subparsers(dest="secrets_command")

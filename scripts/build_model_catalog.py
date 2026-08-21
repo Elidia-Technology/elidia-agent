@@ -17,7 +17,7 @@ Usage::
 Output: ``website/static/api/model-catalog.json``
 
 Live URL (after ``deploy-site.yml`` runs on merge to main):
-``https://aiutils.io/docs/api/model-catalog.json``
+``https://aiutils.io/elidia/api/model-catalog.json``
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def build_catalog() -> dict:
         "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "metadata": {
             "source": "elidia-agent repo",
-            "docs": "https://aiutils.io/docs/reference/model-catalog",
+            "docs": "https://aiutils.io/elidia/reference/model-catalog",
         },
         "providers": {
             "openrouter": {

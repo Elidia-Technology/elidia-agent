@@ -3,7 +3,7 @@ elidia fallback — manage the fallback provider chain.
 
 Fallback providers are tried in order when the primary model fails with
 rate-limit, overload, or connection errors. See:
-https://aiutils.io/docs/user-guide/features/fallback-providers
+https://aiutils.io/elidia/user-guide/features/fallback-providers
 
 Subcommands:
   elidia fallback [list]   Show the current fallback chain (default when no subcommand)
@@ -128,7 +128,7 @@ def cmd_fallback_list(args) -> None:  # noqa: ARG001
         print(f"    {i}. {_format_entry(entry)}")
     print()
     print("  Tried in order when the primary fails (rate-limit, 5xx, connection errors).")
-    print("  Docs: https://aiutils.io/docs/user-guide/features/fallback-providers")
+    print("  Docs: https://aiutils.io/elidia/user-guide/features/fallback-providers")
     print()
 
 

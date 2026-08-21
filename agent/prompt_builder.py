@@ -131,7 +131,7 @@ DEFAULT_AGENT_IDENTITY = (
 ELIDIA_AGENT_HELP_GUIDANCE = (
     "If the user asks about configuring, setting up, or using Elidia Agent "
     "itself, load the `elidia-agent` skill with skill_view(name='elidia-agent') "
-    "before answering. Docs: https://aiutils.io/docs"
+    "before answering. Docs: https://aiutils.io/elidia"
 )
 
 MEMORY_GUIDANCE = (

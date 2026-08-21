@@ -2357,7 +2357,7 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
     "email": {
         "name": "Email",
         "description": "Talk to Elidia through an IMAP/SMTP mailbox.",
-        "docs_url": "https://aiutils.io/docs/user-guide/messaging/",
+        "docs_url": "https://aiutils.io/elidia/user-guide/messaging/",
         "env_vars": (
             "EMAIL_ADDRESS",
             "EMAIL_PASSWORD",
@@ -2455,7 +2455,7 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
     "api_server": {
         "name": "API server",
         "description": "Expose Elidia as an OpenAI-compatible HTTP API for tools like Open WebUI.",
-        "docs_url": "https://aiutils.io/docs/user-guide/messaging/",
+        "docs_url": "https://aiutils.io/elidia/user-guide/messaging/",
         "env_vars": (
             "API_SERVER_ENABLED",
             "API_SERVER_KEY",
@@ -2468,7 +2468,7 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
     "webhook": {
         "name": "Webhooks",
         "description": "Receive events from GitHub, GitLab, and other webhook sources.",
-        "docs_url": "https://aiutils.io/docs/user-guide/messaging/webhooks/",
+        "docs_url": "https://aiutils.io/elidia/user-guide/messaging/webhooks/",
         "env_vars": ("WEBHOOK_ENABLED", "WEBHOOK_PORT", "WEBHOOK_SECRET"),
         "required_env": (),
     },
@@ -3160,7 +3160,7 @@ _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
         # lands back on the loopback listener — no code to copy/paste.
         "flow": "loopback",
         "cli_command": "elidia auth add xai-oauth",
-        "docs_url": "https://aiutils.io/docs/guides/xai-grok-oauth",
+        "docs_url": "https://aiutils.io/elidia/guides/xai-grok-oauth",
         "status_fn": None,  # dispatched via auth.get_xai_oauth_auth_status
     },
 )

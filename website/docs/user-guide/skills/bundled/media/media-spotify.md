@@ -31,7 +31,7 @@ The following is the complete skill definition that Elidia loads when this skill
 
 # Spotify
 
-Control the user's Spotify account via the Elidia Spotify toolset (7 tools). Setup guide: https://aiutils.io/docs/user-guide/features/spotify
+Control the user's Spotify account via the Elidia Spotify toolset (7 tools). Setup guide: https://aiutils.io/elidia/user-guide/features/spotify
 
 ## When to use this skill
 

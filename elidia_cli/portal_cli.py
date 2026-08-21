@@ -28,7 +28,7 @@ from elidia_cli.config import load_config
 
 DEFAULT_PORTAL_URL = "https://developer.aiutils.io"
 SUBSCRIPTION_URL = "https://developer.aiutils.io/manage-subscription"
-DOCS_URL = "https://aiutils.io/docs/user-guide/features/tool-gateway"
+DOCS_URL = "https://aiutils.io/elidia/user-guide/features/tool-gateway"
 
 
 def _cmd_status(args) -> int:

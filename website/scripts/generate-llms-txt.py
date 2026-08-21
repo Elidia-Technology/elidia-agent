@@ -9,8 +9,8 @@ Outputs:
                                     comments separating files.
 
 Both publish at:
-  https://aiutils.io/docs/llms.txt
-  https://aiutils.io/docs/llms-full.txt
+  https://aiutils.io/elidia/llms.txt
+  https://aiutils.io/elidia/llms-full.txt
 
 The `/docs/` prefix is not a mistake — Docusaurus serves `website/static/`
 at the `docs/` base path. Clients and IDE plugins that probe the classic
@@ -31,7 +31,7 @@ WEBSITE = SCRIPT_DIR.parent
 DOCS = WEBSITE / "docs"
 STATIC = WEBSITE / "static"
 
-SITE_BASE = "https://aiutils.io/docs"
+SITE_BASE = "https://aiutils.io/elidia"
 
 # Curated sections for llms.txt — mirrors the product story, not the filesystem.
 # Each entry: (docs-relative path without .md, display title, optional short desc).
@@ -200,7 +200,7 @@ def emit_llms_index() -> str:
     lines.append("# Elidia Agent")
     lines.append("")
     lines.append(
-        "> The self-improving AI agent built by AiUtils. A terminal-native "
+        "> The multi-platform AI agent from AiUtils.io. A terminal-native "
         "autonomous coding and task agent with persistent memory, agent-created skills, "
         "and a messaging gateway that lives on 21+ messaging platforms — 19 native to "
         "the gateway plus IRC and Microsoft Teams via plugins (Telegram, Discord, Slack, "
@@ -248,8 +248,8 @@ def emit_llms_full() -> str:
             "Started, Using Elidia, Features, Messaging, Integrations, Guides, "
             "Developer Guide, Reference, then everything else.\n"
         ),
-        "Canonical site: https://aiutils.io/docs\n",
-        "Short index: https://aiutils.io/docs/llms.txt\n",
+        "Canonical site: https://aiutils.io/elidia\n",
+        "Short index: https://aiutils.io/elidia/llms.txt\n",
         "\n---\n\n",
     ]
 

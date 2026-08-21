@@ -149,7 +149,7 @@ elidia webhook subscribe pr-review \
   --deliver github_comment
 ```
 
-Full automation templates gallery: [aiutils.io/docs/guides/automation-templates](https://aiutils.io/docs/guides/automation-templates)
+Full automation templates gallery: [aiutils.io/elidia/guides/automation-templates](https://aiutils.io/elidia/guides/automation-templates)
 
 Documentation: [aiutils.io](https://aiutils.io)
 

@@ -3,7 +3,7 @@
   "updated_at": "2026-06-01T08:20:18Z",
   "metadata": {
     "source": "elidia-agent repo",
-    "docs": "https://aiutils.io/docs/reference/model-catalog"
+    "docs": "https://aiutils.io/elidia/reference/model-catalog"
   },
   "providers": {
     "openrouter": {
