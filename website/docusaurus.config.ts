@@ -4,7 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'Elidia Agent',
-  tagline: 'The self-improving AI agent',
+  tagline: 'The multi-platform AI agent from AiUtils.io',
   favicon: 'img/favicon.ico',
 
   url: 'https://aiutils.io',

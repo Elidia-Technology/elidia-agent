@@ -1,7 +1,7 @@
 class ElidiaAgent < Formula
   include Language::Python::Virtualenv
 
-  desc "Self-improving AI agent that creates skills from experience"
+  desc "Multi-platform AI agent for the terminal and messaging apps"
   homepage "https://aiutils.io"
   # Stable source should point at the semver-named sdist asset attached by
   # scripts/release.py, not the CalVer tag tarball.

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/elidia-icon.png" alt="Elidia Agent" width="160">
+  <img src="https://aiutils.io/images/elidia-lockup-dark.png" alt="Elidia Agent">
 </p>
 
-# Elidia Agent
+
 
 <p align="center">
   <a href="https://pypi.org/project/elidia-agent-cli/"><img src="https://img.shields.io/pypi/v/elidia-agent-cli?style=for-the-badge&label=PyPI&color=3775A9" alt="PyPI"></a>
