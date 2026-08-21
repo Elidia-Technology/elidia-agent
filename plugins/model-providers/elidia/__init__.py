@@ -39,7 +39,7 @@ class ElidiaProfile(ProviderProfile):
 elidia = ElidiaProfile(
     name="elidia",
     aliases=("elidia-portal",),
-    env_vars=("ELIDIA_API_KEY",),
+    env_vars=("ELIDIA_KEY", "ELIDIA_API_KEY"),
     display_name="AiUtils",
     description="AiUtils — Elidia model family",
     signup_url="https://aiutils.io/",

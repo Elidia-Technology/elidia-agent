@@ -286,6 +286,7 @@ def run_dump(args):
     lines.append("")
     lines.append("api_keys:")
     api_keys = [
+        ("ELIDIA_KEY", "elidia"),
         ("OPENROUTER_API_KEY", "openrouter"),
         ("OPENAI_API_KEY", "openai"),
         ("ANTHROPIC_API_KEY", "anthropic"),

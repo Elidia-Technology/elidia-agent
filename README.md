@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Elidia Agent" width="100%">
+  <img src="assets/elidia-icon.png" alt="Elidia Agent" width="160">
 </p>
 
 # Elidia Agent
@@ -194,14 +194,6 @@ This public repository hosts the **packaged releases and documentation** for Eli
 
 Contributions are welcome — see the [Contributing Guide](docs/contributing.md) for code style and the PR process. Since this repository does not host source code, please raise issues here rather than opening code PRs against it.
 
----
-
-## 🤝 Community
-
-- 💬 [Discord](https://discord.gg/AiUtils)
-- 📚 [Skills Hub](https://agentskills.io)
-- 🔌 [computer-use-linux](https://github.com/avifenesh/computer-use-linux) — Linux desktop-control MCP server for Elidia and other MCP hosts.
-- 🔌 [ElidiaClaw](https://github.com/AaronWong1999/elidiaclaw) — community WeChat bridge: run Elidia Agent and OpenClaw on the same WeChat account.
 
 ---
 

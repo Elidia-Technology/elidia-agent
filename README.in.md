@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Elidia Agent" width="100%">
+  <img src="assets/elidia-icon.png" alt="Elidia Agent" width="160">
 </p>
 
 # Elidia Agent

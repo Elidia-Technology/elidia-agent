@@ -1588,7 +1588,7 @@ def resolve_provider(
 
     raise AuthError(
         "No inference provider configured. Run 'elidia model' to choose a "
-        "provider and model, or set an API key (OPENROUTER_API_KEY, "
+        "provider and model, or set an API key (ELIDIA_KEY, OPENROUTER_API_KEY, "
         "OPENAI_API_KEY, etc.) in ~/.elidia/.env.",
         code="no_provider_configured",
     )
