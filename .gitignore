@@ -42,10 +42,30 @@ data/*
 node_modules/
 browser-use/
 agent-browser/
-# Private keys
+# Private keys & certificates (never commit)
 *.ppk
 *.pem
+*.p8
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+id_rsa
+id_ed25519
+id_dsa
+id_ecdsa
 privvy*
+
+# Local credential / token files (never commit)
+.npmrc
+.pypirc
+.netrc
+*.token
+*.secret
+.env.*
+!.env.example
 images/
 __pycache__/
 *.egg-info/
