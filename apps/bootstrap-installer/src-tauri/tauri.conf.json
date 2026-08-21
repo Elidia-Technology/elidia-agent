@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Elidia",
+  "productName": "Elidia Agent",
   "version": "0.0.1",
   "identifier": "com.aiutils.elidia.setup",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Elidia",
+        "title": "Elidia Agent",
         "width": 880,
         "height": 620,
         "minWidth": 720,
@@ -34,7 +34,7 @@
   "bundle": {
     "active": true,
     "category": "DeveloperTool",
-    "shortDescription": "Elidia",
+    "shortDescription": "Elidia Agent",
     "longDescription": "Installs Elidia Agent on your machine. Drives scripts/install.ps1 (Windows) and scripts/install.sh (macOS/Linux).",
     "publisher": "AiUtils",
     "copyright": "Copyright © 2026 AiUtils",
