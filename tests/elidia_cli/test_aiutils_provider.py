@@ -96,3 +96,43 @@ class TestAiUtilsAutoRegistration:
         monkeypatch.setenv(var, "ak-dev-test")
 
         assert auth_mod.resolve_provider() == "aiutils"
+
+
+class TestAiUtilsLegacyProviderBridge:
+    """The legacy elidia_cli.providers registry bridges plugin providers.
+
+    Regression guard: ``get_provider('aiutils')`` / ``resolve_provider_full``
+    used to return None (the plugin registry wasn't consulted), which made
+    ``elidia model`` print "Unknown provider 'aiutils'" and fall back to
+    auto-detect. The bridge must resolve ``aiutils`` to a real ProviderDef.
+    """
+
+    def test_get_provider_resolves_aiutils(self):
+        from elidia_cli.providers import get_provider
+
+        pdef = get_provider("aiutils")
+        assert pdef is not None, "aiutils must bridge from the plugin registry"
+        assert pdef.id == "aiutils"
+        assert pdef.name == "AiUtils Developer API"
+        assert pdef.transport == "openai_chat"
+        assert pdef.base_url == "https://developer-api.aiutils.io/v1"
+        assert pdef.api_key_env_vars == ("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY")
+        assert pdef.source == "plugin"
+
+    def test_resolve_provider_full_resolves_aiutils(self):
+        from elidia_cli.providers import resolve_provider_full
+
+        pdef = resolve_provider_full("aiutils", None, None)
+        assert pdef is not None
+        assert pdef.id == "aiutils"
+
+    def test_determine_api_mode_aiutils(self):
+        from elidia_cli.providers import determine_api_mode
+
+        assert determine_api_mode("aiutils") == "chat_completions"
+
+    def test_unknown_provider_still_none(self):
+        from elidia_cli.providers import get_provider, resolve_provider_full
+
+        assert get_provider("nonexistent-xyz-provider") is None
+        assert resolve_provider_full("nonexistent-xyz-provider", None, None) is None

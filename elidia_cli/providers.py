@@ -389,6 +389,14 @@ TRANSPORT_TO_API_MODE: Dict[str, str] = {
     "bedrock_converse": "bedrock_converse",
 }
 
+# Reverse of TRANSPORT_TO_API_MODE — used to bridge a plugin ProviderProfile's
+# ``api_mode`` (the modern wire-protocol name) onto a legacy ProviderDef
+# ``transport`` field. Plugin api_modes not present here (e.g. "copilot_acp")
+# fall back to "openai_chat" in _provider_def_from_plugin().
+API_MODE_TO_TRANSPORT: Dict[str, str] = {
+    v: k for k, v in TRANSPORT_TO_API_MODE.items()
+}
+
 
 # -- Helper functions ---------------------------------------------------------
 
@@ -408,6 +416,7 @@ def get_provider(name: str) -> Optional[ProviderDef]:
     Resolution order:
       1. Elidia overlays (for providers not in models.dev: elidia, openai-codex, etc.)
       2. models.dev catalog + Elidia overlay
+      3. Plugin providers (``providers/`` registry: aiutils, etc.)
 
     User-defined providers from config.yaml (``providers:`` / ``custom_providers:``)
     are resolved by :func:`resolve_provider_full`, which layers ``resolve_user_provider``
@@ -469,7 +478,45 @@ def get_provider(name: str) -> Optional[ProviderDef]:
             source="elidia",
         )
 
+    # Plugin providers (the modern ``providers/`` registry) are not in
+    # models.dev and not in ELIDIA_OVERLAYS. Bridge them here so a provider
+    # like ``aiutils`` (the AiUtils Developer API) resolves to a ProviderDef
+    # instead of None — otherwise resolve_provider_full() reports a spurious
+    # "Unknown provider 'aiutils'" warning and falls back to auto-detect.
+    plugin_pdef = _provider_def_from_plugin(canonical)
+    if plugin_pdef is not None:
+        return plugin_pdef
+
     return None
+
+
+def _provider_def_from_plugin(canonical: str) -> Optional[ProviderDef]:
+    """Build a ProviderDef for a plugin provider (``providers/`` registry).
+
+    Returns None when ``canonical`` has no registered plugin profile. Kept as
+    a helper so get_provider() and resolve_provider_full() both see plugin
+    providers through the same legacy ProviderDef shape.
+    """
+    try:
+        from providers import get_provider_profile as _plugin_profile
+        profile = _plugin_profile(canonical)
+    except Exception:
+        profile = None
+
+    if profile is None:
+        return None
+
+    return ProviderDef(
+        id=profile.name,
+        name=profile.display_name or profile.name,
+        transport=API_MODE_TO_TRANSPORT.get(profile.api_mode, "openai_chat"),
+        api_key_env_vars=tuple(profile.env_vars or ()),
+        base_url=profile.base_url or "",
+        is_aggregator=False,
+        auth_type=profile.auth_type or "api_key",
+        doc=profile.description or "",
+        source="plugin",
+    )
 
 
 def get_label(provider_id: str) -> str:
