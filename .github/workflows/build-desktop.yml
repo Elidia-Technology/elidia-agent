@@ -141,8 +141,8 @@ jobs:
           # macOS -> Elidia-Agent-latest-macOS.dmg
           find mac -name '*.dmg' ! -name '*.blockmap' | head -n1 | xargs -I{} cp {} Elidia-Agent-latest-macOS.dmg
           # Windows -> Elidia-Agent-latest-windows.{exe,msi}
-          find win -name '*.exe' | grep -i nsis | head -n1 | xargs -I{} cp {} Elidia-Agent-latest-windows.exe
-          find win -name '*.msi' | head -n1 | xargs -I{} cp {} Elidia-Agent-latest-windows.msi
+          find win -name '*.exe' ! -name '*.blockmap' | head -n1 | xargs -I{} cp {} Elidia-Agent-latest-windows.exe
+          find win -name '*.msi' ! -name '*.blockmap' | head -n1 | xargs -I{} cp {} Elidia-Agent-latest-windows.msi
           # Linux -> Elidia-Agent-latest-linux.{AppImage,deb,rpm}
           find linux -name '*.AppImage' | head -n1 | xargs -I{} cp {} Elidia-Agent-latest-linux.AppImage
           find linux -name '*.deb' | head -n1 | xargs -I{} cp {} Elidia-Agent-latest-linux.deb
