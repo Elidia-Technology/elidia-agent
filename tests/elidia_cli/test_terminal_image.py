@@ -33,9 +33,10 @@ class TestBrandMark:
         assert ELIDIA_MARK == "✦"
         assert "⚕" not in ELIDIA_MARK and "☤" not in ELIDIA_MARK
 
-    def test_fallback_art_is_elidia_blocks_not_hermes(self):
+    def test_fallback_art_is_elidia_braille_not_hermes(self):
         assert ELIDIA_ICON_ART.strip()
-        assert any(ch in ELIDIA_ICON_ART for ch in "▀▄█")
+        # Braille characters (U+2800–U+28FF), not the old half-block ▀▄█ art.
+        assert any("⠀" <= ch <= "⣿" for ch in ELIDIA_ICON_ART)
         # No Hermes caduceus glyph may appear in the fallback.
         assert "⚕" not in ELIDIA_ICON_ART and "☤" not in ELIDIA_ICON_ART
 
