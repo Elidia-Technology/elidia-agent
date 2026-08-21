@@ -7,6 +7,9 @@ All variables go in `~/.elidia/.env`. You can also set them with `elidia config 
 
 | Variable | Description |
 |----------|-------------|
+| `ELIDIA_KEY` | AiUtils Developer API key (`ak-dev-*`) — first priority. Also enables the `aiutils` toolset. |
+| `ELIDIA_API_KEY` | Alias for `ELIDIA_KEY` — second priority |
+| `AIUTILS_API_KEY` | Alias for `ELIDIA_KEY` — third priority |
 | `OPENROUTER_API_KEY` | OpenRouter API key (recommended for flexibility) |
 | `OPENROUTER_BASE_URL` | Override the OpenRouter-compatible base URL |
 | `ELIDIA_OPENROUTER_CACHE` | Enable OpenRouter response caching (`1`/`true`/`yes`/`on`). Overrides `openrouter.response_cache` in config.yaml. See [Response Caching](https://openrouter.ai/docs/guides/features/response-caching). |

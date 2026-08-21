@@ -5,7 +5,7 @@ AiUtils Developer API client helper for the Elidia tool layer.
 A thin, lazily-imported wrapper around the optional ``aiutils_sdk`` package.
 The SDK is not a hard Elidia dependency: the AiUtils tools gate themselves off
 via :func:`check_aiutils_requirements` (returning ``False``) when either the
-SDK is not installed or no ``AIUTILS_API_KEY`` is set, so a stock Elidia
+SDK is not installed or no AiUtils Developer API key is set, so a stock Elidia
 install is unaffected.
 
 The Developer API bills in DT credits. Any tool that spends credits MUST run
@@ -22,13 +22,23 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-API_KEY_ENV = "AIUTILS_API_KEY"
+# The AiUtils Developer API key is exposed under three equivalent env-var names.
+# All three are accepted, in priority order — mirroring the inference provider
+# (plugins/model-providers/aiutils) so one key drives both layers.
+API_KEY_ENV_VARS = ("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY")
 DEFAULT_BASE_URL = "https://developer-api.aiutils.io"
 
 
 def api_key() -> Optional[str]:
-    """Return the configured AiUtils API key, or None."""
-    return os.environ.get(API_KEY_ENV) or None
+    """Return the configured AiUtils API key, or None.
+
+    Accepts any of :data:`API_KEY_ENV_VARS`, in priority order.
+    """
+    for var in API_KEY_ENV_VARS:
+        value = os.environ.get(var)
+        if value:
+            return value
+    return None
 
 
 def _import_sdk():
@@ -58,7 +68,8 @@ def get_client(base_url: Optional[str] = None):
     key = api_key()
     if not key:
         raise RuntimeError(
-            f"{API_KEY_ENV} is not set. Configure it to use the AiUtils tools."
+            "No AiUtils Developer API key is set. Configure one of "
+            f"{', '.join(API_KEY_ENV_VARS)} to use the AiUtils tools."
         )
     sdk = _import_sdk()
     return sdk.AiUtils(api_key=key, base_url=base_url or DEFAULT_BASE_URL)
