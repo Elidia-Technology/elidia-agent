@@ -298,7 +298,7 @@ gateway:
     not_git_repo:            "✗ Nem git-tárhely — frissítés nem lehetséges."
     elidia_cmd_not_found:    "✗ Nem sikerült megtalálni az `elidia` parancsot. Az Elidia fut, de a frissítőparancs nem találta a futtatható fájlt a PATH-on vagy a jelenlegi Python interpreteren keresztül. Próbáld futtatni az `elidia update` parancsot manuálisan a terminálban."
     start_failed:            "✗ Nem sikerült elindítani a frissítést: {error}"
-    starting:                "⚕ Elidia frissítés indítása… A folyamatot itt fogom közvetíteni."
+    starting:                "✦ Elidia frissítés indítása… A folyamatot itt fogom közvetíteni."
 
   usage:
     rate_limits:              "⏱️ **Sebességkorlátok:** {state}"

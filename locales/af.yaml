@@ -298,7 +298,7 @@ gateway:
     not_git_repo:            "✗ Nie 'n git-bewaarplek nie — kan nie opdateer nie."
     elidia_cmd_not_found:    "✗ Kon nie die `elidia`-opdrag vind nie. Elidia loop, maar die opdateeropdrag kon nie die uitvoerbare lêer op PATH of via die huidige Python-vertolker vind nie. Probeer `elidia update` met die hand in jou terminale uitvoer."
     start_failed:            "✗ Kon nie opdatering begin nie: {error}"
-    starting:                "⚕ Begin Elidia-opdatering… Ek sal vordering hier stroom."
+    starting:                "✦ Begin Elidia-opdatering… Ek sal vordering hier stroom."
 
   usage:
     rate_limits:              "⏱️ **Tariefperke:** {state}"

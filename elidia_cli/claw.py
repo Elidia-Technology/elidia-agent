@@ -348,7 +348,7 @@ def _cmd_migrate(args):
     )
     print(
         color(
-            "│          ⚕ Elidia — OpenClaw Migration                 │",
+            "│          ✦ Elidia — OpenClaw Migration                 │",
             Colors.MAGENTA,
         )
     )
@@ -574,7 +574,7 @@ def _cmd_cleanup(args):
     )
     print(
         color(
-            "│          ⚕ Elidia — OpenClaw Cleanup                   │",
+            "│          ✦ Elidia — OpenClaw Cleanup                   │",
             Colors.MAGENTA,
         )
     )

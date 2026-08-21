@@ -298,7 +298,7 @@ gateway:
     not_git_repo:            "✗ Git deposu değil — güncellenemiyor."
     elidia_cmd_not_found:    "✗ `elidia` komutu bulunamadı. Elidia çalışıyor, ancak güncelleme komutu yürütülebilir dosyayı PATH'te veya mevcut Python yorumlayıcısı aracılığıyla bulamadı. Terminalde `elidia update` komutunu manuel olarak çalıştırmayı deneyin."
     start_failed:            "✗ Güncelleme başlatılamadı: {error}"
-    starting:                "⚕ Elidia güncellemesi başlatılıyor… İlerlemeyi buraya akıtacağım."
+    starting:                "✦ Elidia güncellemesi başlatılıyor… İlerlemeyi buraya akıtacağım."
 
   usage:
     rate_limits:              "⏱️ **Hız Sınırları:** {state}"

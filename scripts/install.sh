@@ -210,7 +210,7 @@ print_banner() {
     echo ""
     echo -e "${MAGENTA}${BOLD}"
     echo "┌─────────────────────────────────────────────────────────┐"
-    echo "│             ⚕ Elidia Agent Installer                    │"
+    echo "│             ✦ Elidia Agent Installer                    │"
     echo "├─────────────────────────────────────────────────────────┤"
     echo "│  An open source AI agent by AiUtils.              │"
     echo "└─────────────────────────────────────────────────────────┘"

@@ -298,7 +298,7 @@ gateway:
     not_git_repo:            "✗ Git リポジトリではありません — 更新できません。"
     elidia_cmd_not_found:    "✗ `elidia` コマンドが見つかりません。Elidia は実行中ですが、更新コマンドは PATH 上にも現在の Python インタープリタ経由でも実行可能ファイルを見つけられませんでした。ターミナルで `elidia update` を手動で実行してみてください。"
     start_failed:            "✗ 更新の開始に失敗しました: {error}"
-    starting:                "⚕ Elidia の更新を開始しています… 進捗をここにストリーミングします。"
+    starting:                "✦ Elidia の更新を開始しています… 進捗をここにストリーミングします。"
 
   usage:
     rate_limits:              "⏱️ **レート制限:** {state}"

@@ -298,7 +298,7 @@ gateway:
     not_git_repo:            "✗ Não é um repositório git — não é possível atualizar."
     elidia_cmd_not_found:    "✗ Não foi possível localizar o comando `elidia`. O Elidia está em execução, mas o comando de atualização não conseguiu encontrar o executável no PATH nem através do interpretador Python atual. Tenta executar `elidia update` manualmente no teu terminal."
     start_failed:            "✗ Falha ao iniciar a atualização: {error}"
-    starting:                "⚕ A iniciar a atualização do Elidia… Vou transmitir o progresso aqui."
+    starting:                "✦ A iniciar a atualização do Elidia… Vou transmitir o progresso aqui."
 
   usage:
     rate_limits:              "⏱️ **Limites de taxa:** {state}"
