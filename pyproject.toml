@@ -7,8 +7,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "elidia-agent-cli"
-version = "2.0.1"
-description = "The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere"
+version = "2.0.2"
+description = "Multi-platform AI agent for the terminal and messaging apps — part of the AiUtils.io ecosystem, powered by Elidia Technology"
 readme = "README.md"
 # Upper bound is load-bearing, not cosmetic. uv resolves the project's
 # Python from `requires-python`, and an inherited `UV_PYTHON` env var (or a
@@ -85,7 +85,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://aiutils.io"
-Documentation = "https://aiutils.io/docs/"
+Documentation = "https://aiutils.io/elidia"
 Repository = "https://github.com/Elidia-Technology/elidia-agent-cli-v2"
 "Bug Tracker" = "https://github.com/Elidia-Technology/elidia-agent-cli-v2/issues"
 Discord = "https://discord.gg/AiUtils"
