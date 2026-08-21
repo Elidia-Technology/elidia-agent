@@ -22,6 +22,8 @@ on:
     branches: [main, master]
     paths:
       - 'apps/desktop/**'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/build-desktop.yml'
 
 permissions:
