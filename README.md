@@ -91,8 +91,9 @@ elidia doctor       # Diagnose any issues
 
 Elidia works with any provider. If you'd rather not manage separate API keys for the model, web search, image generation, TTS, and a cloud browser, **[Elidia Portal](https://developer.aiutils.io)** covers them under one subscription:
 
-- **300+ models** — pick any with `/model <name>`
-- **Tool Gateway** — web search (Firecrawl), image generation (FAL), text-to-speech (OpenAI), cloud browser (Browser Use), all routed through your subscription.
+- **300+ LLMs** — pick any with `/model <name>`
+- **1400+ Generative Models** — generate images, videos, audio, and 3D content
+- **Tool Gateway** — web search (Firecrawl), image/video/audio/3D generation, text-to-speech (OpenAI), cloud browser (Browser Use), all routed through your subscription.
 
 One command from a fresh install:
 
@@ -144,7 +145,7 @@ All documentation lives at **[aiutils.io/elidia](https://aiutils.io/elidia)** an
 | [MCP Integration](docs/mcp.md)                                             | Connect any MCP server for extended capabilities           |
 | [Cron Scheduling](docs/cron.md)                                            | Scheduled tasks with platform delivery                     |
 | [Context Files](docs/context-files.md)                                     | Project context that shapes every conversation             |
-| [Elidia Portal](docs/elidia-portal.md)                                     | One subscription, 300+ models, Tool Gateway                |
+| [Elidia Portal](docs/elidia-portal.md)                                     | One subscription, 1400+ LLMs & Models, Tool Gateway                |
 | [Migrating from OpenClaw](docs/migrate-from-openclaw.md)                   | Import settings, memories, skills, and API keys            |
 | [Architecture](docs/architecture.md)                                       | Project structure, agent loop, key classes                 |
 | [Contributing](docs/contributing.md)                                       | Development setup, PR process, code style                  |
