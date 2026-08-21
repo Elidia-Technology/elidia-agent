@@ -45,7 +45,11 @@ aiutils = AiUtilsProfile(
     display_name="AiUtils Developer API",
     description="AiUtils Developer API — Claude, GPT, DeepSeek + DT-credit billing",
     signup_url="https://developer.aiutils.io/",
-    env_vars=("AIUTILS_API_KEY",),
+    # The AiUtils Developer API key is exposed under three env-var names.
+    # All three resolve to this provider: ``ELIDIA_KEY`` / ``ELIDIA_API_KEY``
+    # (legacy Elidia names) and ``AIUTILS_API_KEY`` (Developer-console name).
+    # Order is the auto-detection priority in resolve_provider().
+    env_vars=("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY"),
     base_url="https://developer-api.aiutils.io/v1",
     # The Developer API only streams on a dedicated POST /v1/chat/completions/stream
     # endpoint; POST /v1/chat/completions returns a single non-stream object even

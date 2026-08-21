@@ -34,7 +34,8 @@ class TestAiUtilsProviderProfile:
 
     def test_env_vars(self):
         p = _aiutils_profile()
-        assert p.env_vars == ("AIUTILS_API_KEY",)
+        # All three AiUtils Developer API key names resolve to this provider.
+        assert p.env_vars == ("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY")
 
     def test_api_version_header(self):
         p = _aiutils_profile()
@@ -68,7 +69,7 @@ class TestAiUtilsAutoRegistration:
         assert cfg.name == "AiUtils Developer API"
         assert cfg.auth_type == "api_key"
         assert cfg.inference_base_url == "https://developer-api.aiutils.io/v1"
-        assert cfg.api_key_env_vars == ("AIUTILS_API_KEY",)
+        assert cfg.api_key_env_vars == ("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY")
 
     def test_provider_model_ids_falls_back(self):
         from elidia_cli.models import provider_model_ids
@@ -77,3 +78,21 @@ class TestAiUtilsAutoRegistration:
         assert "claude-opus-5" in ids
         assert "deepseek-v4-pro" in ids
         assert "gpt-5.4" in ids
+
+    @pytest.mark.parametrize("var", ["ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY"])
+    def test_any_aiutils_key_auto_resolves_to_aiutils(self, monkeypatch, var):
+        """Setting any of the three Developer-API key names auto-selects ``aiutils``.
+
+        Regression guard: ``ELIDIA_KEY`` / ``ELIDIA_API_KEY`` previously mapped to
+        the OAuth ``elidia`` provider (or fell through to "no provider configured").
+        They must resolve to the AiUtils Developer API (``aiutils``).
+        """
+        from elidia_cli import auth as auth_mod
+
+        monkeypatch.setattr(auth_mod, "_load_auth_store", lambda: {})
+        for k in ("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY",
+                  "OPENAI_API_KEY", "OPENROUTER_API_KEY"):
+            monkeypatch.delenv(k, raising=False)
+        monkeypatch.setenv(var, "ak-dev-test")
+
+        assert auth_mod.resolve_provider() == "aiutils"
