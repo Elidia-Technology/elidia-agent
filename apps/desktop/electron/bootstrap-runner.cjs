@@ -335,7 +335,7 @@ function spawnBash(scriptPath, args, { emit, stageName, abortSignal, elidiaHome 
 
 // Build the install.ps1 pin args (-Commit / -Branch) from the install-stamp
 // so the repository stage clones the exact SHA the .exe was tested with
-// instead of falling back to install.ps1's default ($Branch = "main").
+// instead of falling back to install.ps1's default ($Branch = "master").
 function buildPinArgs(installStamp) {
   const args = []
   if (installStamp && installStamp.commit) {
