@@ -1,15 +1,7 @@
 import { useCallback } from 'react'
 
 import { useTheme } from './context'
-
-// Retired skin names land on the canonical Elidia skin so old muscle memory works.
-const ALIASES: Record<string, string> = {
-  ares: 'ember',
-  default: 'elidia',
-  gold: 'elidia',
-  elidia: 'elidia',
-  'elidia-light': 'elidia'
-}
+import { SKIN_ALIASES } from './presets'
 
 export function useSkinCommand() {
   const { availableThemes, setTheme, themeName } = useTheme()
@@ -41,7 +33,7 @@ export function useSkinCommand() {
       }
 
       const normalized = arg.toLowerCase()
-      const targetName = ALIASES[normalized] || normalized
+      const targetName = SKIN_ALIASES[normalized] ?? normalized
 
       const target = availableThemes.find(
         t => t.name.toLowerCase() === targetName || t.label.toLowerCase() === normalized

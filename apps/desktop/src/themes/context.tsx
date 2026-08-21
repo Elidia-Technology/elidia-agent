@@ -13,7 +13,14 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { matchesQuery, useMediaQuery } from '@/hooks/use-media-query'
 
-import { BUILTIN_THEME_LIST, BUILTIN_THEMES, DEFAULT_SKIN_NAME, DEFAULT_TYPOGRAPHY, elidiaTheme } from './presets'
+import {
+  BUILTIN_THEME_LIST,
+  BUILTIN_THEMES,
+  DEFAULT_SKIN_NAME,
+  DEFAULT_TYPOGRAPHY,
+  SKIN_ALIASES,
+  elidiaTheme
+} from './presets'
 import type { DesktopTheme, DesktopThemeColors } from './types'
 
 const SKIN_KEY = 'elidia-desktop-theme-v2'
@@ -27,8 +34,11 @@ const INJECTED_FONT_URLS = new Set<string>()
 const resolveMode = (mode: ThemeMode, systemDark = matchesQuery('(prefers-color-scheme: dark)')): 'light' | 'dark' =>
   mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
 
-const normalizeSkin = (name: string | null | undefined): string =>
-  name && BUILTIN_THEMES[name] && !RETIRED_SKINS.has(name) ? name : DEFAULT_SKIN_NAME
+const normalizeSkin = (name: string | null | undefined): string => {
+  const resolved = name ? (SKIN_ALIASES[name] ?? name) : undefined
+
+  return resolved && BUILTIN_THEMES[resolved] && !RETIRED_SKINS.has(resolved) ? resolved : DEFAULT_SKIN_NAME
+}
 
 // ─── Color math (for synthesised light variants of dark-only skins) ────────
 
@@ -327,8 +337,14 @@ export const useTheme = (): ThemeContextValue => useContext(ThemeContext)
 /** Sync the desktop skin with the active Elidia backend theme on connect. */
 export function useSyncThemeFromBackend(backendThemeName: string | undefined, setTheme: (name: string) => void) {
   useEffect(() => {
-    if (backendThemeName && BUILTIN_THEMES[backendThemeName]) {
-      setTheme(backendThemeName)
+    if (!backendThemeName) {
+      return
+    }
+
+    const resolved = SKIN_ALIASES[backendThemeName] ?? backendThemeName
+
+    if (BUILTIN_THEMES[resolved]) {
+      setTheme(resolved)
     }
   }, [backendThemeName, setTheme])
 }
