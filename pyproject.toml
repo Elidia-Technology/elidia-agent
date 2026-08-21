@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "elidia-agent-cli"
-version = "2.0.0"
+version = "2.0.1"
 description = "The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere"
 readme = "README.md"
 # Upper bound is load-bearing, not cosmetic. uv resolves the project's
@@ -82,6 +82,13 @@ dependencies = [
   "ptyprocess>=0.7.0,<1; sys_platform != 'win32'",
   "pywinpty>=2.0.0,<3; sys_platform == 'win32'",
 ]
+
+[project.urls]
+Homepage = "https://aiutils.io"
+Documentation = "https://aiutils.io/docs/"
+Repository = "https://github.com/Elidia-Technology/elidia-agent-cli-v2"
+"Bug Tracker" = "https://github.com/Elidia-Technology/elidia-agent-cli-v2/issues"
+Discord = "https://discord.gg/AiUtils"
 
 [project.optional-dependencies]
 # Native Anthropic provider — only needed when provider=anthropic (not via

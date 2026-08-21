@@ -5,10 +5,11 @@
 # Elidia Agent ☤
 
 <p align="center">
+  <a href="https://pypi.org/project/elidia-agent-cli/"><img src="https://img.shields.io/pypi/v/elidia-agent-cli?style=for-the-badge&label=PyPI&color=3775A9" alt="PyPI"></a>
   <a href="https://aiutils.io/docs/"><img src="https://img.shields.io/badge/Docs-aiutils.io-FFD700?style=for-the-badge" alt="Documentation"></a>
   <a href="https://discord.gg/AiUtils"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://github.com/Elidia-Technology/elidia-agent/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
-  <a href="https://aiutils.io"><img src="https://img.shields.io/badge/Built%20by-Elidia%20Research-blueviolet?style=for-the-badge" alt="Built by AiUtils"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
+  <a href="https://aiutils.io"><img src="https://img.shields.io/badge/Built%20by-AiUtils-blueviolet?style=for-the-badge" alt="Built by AiUtils"></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/Lang-中文-red?style=for-the-badge" alt="中文"></a>
 </p>
 
@@ -28,38 +29,39 @@ Use any model you want — [Elidia Portal](https://developer.aiutils.io), [OpenR
 
 ---
 
-## Quick Install
+## Install
 
-### Linux, macOS, WSL2, Termux
+Requires **Python 3.11–3.13**.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash
+pip install elidia-agent-cli
 ```
 
-### Windows (native, PowerShell)
+Prefer an isolated tool environment? Use [uv](https://docs.astral.sh/uv/) (recommended) or [pipx](https://pipx.pypa.io/):
 
-> **Heads up:** Native Windows runs Elidia without WSL — CLI, gateway, TUI, and tools all work natively. If you'd rather use WSL2, the Linux/macOS one-liner above works there too. Found a bug? Please [file issues](https://github.com/Elidia-Technology/elidia-agent/issues).
-
-Run this in PowerShell:
-
-```powershell
-iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.ps1)
+```bash
+uv tool install elidia-agent-cli
+# or
+pipx install elidia-agent-cli
 ```
 
-The installer handles everything: uv, Python 3.11, Node.js, ripgrep, ffmpeg, **and a portable Git Bash** (MinGit, unpacked to `%LOCALAPPDATA%\elidia\git` — no admin required, completely isolated from any system Git install). Elidia uses this bundled Git Bash to run shell commands.
+To pull in every optional backend in one shot (messaging platforms, web search, image generation, TTS, and more):
 
-If you already have Git installed, the installer detects it and uses that instead. Otherwise a ~45MB MinGit download is all you need — it won't touch or interfere with any system Git.
-
-> **Android / Termux:** The tested manual path is documented in the [Termux guide](https://aiutils.io/docs/getting-started/termux). On Termux, Elidia installs a curated `.[termux]` extra because the full `.[all]` extra currently pulls Android-incompatible voice dependencies.
->
-> **Windows:** Native Windows is fully supported — the PowerShell one-liner above installs everything. If you'd rather use WSL2, the Linux command works there too. Native Windows install lives under `%LOCALAPPDATA%\elidia`; WSL2 installs under `~/.elidia` as on Linux.  The only Elidia feature that currently needs WSL2 specifically is the browser-based dashboard chat pane (it uses a POSIX PTY — classic CLI and gateway both run natively).
+```bash
+pip install "elidia-agent-cli[all]"
+```
 
 After installation:
 
 ```bash
-source ~/.bashrc    # reload shell (or: source ~/.zshrc)
 elidia              # start chatting!
 ```
+
+> **Android / Termux:** the tested manual path is documented in the [Termux guide](https://aiutils.io/docs/getting-started/termux). On Termux, install the curated extra that avoids Android-incompatible voice dependencies:
+>
+> ```bash
+> pip install "elidia-agent-cli[termux]"
+> ```
 
 ---
 
@@ -174,28 +176,15 @@ See `elidia claw migrate --help` for all options, or use the `openclaw-migration
 
 ---
 
-## Contributing
+## Repository & Releases
 
-We welcome contributions! See the [Contributing Guide](https://aiutils.io/docs/developer-guide/contributing) for development setup, code style, and PR process.
+This public repository hosts the **packaged releases and documentation** for Elidia Agent. The source code is developed in a private repository and distributed as build artifacts on [PyPI](https://pypi.org/project/elidia-agent-cli/).
 
-Quick start for contributors — clone and go with `setup-elidia.sh`:
+- **Latest release:** see the [Releases](https://github.com/Elidia-Technology/elidia-agent-cli-v2/releases) page for the current `.whl` and `.tar.gz` build artifacts.
+- **Documentation:** [aiutils.io/docs](https://aiutils.io/docs/)
+- **Report a bug / request a feature:** open an [Issue](https://github.com/Elidia-Technology/elidia-agent-cli-v2/issues)
 
-```bash
-git clone https://github.com/Elidia-Technology/elidia-agent.git
-cd elidia-agent
-./setup-elidia.sh     # installs uv, creates venv, installs .[all], symlinks ~/.local/bin/elidia
-./elidia              # auto-detects the venv, no need to `source` first
-```
-
-Manual path (equivalent to the above):
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-uv venv .venv --python 3.11
-source .venv/bin/activate
-uv pip install -e ".[all,dev]"
-scripts/run_tests.sh
-```
+Contributions are welcome — see the [Contributing Guide](https://aiutils.io/docs/developer-guide/contributing) for code style and the PR process. Since this repository does not host source code, please raise issues here rather than opening code PRs against it.
 
 ---
 
@@ -203,7 +192,6 @@ scripts/run_tests.sh
 
 - 💬 [Discord](https://discord.gg/AiUtils)
 - 📚 [Skills Hub](https://agentskills.io)
-- 🐛 [Issues](https://github.com/Elidia-Technology/elidia-agent/issues)
 - 🔌 [computer-use-linux](https://github.com/avifenesh/computer-use-linux) — Linux desktop-control MCP server for Elidia and other MCP hosts, with AT-SPI accessibility trees, Wayland/X11 input, screenshots, and compositor window targeting.
 - 🔌 [ElidiaClaw](https://github.com/AaronWong1999/elidiaclaw) — Community WeChat bridge: Run Elidia Agent and OpenClaw on the same WeChat account.
 

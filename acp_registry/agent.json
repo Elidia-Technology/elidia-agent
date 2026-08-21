@@ -1,15 +1,15 @@
 {
   "id": "elidia-agent",
   "name": "Elidia Agent",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Self-improving open-source AI agent (Elidia fork) with ACP editor integration, persistent memory, skills, and rich tool support.",
-  "repository": "https://github.com/Elidia-Technology/elidia-agent",
+  "repository": "https://github.com/Elidia-Technology/elidia-agent-cli-v2",
   "website": "https://aiutils.io/docs/user-guide/features/acp",
   "authors": ["AiUtils"],
   "license": "MIT",
   "distribution": {
     "uvx": {
-      "package": "elidia-agent-cli[acp]==2.0.0",
+      "package": "elidia-agent-cli[acp]==2.0.1",
       "args": ["elidia-acp"]
     }
   }
