@@ -98,7 +98,7 @@ def gh_pr_list():
         result = subprocess.run(
             [
                 "gh", "pr", "list",
-                "--repo", "AiUtils/elidia-agent",
+                "--repo", "Elidia-Technology/elidia-agent-cli-v2",
                 "--state", "merged",
                 "--json", "number,title,body,author,mergedAt",
                 "--limit", "300",
