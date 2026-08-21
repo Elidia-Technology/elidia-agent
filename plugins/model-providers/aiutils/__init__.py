@@ -64,6 +64,11 @@ aiutils = AiUtilsProfile(
         # run_agent.py sends an identifiable, non-blocked UA instead.
         "User-Agent": "ElidiaAgent/2.0.0",
     },
+    # The Developer API has no chat-model catalog, so the model picker falls
+    # back to `fallback_models`. When a user authenticates but never runs
+    # `elidia model`, default to this model instead of sending an empty model
+    # string (which the gateway rejects with HTTP 400).
+    default_model="deepseek-v4-flash",
     fallback_models=(
         # Anthropic (current agentic line)
         "claude-opus-5",

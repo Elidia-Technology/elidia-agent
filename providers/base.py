@@ -62,6 +62,11 @@ class ProviderProfile:
     # Only agentic models that support tool calling should appear here.
     fallback_models: tuple = ()
 
+    # default_model: the model used when the user hasn't picked one for this
+    # provider. Empty = fall back to fallback_models[0] (or the static
+    # _PROVIDER_MODELS entry) when resolving get_default_model_for_provider().
+    default_model: str = ""
+
     # hostname: base hostname for URL→provider reverse-mapping in model_metadata.py
     # e.g. "api.gmi-serving.com". Derived from base_url when empty.
     hostname: str = ""

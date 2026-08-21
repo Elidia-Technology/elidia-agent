@@ -1157,7 +1157,20 @@ def get_default_model_for_provider(provider: str) -> str:
     ``elidia model``).
     """
     models = _PROVIDER_MODELS.get(provider, [])
-    return models[0] if models else ""
+    if models:
+        return models[0]
+    # Plugin providers not in _PROVIDER_MODELS may declare an explicit
+    # ``default_model`` (e.g. ``aiutils``) so an empty model string never
+    # reaches the gateway (which rejects it with HTTP 400). Providers with a
+    # dynamic catalog (OpenRouter, etc.) omit it and keep returning "" here.
+    try:
+        from providers import get_provider_profile
+        _p = get_provider_profile(provider)
+        if _p is not None and _p.default_model:
+            return _p.default_model
+    except Exception:
+        pass
+    return ""
 
 
 def _openrouter_model_is_free(pricing: Any) -> bool:
