@@ -337,6 +337,7 @@ TOOLSETS = {
             "aiutils_tool_genres", "aiutils_tool_execute", "aiutils_embed",
             "aiutils_rag_ingest", "aiutils_rag_search",
             "aiutils_rag_collections", "aiutils_rag_documents",
+            "aiutils_model_for_task",
         ],
         "includes": []
     },
