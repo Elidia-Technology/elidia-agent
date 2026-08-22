@@ -20,7 +20,10 @@ readme = "README.md"
 requires-python = ">=3.11,<3.14"
 authors = [{ name = "AiUtils" }]
 license = "MIT"
-license-files = ["LICENSE"]
+# NOTICE carries the upstream Nous Research (Hermes Agent) MIT attribution.
+# The MIT License requires that notice to travel with every distributed copy,
+# so it must ship in the wheel/sdist alongside LICENSE - not just live in the repo.
+license-files = ["LICENSE", "NOTICE"]
 dependencies = [
   # Core — every direct dep is exact-pinned to ==X.Y.Z (no ranges).
   # Rationale: ranges allow PyPI to ship a fresh version of a transitive
