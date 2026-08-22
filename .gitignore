@@ -136,3 +136,7 @@ scripts/out/
 # stores the published notes. They are not a build artifact and must never be
 # committed to the repo root. See the elidia-release skill.
 RELEASE_v*.md
+CLAUDE.md
+# Project instructions + local agent config — never in the public mirror
+.envrc
+.claude/
