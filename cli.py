@@ -3252,7 +3252,12 @@ class ElidiaCLI:
             os.getenv("ELIDIA_EPHEMERAL_SYSTEM_PROMPT", "")
             or CLI_CONFIG["agent"].get("system_prompt", "")
         )
-        self.personalities = CLI_CONFIG["agent"].get("personalities", {})
+        # Built-in presets overlaid with the user's own. Theirs win on a name
+        # collision, so shipping a new built-in never replaces a persona they
+        # wrote themselves.
+        from elidia_cli.personas import merge_personalities
+
+        self.personalities = merge_personalities(CLI_CONFIG["agent"].get("personalities", {}))
         
         # Ephemeral prefill messages (few-shot priming, never persisted)
         self.prefill_messages = _load_prefill_messages(
