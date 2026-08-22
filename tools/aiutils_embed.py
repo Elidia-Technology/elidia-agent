@@ -41,8 +41,16 @@ def _handle_embed(args, **kw):
     if not text:
         return tool_error("input is required")
     model = args.get("model") or "text-embedding-3-small"
+
+    # Embeddings are billed on token usage. Guard before spending; when the
+    # model carries catalog pricing this is an exact estimate, otherwise it
+    # falls back to a balance check.
+    guard = aiutils_client.check_spend_allowed(model, {"input": text})
+    if not guard.get("ok"):
+        return tool_error(guard.get("error", "Credit guard failed"))
+
     try:
-        client = aiutils_client.get_client()
+        client = guard["client"]
         result = client.embeddings.create(model=model, input=text)
     except Exception as exc:
         logger.warning("aiutils_embed failed: %s", exc)

@@ -61,8 +61,17 @@ def _handle_execute(args, **kw):
     if not tool_slug:
         return tool_error("tool_slug is required")
     inputs = args.get("inputs") or {}
+
+    # Portal tool execution is billed — the gateway proxy for
+    # /v1/tools/{slug}/execute states "Portal handles credit deduction". Tool
+    # slugs are not catalog models, so they cannot be priced up-front; the
+    # guard degrades to a balance check rather than being skipped.
+    guard = aiutils_client.check_spend_allowed(client=None)
+    if not guard.get("ok"):
+        return tool_error(guard.get("error", "Credit guard failed"))
+
     try:
-        client = aiutils_client.get_client()
+        client = guard["client"]
         result = client.tools.execute(tool_slug, **inputs)
     except Exception as exc:
         logger.warning("aiutils_tool_execute failed: %s", exc)

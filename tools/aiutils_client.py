@@ -27,6 +27,9 @@ logger = logging.getLogger(__name__)
 # (plugins/model-providers/aiutils) so one key drives both layers.
 API_KEY_ENV_VARS = ("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY")
 DEFAULT_BASE_URL = "https://developer-api.aiutils.io"
+# Smallest balance a spend may start from when the cost cannot be estimated
+# up-front. The gateway bills a minimum of 1 DT (`max(1, ceil(...))`).
+MINIMUM_SPEND_DT = 1
 
 
 def api_key() -> Optional[str]:
@@ -111,6 +114,95 @@ def check_credit_before_spend(
     return {
         "ok": True,
         "estimated_dt": estimated_dt,
+        "balance_dt": balance_dt,
+        "client": client,
+    }
+
+
+def check_spend_allowed(
+    model: Optional[str] = None,
+    parameters: Optional[dict] = None,
+    client=None,
+) -> dict:
+    """Fail-closed guard for **every** DT-spending call.
+
+    :func:`check_credit_before_spend` can only guard spends whose cost is
+    knowable up-front, because ``/v1/pricing/estimate`` prices *catalog models*:
+    it 404s on anything else, portal tool slugs included. Applying it directly
+    to ``aiutils_tool_execute`` would therefore refuse every tool call.
+
+    This guard closes that gap without that regression:
+
+    * The wallet balance is fetched **always**. If it cannot be read the spend
+      is refused — an unreadable wallet is never treated as a spendable one.
+    * When ``model`` is priceable, the exact estimate is compared against the
+      balance, exactly as before.
+    * When it is not priceable (tool slugs, or a model with no catalog pricing),
+      the guard degrades to *balance-only*: it refuses an empty wallet and
+      reports ``exact=False`` so the caller can say the cost was not known in
+      advance. This is weaker than an estimate, but it is a real ceiling —
+      unlike no guard at all.
+
+    Returns ``{"ok": True, "exact": bool, "estimated_dt": int|None,
+    "balance_dt": int, "client": client}`` or ``{"ok": False, "error": str, ...}``.
+    """
+    client = client or get_client()
+
+    try:
+        balance = client.wallet.balance()
+    except Exception as exc:  # auth / network → refuse, never assume funds
+        logger.warning("AiUtils spend guard could not read wallet balance: %s", exc)
+        return {"ok": False, "error": f"Could not verify wallet balance: {exc}"}
+
+    balance_dt = int(getattr(balance, "balance_dt", 0) or 0)
+
+    estimated_dt = None
+    if model:
+        try:
+            estimate = client.wallet.estimate_cost(model=model, parameters=parameters or {})
+            estimated_dt = int(getattr(estimate, "estimated_dt", 0) or 0)
+        except Exception as exc:
+            # Not priceable (404 for tool slugs / unknown models) — fall through
+            # to the balance-only check rather than refusing a valid call.
+            logger.debug("AiUtils spend guard could not price %r: %s", model, exc)
+
+    if estimated_dt is not None and estimated_dt > 0:
+        if estimated_dt > balance_dt:
+            return {
+                "ok": False,
+                "error": (
+                    f"Insufficient DT balance: this request is estimated at "
+                    f"{estimated_dt} DT but the wallet holds {balance_dt} DT."
+                ),
+                "estimated_dt": estimated_dt,
+                "balance_dt": balance_dt,
+            }
+        return {
+            "ok": True,
+            "exact": True,
+            "estimated_dt": estimated_dt,
+            "balance_dt": balance_dt,
+            "client": client,
+        }
+
+    # Balance-only path: the cost is not knowable up-front. Refuse an empty
+    # wallet so a billed call can never start with nothing to draw against.
+    if balance_dt < MINIMUM_SPEND_DT:
+        return {
+            "ok": False,
+            "error": (
+                f"Insufficient DT balance: the wallet holds {balance_dt} DT. "
+                "This request's cost could not be estimated in advance, so it "
+                "needs a non-empty balance before it can run."
+            ),
+            "estimated_dt": None,
+            "balance_dt": balance_dt,
+        }
+
+    return {
+        "ok": True,
+        "exact": False,
+        "estimated_dt": None,
         "balance_dt": balance_dt,
         "client": client,
     }
