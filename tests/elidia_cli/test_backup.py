@@ -11,6 +11,37 @@ from unittest.mock import patch
 import pytest
 
 
+
+
+@pytest.fixture(autouse=True)
+def _restore_config_module():
+    """Put elidia_cli.config back after a test drops it to force a re-read.
+
+    Three tests below delete it from sys.modules so the module picks up a
+    freshly written config.yaml. Dropping it and walking away means the next
+    import builds a NEW module object while every already-collected test module
+    keeps referencing the old one — the same identity split that made
+    monkeypatch.setattr("elidia_cli.x.y", ...) silently patch the wrong copy
+    elsewhere in the run. See tests/elidia_cli/conftest.py.
+    """
+    import sys as _sys
+
+    saved = {n: m for n, m in _sys.modules.items() if n.startswith("elidia_cli.config")}
+    try:
+        yield
+    finally:
+        for name in [n for n in _sys.modules if n.startswith("elidia_cli.config")]:
+            del _sys.modules[name]
+        _sys.modules.update(saved)
+
+
+def _drop_config_module_cache() -> None:
+    """Force elidia_cli.config to re-read config.yaml on the next import."""
+    import sys as _sys
+
+    for mod in [m for m in _sys.modules if m.startswith("elidia_cli.config")]:
+        del _sys.modules[mod]
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -1529,10 +1560,7 @@ class TestRunPreUpdateBackup:
             "_config_version": 22,
             "updates": {"pre_update_backup": True},
         }))
-        import sys as _sys
-        for mod in list(_sys.modules.keys()):
-            if mod.startswith("elidia_cli.config"):
-                del _sys.modules[mod]
+        _drop_config_module_cache()
 
         from elidia_cli.main import _run_pre_update_backup
         _run_pre_update_backup(Namespace(no_backup=False, backup=False))
@@ -1551,10 +1579,7 @@ class TestRunPreUpdateBackup:
             "updates": {"pre_update_backup": False},
         }))
         # Ensure config module re-reads
-        import sys as _sys
-        for mod in list(_sys.modules.keys()):
-            if mod.startswith("elidia_cli.config"):
-                del _sys.modules[mod]
+        _drop_config_module_cache()
 
         from elidia_cli.main import _run_pre_update_backup
         _run_pre_update_backup(Namespace(no_backup=False, backup=False))
@@ -1570,10 +1595,7 @@ class TestRunPreUpdateBackup:
             "_config_version": 22,
             "updates": {"pre_update_backup": True},
         }))
-        import sys as _sys
-        for mod in list(_sys.modules.keys()):
-            if mod.startswith("elidia_cli.config"):
-                del _sys.modules[mod]
+        _drop_config_module_cache()
 
         from elidia_cli.main import _run_pre_update_backup
         _run_pre_update_backup(Namespace(no_backup=True, backup=False))
