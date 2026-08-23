@@ -5,6 +5,30 @@
   "version": "2.0.0",
   "publisher": "ElidiaTechnology",
   "license": "MIT",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#0B0F19",
+    "theme": "dark"
+  },
+  "homepage": "https://aiutils.io/elidia",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Elidia-Technology/elidia-agent"
+  },
+  "bugs": {
+    "url": "https://github.com/Elidia-Technology/elidia-agent/issues"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "chat",
+    "acp",
+    "elidia",
+    "copilot",
+    "assistant",
+    "refactor"
+  ],
+  "qna": false,
   "engines": {
     "vscode": "^1.90.0"
   },
