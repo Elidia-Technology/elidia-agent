@@ -135,6 +135,35 @@ def check_credit_before_spend(
     }
 
 
+def _pause_fields(explicit: dict, **overrides) -> dict:
+    """Merge the ambient run description with caller-supplied pause fields.
+
+    Without this, a pause record carried a balance and nothing else — no task,
+    no session, no steps — because the guard fires inside a tool handler that
+    knows only the price. :mod:`tools.run_context` publishes what the turn is
+    doing; this folds it in underneath whatever the caller passed, so an
+    explicit value always wins and ``extra`` accumulates instead of being
+    overwritten by whichever side happened to set it last.
+    """
+    try:
+        from tools import run_context
+
+        fields = run_context.pause_context()
+    except Exception as exc:  # bookkeeping must never prevent the pause
+        logger.debug("No ambient run context for pause record: %s", exc)
+        fields = {}
+
+    extra = dict(fields.get("extra") or {})
+    for source in (explicit, overrides):
+        for key, value in (source or {}).items():
+            if key == "extra":
+                extra.update(value or {})
+            elif value is not None:
+                fields[key] = value
+    fields["extra"] = extra
+    return fields
+
+
 def handle_sdk_error(exc: Exception, *, action: str, **pause_context) -> Optional[str]:
     """Turn an SDK exception into an agent-readable message, or None if unhandled.
 
@@ -165,11 +194,16 @@ def handle_sdk_error(exc: Exception, *, action: str, **pause_context) -> Optiona
         try:
             from tools import spend_pause
 
+            # The server told us the balance in the 402 body; recording a
+            # hardcoded 0 would put a number in the record that was never true.
+            available = getattr(exc, "available_dt", None)
             record = spend_pause.record_pause(
-                balance_dt=0,
-                pending_step=action,
-                extra={"server_detail": str(exc)},
-                **pause_context,
+                balance_dt=int(available) if isinstance(available, int) else 0,
+                **_pause_fields(
+                    pause_context,
+                    pending_step=action,
+                    extra={"server_detail": str(exc), "declined_by": "server"},
+                ),
             )
             resume = spend_pause.format_pause_message(record)
         except Exception as pause_exc:  # never let bookkeeping mask the message
@@ -233,7 +267,7 @@ def _pause_if_balance_spent(balance_dt: int, **context):
             "paused": True,
         }
 
-    record = spend_pause.record_pause(balance_dt=balance_dt, **context)
+    record = spend_pause.record_pause(balance_dt=balance_dt, **_pause_fields(context))
     return {
         "ok": False,
         "error": spend_pause.format_pause_message(record),
@@ -341,7 +375,13 @@ def check_spend_allowed(
 
     # Exhausted wallet stops the run before any new billed work, priceable or
     # not, and writes resume state.
-    paused = _pause_if_balance_spent(balance_dt)
+    paused = _pause_if_balance_spent(
+        balance_dt,
+        # What the run was about to do. Named here because the guard is the
+        # only frame that knows it — by the time record_pause runs, the model
+        # is out of scope.
+        pending_step=f"billed call to {model}" if model else "a billed call",
+    )
     if paused is not None:
         return paused
 
