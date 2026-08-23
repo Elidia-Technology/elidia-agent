@@ -87,4 +87,4 @@ the protocol package. The same install command adds it.
 
 ## Licence
 
-MIT — Elidia Technology Pvt Ltd. Derived from Hermes Agent.
+MIT — Elidia Technology Pvt Ltd.
