@@ -51,8 +51,27 @@ PAUSE_FLOOR_DT = int(os.getenv("AIUTILS_PAUSE_FLOOR_DT", "0"))
 def api_key() -> Optional[str]:
     """Return the configured AiUtils API key, or None.
 
-    Accepts any of :data:`API_KEY_ENV_VARS`, in priority order.
+    Checks the OS credential store first (macOS Keychain / Windows Credential
+    Manager / Secret Service), then falls back to :data:`API_KEY_ENV_VARS` in
+    priority order.
+
+    The keyring is preferred because this agent runs terminal commands,
+    execute_code sandboxes and MCP servers by design, and every one of those
+    inherits the parent environment — a key in os.environ is handed to all of
+    them. Reading it into a variable instead keeps it out of their reach.
+
+    Falls back silently when there is no keyring: it is not a declared
+    dependency, and a headless Linux box often has no Secret Service. Refusing
+    to run over a missing keyring daemon would be worse than the exposure it
+    prevents.
     """
+    try:
+        from elidia_cli import key_store
+
+        return key_store.load()
+    except Exception as exc:  # pragma: no cover - import guard
+        logger.debug("Key store unavailable, using the environment: %s", exc)
+
     for var in API_KEY_ENV_VARS:
         value = os.environ.get(var)
         if value:
