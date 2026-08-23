@@ -19,9 +19,11 @@ def test_no_duplicate_skills_subparser():
     # argparse.ArgumentError at module load time
     import sys
 
-    # Remove cached module if present
-    if 'elidia_cli.main' in sys.modules:
-        del sys.modules['elidia_cli.main']
+    # Remove cached module so the import actually re-runs, and remember it:
+    # leaving it dropped strands every test module that already imported a
+    # symbol from the old elidia_cli.main, and their string-path monkeypatches
+    # then land on a different copy. Restored in the finally below.
+    previous = sys.modules.pop('elidia_cli.main', None)
 
     try:
         import elidia_cli.main  # noqa: F401
@@ -32,3 +34,6 @@ def test_no_duplicate_skills_subparser():
                 "See issue #898 for details."
             ) from e
         raise
+    finally:
+        if previous is not None:
+            sys.modules['elidia_cli.main'] = previous

@@ -98,8 +98,19 @@ def test_main_import_applies_user_env_over_shell_values(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_BASE_URL", "https://old.example/v1")
     monkeypatch.setenv("ELIDIA_INFERENCE_PROVIDER", "openrouter")
 
-    sys.modules.pop("elidia_cli.main", None)
-    importlib.import_module("elidia_cli.main")
+    # Re-import under the fresh ELIDIA_HOME, then put the original module back.
+    # Dropping it and walking away leaves every already-collected test module
+    # holding functions from the OLD elidia_cli.main, so a later
+    # monkeypatch.setattr("elidia_cli.main.x", ...) patches a different copy and
+    # silently does nothing.
+    previous = sys.modules.pop("elidia_cli.main", None)
+    try:
+        importlib.import_module("elidia_cli.main")
 
-    assert os.getenv("OPENAI_BASE_URL") == "https://new.example/v1"
-    assert os.getenv("ELIDIA_INFERENCE_PROVIDER") == "custom"
+        assert os.getenv("OPENAI_BASE_URL") == "https://new.example/v1"
+        assert os.getenv("ELIDIA_INFERENCE_PROVIDER") == "custom"
+    finally:
+        if previous is not None:
+            sys.modules["elidia_cli.main"] = previous
+        else:
+            sys.modules.pop("elidia_cli.main", None)

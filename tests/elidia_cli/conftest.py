@@ -44,3 +44,64 @@ def _suppress_concurrent_elidia_gate(request, monkeypatch):
     monkeypatch.setattr(
         _cli_main, "_detect_concurrent_elidia_instances", lambda *_a, **_k: []
     )
+
+
+# ---------------------------------------------------------------------------
+# Module-purge isolation
+# ---------------------------------------------------------------------------
+
+def purge_elidia_modules():
+    """Drop cached elidia modules so the next import re-reads ELIDIA_HOME.
+
+    Returns the removed modules, which the caller MUST put back — see
+    :func:`restore_elidia_modules`.
+
+    Several kanban fixtures purged ``sys.modules`` to force a re-import under a
+    fresh ELIDIA_HOME and never restored it. That looks local but is not: test
+    modules already collected hold references to the OLD module objects and the
+    functions inside them. After a purge, ``elidia_cli.service_manager`` (say)
+    is re-imported as a *brand new* module object, so a later
+
+        monkeypatch.setattr("elidia_cli.service_manager.detect_service_manager", ...)
+
+    patches the new object while the test's own imported ``get_service_manager``
+    still lives in the old one. The patch silently does nothing, the real
+    function runs, and the test fails somewhere that looks unrelated to kanban.
+
+    That single unrestored purge was responsible for a large block of
+    order-dependent failures across service_manager, gateway_service, setup,
+    tools_config, models and plugins — every one of which passes in isolation,
+    which is what made it look like many separate bugs.
+    """
+    import sys
+
+    removed = {}
+    for name in list(sys.modules):
+        if name.startswith(("elidia_cli", "elidia_state")) or name == "elidia_constants":
+            removed[name] = sys.modules.pop(name)
+    return removed
+
+
+def restore_elidia_modules(removed):
+    """Undo :func:`purge_elidia_modules`.
+
+    Also drops modules imported *during* the test, so the fresh-ELIDIA_HOME
+    copies do not outlive it — otherwise the restore would simply swap which
+    generation leaks.
+    """
+    import sys
+
+    for name in list(sys.modules):
+        if name.startswith(("elidia_cli", "elidia_state")) or name == "elidia_constants":
+            del sys.modules[name]
+    sys.modules.update(removed)
+
+
+@pytest.fixture
+def elidia_module_purge():
+    """Purge cached elidia modules for one test, restoring them afterwards."""
+    removed = purge_elidia_modules()
+    try:
+        yield
+    finally:
+        restore_elidia_modules(removed)
