@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import importlib
+
 import pytest
 
 
@@ -105,3 +108,37 @@ def elidia_module_purge():
         yield
     finally:
         restore_elidia_modules(removed)
+
+
+@contextlib.contextmanager
+def temporarily_reloaded(*modules):
+    """Reload *modules* for the duration of the block, then put them back.
+
+    ``importlib.reload`` re-executes the module body, which builds NEW class and
+    function objects and rebinds them in the module's namespace. Anything that
+    captured the old objects — every test module already collected — keeps
+    pointing at them, so afterwards::
+
+        isinstance(elidia_cli.main.something(), _UpdateOutputStream)  # False
+
+    with both names printing identically. The curator fixtures reloaded
+    elidia_constants, agent.curator and elidia_cli.main to pick up a fresh
+    ELIDIA_HOME and left them that way, which broke test_update_hangup_protection,
+    test_setup, test_setup_model_provider, test_whatsapp_setup_ordering,
+    test_portal_cli, test_gmi_provider and test_regression_16767 — all of which
+    pass on their own.
+
+    Reloading a second time on teardown would NOT fix it: a reload always
+    produces new objects. Restoring identity means restoring the namespace, so
+    this snapshots ``__dict__`` and puts the original objects back — including
+    any module-level caches, which the reload had also reset.
+    """
+    saved = [(module, dict(module.__dict__)) for module in modules]
+    try:
+        for module in modules:
+            importlib.reload(module)
+        yield
+    finally:
+        for module, snapshot in reversed(saved):
+            module.__dict__.clear()
+            module.__dict__.update(snapshot)
