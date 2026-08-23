@@ -104,7 +104,8 @@ def _handle_generate(args, **kw):
         )
     except Exception as exc:
         logger.warning("aiutils_generate failed: %s", exc)
-        return tool_error(f"Generation failed: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="generation")
+        return tool_error(handled or f"Generation failed: {exc}")
 
     return json.dumps(
         {
@@ -131,7 +132,8 @@ def _handle_estimate(args, **kw):
         balance = client.wallet.balance()
     except Exception as exc:
         logger.warning("aiutils_estimate failed: %s", exc)
-        return tool_error(f"Estimate failed: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="cost estimate")
+        return tool_error(handled or f"Estimate failed: {exc}")
 
     return json.dumps(
         {
@@ -153,7 +155,8 @@ def _handle_generation_get(args, **kw):
         result = client.generations.get(generation_id)
     except Exception as exc:
         logger.warning("aiutils_generation_get failed: %s", exc)
-        return tool_error(f"Could not fetch generation: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="generation lookup")
+        return tool_error(handled or f"Could not fetch generation: {exc}")
 
     return json.dumps(
         {

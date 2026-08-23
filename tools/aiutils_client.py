@@ -130,6 +130,65 @@ def check_credit_before_spend(
     }
 
 
+def handle_sdk_error(exc: Exception, *, action: str, **pause_context) -> Optional[str]:
+    """Turn an SDK exception into an agent-readable message, or None if unhandled.
+
+    The Developer API is the authority on billing — it meters each call and
+    answers HTTP 402 with required/available/shortfall when the wallet cannot
+    cover it, which the SDK raises as InsufficientDTError. The client-side guard
+    is an optimisation that saves a round trip and enables confirm-before-charge;
+    it is not the gate. A balance can be spent by another session, or a call can
+    cost more than its estimate, so the server's answer is the one that counts.
+
+    Flattening that into "Generation failed: <str>" loses what the user needs:
+    the shortfall, and that this is a top-up rather than a bug. So a 402 also
+    writes a pause record here, giving the same resumable state as the
+    client-side floor.
+    """
+    logger.debug("Entered into handle_sdk_error: action=%s type=%s", action, type(exc).__name__)
+    try:
+        from aiutils_sdk.exceptions import (
+            AuthenticationError,
+            ForbiddenError,
+            InsufficientDTError,
+            RateLimitError,
+        )
+    except ImportError:
+        return None
+
+    if isinstance(exc, InsufficientDTError):
+        try:
+            from tools import spend_pause
+
+            record = spend_pause.record_pause(
+                balance_dt=0,
+                pending_step=action,
+                extra={"server_detail": str(exc)},
+                **pause_context,
+            )
+            resume = spend_pause.format_pause_message(record)
+        except Exception as pause_exc:  # never let bookkeeping mask the message
+            logger.warning("Could not record pause for a 402: %s", pause_exc)
+            resume = ""
+        return (
+            f"Out of DT balance — the Developer API declined this {action}.\n"
+            f"{exc}\n"
+            "Top up at https://developer.aiutils.io/billing to continue."
+            + (f"\n{resume}" if resume else "")
+        )
+
+    if isinstance(exc, AuthenticationError):
+        return (
+            f"Could not {action}: the AiUtils API key was rejected. Check "
+            f"{API_KEY_ENV_VARS[0]} — this is not a balance problem."
+        )
+    if isinstance(exc, RateLimitError):
+        return f"Rate limited while trying to {action}. {exc} This is temporary — retry shortly."
+    if isinstance(exc, ForbiddenError):
+        return f"Could not {action}: the API key lacks the required scope. {exc}"
+    return None
+
+
 def _pause_if_balance_spent(balance_dt: int, **context):
     """Withhold NEW billed work once the wallet is spent, saving resume state.
 

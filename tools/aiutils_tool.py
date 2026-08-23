@@ -52,7 +52,8 @@ def _handle_genres(args, **kw):
         result = client.tools.genres()
     except Exception as exc:
         logger.warning("aiutils_tool_genres failed: %s", exc)
-        return tool_error(f"Could not list genres: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="tool listing")
+        return tool_error(handled or f"Could not list genres: {exc}")
     return json.dumps(result, ensure_ascii=False, default=str)
 
 
@@ -75,7 +76,8 @@ def _handle_execute(args, **kw):
         result = client.tools.execute(tool_slug, **inputs)
     except Exception as exc:
         logger.warning("aiutils_tool_execute failed: %s", exc)
-        return tool_error(f"Tool execution failed: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="tool execution")
+        return tool_error(handled or f"Tool execution failed: {exc}")
     return json.dumps(result, ensure_ascii=False, default=str)
 
 

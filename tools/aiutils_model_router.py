@@ -174,7 +174,8 @@ def _handle_route(args, **kw):
         payload = client.models.list(category=profile["category"], page_size=CANDIDATE_POOL)
     except Exception as exc:
         logger.warning("aiutils_model_for_task failed: %s", exc)
-        return tool_error(f"Could not load the model catalog: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="model routing")
+        return tool_error(handled or f"Could not load the model catalog: {exc}")
 
     candidates = [_compact(m) for m in (getattr(payload, "data", None) or [])]
 

@@ -54,7 +54,8 @@ def _handle_embed(args, **kw):
         result = client.embeddings.create(model=model, input=text)
     except Exception as exc:
         logger.warning("aiutils_embed failed: %s", exc)
-        return tool_error(f"Embedding failed: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="embedding")
+        return tool_error(handled or f"Embedding failed: {exc}")
 
     data = getattr(result, "data", []) or []
     dim = len(getattr(data[0], "embedding", []) or []) if data else 0

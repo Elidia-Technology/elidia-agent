@@ -144,7 +144,8 @@ def _handle_catalog(args, **kw):
         )
     except Exception as exc:
         logger.warning("aiutils_model_catalog failed: %s", exc)
-        return tool_error(f"Could not load the model catalog: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="catalog lookup")
+        return tool_error(handled or f"Could not load the model catalog: {exc}")
 
     models = [_compact(m) for m in (getattr(payload, "data", None) or [])]
     return json.dumps(

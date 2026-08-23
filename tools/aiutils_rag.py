@@ -149,7 +149,8 @@ def _handle_ingest(args, **kw):
         )
     except Exception as exc:
         logger.warning("aiutils_rag_ingest failed: %s", exc)
-        return tool_error(f"Ingest failed: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="ingest")
+        return tool_error(handled or f"Ingest failed: {exc}")
 
     return json.dumps(
         {
@@ -188,7 +189,8 @@ def _handle_search(args, **kw):
         )
     except Exception as exc:
         logger.warning("aiutils_rag_search failed: %s", exc)
-        return tool_error(f"Search failed: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="search")
+        return tool_error(handled or f"Search failed: {exc}")
 
     results = []
     for hit in hits:
@@ -227,7 +229,8 @@ def _handle_collections(args, **kw):
         collections = client.rag.list_collections()
     except Exception as exc:
         logger.warning("aiutils_rag_collections failed: %s", exc)
-        return tool_error(f"Could not list collections: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="collection listing")
+        return tool_error(handled or f"Could not list collections: {exc}")
 
     return json.dumps(
         {
@@ -255,7 +258,8 @@ def _handle_documents(args, **kw):
         )
     except Exception as exc:
         logger.warning("aiutils_rag_documents failed: %s", exc)
-        return tool_error(f"Could not list documents: {exc}")
+        handled = aiutils_client.handle_sdk_error(exc, action="document listing")
+        return tool_error(handled or f"Could not list documents: {exc}")
 
     return json.dumps(
         {
