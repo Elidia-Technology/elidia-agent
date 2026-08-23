@@ -13,34 +13,25 @@ import pytest
 
 
 
-@pytest.fixture(autouse=True)
-def _restore_config_module():
-    """Put elidia_cli.config back after a test drops it to force a re-read.
-
-    Three tests below delete it from sys.modules so the module picks up a
-    freshly written config.yaml. Dropping it and walking away means the next
-    import builds a NEW module object while every already-collected test module
-    keeps referencing the old one — the same identity split that made
-    monkeypatch.setattr("elidia_cli.x.y", ...) silently patch the wrong copy
-    elsewhere in the run. See tests/elidia_cli/conftest.py.
-    """
-    import sys as _sys
-
-    saved = {n: m for n, m in _sys.modules.items() if n.startswith("elidia_cli.config")}
-    try:
-        yield
-    finally:
-        for name in [n for n in _sys.modules if n.startswith("elidia_cli.config")]:
-            del _sys.modules[name]
-        _sys.modules.update(saved)
-
-
 def _drop_config_module_cache() -> None:
-    """Force elidia_cli.config to re-read config.yaml on the next import."""
-    import sys as _sys
+    """Force elidia_cli.config to re-read config.yaml on the next call.
 
-    for mod in [m for m in _sys.modules if m.startswith("elidia_cli.config")]:
-        del _sys.modules[mod]
+    Three tests below write a fresh config.yaml and need the next read to see
+    it. They used to do that by deleting elidia_cli.config from sys.modules,
+    which works but leaves the module absent: the next import builds a NEW
+    module object while everything already imported keeps the old one, and a
+    later monkeypatch by string path then patches the wrong copy. That is the
+    same identity split as c4fd16e and 280a002.
+
+    Clearing the caches is what those tests actually wanted. They are keyed by
+    (path, mtime, size), so they normally self-invalidate — but two writes
+    inside one filesystem timestamp tick can look unchanged, which is the case
+    these tests hit. No sys.modules surgery, so no identity split is possible.
+    """
+    from elidia_cli import config as _config
+
+    _config._LOAD_CONFIG_CACHE.clear()
+    _config._RAW_CONFIG_CACHE.clear()
 
 # ---------------------------------------------------------------------------
 # Helpers
