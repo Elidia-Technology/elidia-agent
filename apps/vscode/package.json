@@ -1,50 +1,79 @@
 {
   "name": "elidia-agent-vscode",
   "displayName": "Elidia Agent",
-  "description": "Elidia Agent in VS Code — chat, explain and fix against your own Elidia backend.",
+  "description": "Elidia Agent in VS Code \u2014 chat, explain and fix against your own Elidia backend.",
   "version": "2.0.0",
   "publisher": "ElidiaTechnology",
   "license": "MIT",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["AI", "Programming Languages", "Other"],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Programming Languages",
+    "Other"
+  ],
   "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
-      { "command": "elidia.chat", "title": "Elidia: Open Chat" },
-      { "command": "elidia.explain", "title": "Elidia: Explain Selection" },
-      { "command": "elidia.fix", "title": "Elidia: Fix Selection" },
-      { "command": "elidia.selectModel", "title": "Elidia: Select Model" },
-      { "command": "elidia.listTools", "title": "Elidia: List Toolsets" },
-      { "command": "elidia.restartBackend", "title": "Elidia: Restart Backend" },
-      { "command": "elidia.showLog", "title": "Elidia: Show Log" }
+      {
+        "command": "elidia.chat",
+        "title": "Elidia: Open Chat"
+      },
+      {
+        "command": "elidia.explain",
+        "title": "Elidia: Explain Selection"
+      },
+      {
+        "command": "elidia.fix",
+        "title": "Elidia: Fix Selection"
+      },
+      {
+        "command": "elidia.selectModel",
+        "title": "Elidia: Select Model"
+      },
+      {
+        "command": "elidia.cancel",
+        "title": "Elidia: Cancel Current Turn"
+      },
+      {
+        "command": "elidia.restart",
+        "title": "Elidia: Restart Agent"
+      },
+      {
+        "command": "elidia.showLog",
+        "title": "Elidia: Show Log"
+      }
     ],
     "menus": {
       "editor/context": [
-        { "command": "elidia.explain", "when": "editorHasSelection", "group": "elidia@1" },
-        { "command": "elidia.fix", "when": "editorHasSelection", "group": "elidia@2" }
+        {
+          "command": "elidia.explain",
+          "when": "editorHasSelection",
+          "group": "elidia@1"
+        },
+        {
+          "command": "elidia.fix",
+          "when": "editorHasSelection",
+          "group": "elidia@2"
+        }
       ]
     },
     "keybindings": [
-      { "command": "elidia.chat", "key": "ctrl+alt+e", "mac": "cmd+alt+e" }
+      {
+        "command": "elidia.chat",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e"
+      }
     ],
     "configuration": {
       "title": "Elidia Agent",
       "properties": {
-        "elidia.backendPath": {
+        "elidia.acpPath": {
           "type": "string",
           "default": "",
-          "description": "Path to the `elidia` executable. Leave empty to search PATH, then a Python with elidia_cli installed."
-        },
-        "elidia.backendPort": {
-          "type": "number",
-          "default": 0,
-          "description": "Port for the Elidia backend. 0 picks a free port automatically."
-        },
-        "elidia.autoStartBackend": {
-          "type": "boolean",
-          "default": true,
-          "description": "Start the Elidia backend automatically when a command needs it."
+          "description": "Path to the `elidia-acp` executable. Leave empty to search PATH, then a Python that can run `python -m acp_adapter`."
         }
       }
     }

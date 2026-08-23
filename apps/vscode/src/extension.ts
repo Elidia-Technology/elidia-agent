@@ -1,58 +1,134 @@
 /**
- * Elidia Agent for VS Code (V2).
+ * Elidia Agent for VS Code (V2) — an ACP client.
  *
- * V1 drove a daemon over a Unix socket. V2 has no daemon, so this owns the
- * backend lifecycle itself — see backend.ts. The three V1 daemon commands
- * (start/stop/toggle) are gone; `elidia.restartBackend` replaces them.
+ * The agent is reached over the Agent Client Protocol (`elidia-acp`, stdio
+ * JSON-RPC), which V2 already ships in `acp_adapter/`. See src/acp.ts for why
+ * this replaced an earlier HTTP-to-the-dashboard design.
  *
- * `elidia.ragSearch` and `elidia.workflowRun` from V1 are deliberately NOT
- * registered: the V2 dashboard exposes no route behind them, and a command that
- * fails on click is worse than one that is not in the palette.
+ * ACP is what makes the editor-shaped parts possible: streamed message and
+ * thought chunks, live tool-call updates, and — the reason it matters most —
+ * permission and edit-approval requests answered through VS Code's own prompts,
+ * so the agent cannot touch your files without you seeing it.
  */
 import * as vscode from 'vscode'
 
-import { BackendUnavailableError, ElidiaBackend } from './backend'
+import { AcpClient, AcpUnavailableError } from './acp'
 import { renderChatHtml } from './chatView'
 
-let backend: ElidiaBackend | null = null
+let client: AcpClient | null = null
+let sessionId: string | null = null
 let output: vscode.OutputChannel
 let status: vscode.StatusBarItem
+let chatPanel: vscode.WebviewPanel | null = null
 
 function config() {
   return vscode.workspace.getConfiguration('elidia')
 }
 
-async function ensureBackend(): Promise<ElidiaBackend> {
-  if (!backend) backend = new ElidiaBackend(line => output.appendLine(line))
-  if (backend.running) return backend
+function workspaceCwd(): string {
+  return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? process.cwd()
+}
 
-  if (!config().get<boolean>('autoStartBackend', true)) {
-    throw new BackendUnavailableError(
-      'The Elidia backend is not running and auto-start is disabled ' +
-      '(`elidia.autoStartBackend`).'
+/**
+ * Answer a server -> client request.
+ *
+ * Permission and edit-approval requests block the agent mid-turn, so an
+ * unanswered one hangs the conversation. Anything not explicitly allowed is
+ * refused rather than left pending.
+ */
+async function handleServerRequest(id: number, method: string, params: any): Promise<void> {
+  if (!client) return
+
+  if (method.includes('request_permission') || method.includes('requestPermission')) {
+    const title: string =
+      params?.tool_call?.title ?? params?.toolCall?.title ?? params?.title ?? 'run a tool'
+    const options: any[] = params?.options ?? []
+
+    const allowOption = options.find((o: any) => /allow/i.test(o?.kind ?? o?.name ?? o?.optionId ?? ''))
+    const rejectOption = options.find((o: any) => /reject|deny/i.test(o?.kind ?? o?.name ?? o?.optionId ?? ''))
+
+    const choice = await vscode.window.showWarningMessage(
+      `Elidia wants to ${title}.`,
+      { modal: true },
+      'Allow',
+      'Reject'
     )
+    const picked = choice === 'Allow' ? allowOption : rejectOption
+    client.respond(id, {
+      outcome: {
+        outcome: choice === 'Allow' ? 'selected' : 'cancelled',
+        optionId: picked?.optionId ?? picked?.id ?? null
+      }
+    })
+    output.appendLine(`permission: ${title} -> ${choice ?? 'Reject'}`)
+    return
+  }
+
+  // Unknown server request: answer rather than leave the agent waiting.
+  output.appendLine(`unhandled ACP request: ${method}`)
+  client.respond(id, {})
+}
+
+function handleNotification(method: string, params: any): void {
+  if (!method.includes('session') || !params) return
+  const update = params.update ?? params
+  const kind: string = update?.sessionUpdate ?? update?.session_update ?? ''
+
+  const textOf = (block: any): string =>
+    typeof block === 'string' ? block : (block?.text ?? '')
+
+  if (kind.includes('agent_message_chunk')) {
+    chatPanel?.webview.postMessage({ type: 'chunk', text: textOf(update.content) })
+  } else if (kind.includes('agent_thought_chunk')) {
+    chatPanel?.webview.postMessage({ type: 'thought', text: textOf(update.content) })
+  } else if (kind.includes('tool_call')) {
+    const title = update?.title ?? update?.toolCallId ?? 'tool'
+    const statusText = update?.status ?? ''
+    chatPanel?.webview.postMessage({ type: 'tool', text: `${title} ${statusText}`.trim() })
+  }
+}
+
+async function ensureClient(): Promise<AcpClient> {
+  if (client?.running && sessionId) return client
+
+  if (!client) {
+    client = new AcpClient(line => output.appendLine(line))
+    client.on('notification', handleNotification)
+    client.on('request', handleServerRequest)
+    client.on('exit', () => {
+      sessionId = null
+      status.text = '$(error) Elidia'
+    })
   }
 
   status.text = '$(sync~spin) Elidia: starting'
   status.show()
   try {
-    await backend.start(
-      config().get<string>('backendPath', '') || '',
-      config().get<number>('backendPort', 0) || 0
-    )
+    await client.start(config().get<string>('acpPath', '') || '', workspaceCwd())
+
+    await client.request('initialize', {
+      protocolVersion: 1,
+      clientCapabilities: { fs: { readTextFile: false, writeTextFile: false } }
+    })
+
+    const session = await client.request('session/new', { cwd: workspaceCwd(), mcpServers: [] })
+    sessionId = session?.sessionId ?? session?.session_id ?? null
+    if (!sessionId) throw new Error('The ACP adapter did not return a session id.')
+
     status.text = '$(check) Elidia'
+    output.appendLine(`session ${sessionId} ready`)
   } catch (err) {
     status.text = '$(error) Elidia'
     throw err
   }
-  return backend
+  return client
 }
 
-/** Surface a failure as a message with a way out, never a bare stack trace. */
 async function reportError(err: unknown): Promise<void> {
   const message = err instanceof Error ? err.message : String(err)
   output.appendLine(`error: ${message}`)
-  const choice = await vscode.window.showErrorMessage(`Elidia: ${message}`, 'Show Log')
+  const actions = err instanceof AcpUnavailableError ? ['Show Log'] : ['Show Log']
+  const choice = await vscode.window.showErrorMessage(`Elidia: ${message}`, ...actions)
   if (choice === 'Show Log') output.show(true)
 }
 
@@ -65,24 +141,6 @@ function selectionContext(): { text: string; language: string; file: string } | 
     file: vscode.workspace.asRelativePath(editor.document.uri)
   }
 }
-
-/** Send a prompt and show the reply in the chat panel. */
-async function ask(prompt: string, title: string): Promise<void> {
-  const client = await ensureBackend()
-  const panel = openChatPanel()
-  panel.webview.postMessage({ type: 'pending', title, prompt })
-
-  const session = await client.request('POST', '/api/sessions', {})
-  const sessionId = session?.id ?? session?.session_id
-  if (!sessionId) throw new Error('The backend did not return a session id.')
-
-  const reply = await client.request('POST', `/api/sessions/${sessionId}/messages`, {
-    content: prompt
-  })
-  panel.webview.postMessage({ type: 'reply', content: reply })
-}
-
-let chatPanel: vscode.WebviewPanel | null = null
 
 function openChatPanel(): vscode.WebviewPanel {
   if (chatPanel) {
@@ -99,9 +157,14 @@ function openChatPanel(): vscode.WebviewPanel {
   chatPanel.webview.onDidReceiveMessage(async message => {
     if (message?.type === 'send' && typeof message.text === 'string' && message.text.trim()) {
       try {
-        await ask(message.text.trim(), 'Chat')
+        await ask(message.text.trim(), false)
       } catch (err) {
         await reportError(err)
+      }
+    } else if (message?.type === 'cancel') {
+      if (client?.running && sessionId) {
+        client.notify('session/cancel', { sessionId })
+        output.appendLine('cancel requested')
       }
     }
   })
@@ -109,6 +172,23 @@ function openChatPanel(): vscode.WebviewPanel {
     chatPanel = null
   })
   return chatPanel
+}
+
+/** Send a prompt; replies arrive as streamed notifications. */
+async function ask(prompt: string, echo = true): Promise<void> {
+  const acp = await ensureClient()
+  const panel = openChatPanel()
+  if (echo) panel.webview.postMessage({ type: 'user', text: prompt })
+  panel.webview.postMessage({ type: 'start' })
+
+  try {
+    await acp.request('session/prompt', {
+      sessionId,
+      prompt: [{ type: 'text', text: prompt }]
+    })
+  } finally {
+    panel.webview.postMessage({ type: 'end' })
+  }
 }
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -130,7 +210,7 @@ export function activate(context: vscode.ExtensionContext): void {
     )
 
   register('elidia.chat', async () => {
-    await ensureBackend()
+    await ensureClient()
     openChatPanel()
   })
 
@@ -142,8 +222,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     await ask(
       `Explain this ${selection.language} from ${selection.file}:\n\n` +
-        '```' + selection.language + '\n' + selection.text + '\n```',
-      'Explain'
+        '```' + selection.language + '\n' + selection.text + '\n```'
     )
   })
 
@@ -156,41 +235,42 @@ export function activate(context: vscode.ExtensionContext): void {
     await ask(
       `Find and fix the problem in this ${selection.language} from ${selection.file}. ` +
         'Show the corrected code and say what was wrong:\n\n' +
-        '```' + selection.language + '\n' + selection.text + '\n```',
-      'Fix'
+        '```' + selection.language + '\n' + selection.text + '\n```'
     )
   })
 
   register('elidia.selectModel', async () => {
-    const client = await ensureBackend()
-    const options = await client.request('GET', '/api/model/options')
-    const items: string[] = Array.isArray(options)
-      ? options.map(String)
-      : Array.isArray(options?.models)
-        ? options.models.map((m: any) => String(m?.id ?? m?.name ?? m))
-        : []
+    const acp = await ensureClient()
+    const listed = await acp.request('session/list', {}).catch(() => null)
+    const models: any[] = listed?.models ?? []
+    const items = models.map((m: any) => String(m?.modelId ?? m?.name ?? m))
     if (!items.length) {
-      vscode.window.showInformationMessage('Elidia: the backend reported no models.')
+      vscode.window.showInformationMessage(
+        'Elidia: the adapter reported no models for this session.'
+      )
       return
     }
     const picked = await vscode.window.showQuickPick(items, { placeHolder: 'Select a model' })
     if (!picked) return
-    await client.request('POST', '/api/model/set', { model: picked })
+    await acp.request('session/set_model', { sessionId, modelId: picked })
     vscode.window.showInformationMessage(`Elidia: model set to ${picked}.`)
   })
 
-  register('elidia.listTools', async () => {
-    const client = await ensureBackend()
-    const toolsets = await client.request('GET', '/api/tools/toolsets')
-    output.appendLine(JSON.stringify(toolsets, null, 2))
-    output.show(true)
+  register('elidia.cancel', async () => {
+    if (!client?.running || !sessionId) {
+      vscode.window.showInformationMessage('Elidia: nothing is running.')
+      return
+    }
+    client.notify('session/cancel', { sessionId })
+    vscode.window.showInformationMessage('Elidia: cancel requested.')
   })
 
-  register('elidia.restartBackend', async () => {
-    backend?.stop()
-    backend = null
-    await ensureBackend()
-    vscode.window.showInformationMessage('Elidia: backend restarted.')
+  register('elidia.restart', async () => {
+    client?.stop()
+    client = null
+    sessionId = null
+    await ensureClient()
+    vscode.window.showInformationMessage('Elidia: agent restarted.')
   })
 
   register('elidia.showLog', async () => {
@@ -199,8 +279,9 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 export function deactivate(): void {
-  // The backend is our child process; leaving it running would leak a server
-  // and a port every time the window closes.
-  backend?.stop()
-  backend = null
+  // The adapter is our child process; leaving it running would leak an agent
+  // per closed window.
+  client?.stop()
+  client = null
+  sessionId = null
 }

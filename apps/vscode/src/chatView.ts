@@ -40,6 +40,8 @@ export function renderChatHtml(cspSource: string): string {
     color: var(--vscode-button-foreground); background: var(--vscode-button-background);
   }
   button:hover { background: var(--vscode-button-hoverBackground); }
+  #cancel { display: none; background: var(--vscode-inputValidation-errorBackground); }
+  body.busy #cancel { display: inline-block; }
 </style>
 </head>
 <body>
@@ -47,6 +49,7 @@ export function renderChatHtml(cspSource: string): string {
   <form id="composer">
     <input id="input" type="text" placeholder="Ask Elidia…" autocomplete="off">
     <button type="submit">Send</button>
+    <button type="button" id="cancel" title="Stop the current turn">Stop</button>
   </form>
 <script>
   const vscode = acquireVsCodeApi()
@@ -71,7 +74,9 @@ export function renderChatHtml(cspSource: string): string {
     return body
   }
 
-  let pendingBody = null
+  // ACP streams the reply as chunks, so the panel appends into one live turn
+  // rather than waiting for a whole response.
+  let liveBody = null
 
   form.addEventListener('submit', event => {
     event.preventDefault()
@@ -82,22 +87,36 @@ export function renderChatHtml(cspSource: string): string {
     vscode.postMessage({ type: 'send', text })
   })
 
+  document.getElementById('cancel').addEventListener('click', () => {
+    vscode.postMessage({ type: 'cancel' })
+  })
+
   window.addEventListener('message', event => {
     const message = event.data
-    if (message.type === 'pending') {
-      if (message.title !== 'Chat') addTurn('you', message.prompt)
-      pendingBody = addTurn('elidia', 'Thinking…', 'pending')
-    } else if (message.type === 'reply') {
-      const content = typeof message.content === 'string'
-        ? message.content
-        : JSON.stringify(message.content, null, 2)
-      if (pendingBody) {
-        pendingBody.textContent = content
-        pendingBody.classList.remove('pending')
-        pendingBody = null
-      } else {
-        addTurn('elidia', content)
-      }
+    switch (message.type) {
+      case 'user':
+        addTurn('you', message.text)
+        break
+      case 'start':
+        liveBody = addTurn('elidia', '', 'pending')
+        document.body.classList.add('busy')
+        break
+      case 'chunk':
+        if (!liveBody) liveBody = addTurn('elidia', '')
+        liveBody.classList.remove('pending')
+        liveBody.textContent += message.text
+        log.scrollTop = log.scrollHeight
+        break
+      case 'thought':
+        addTurn('thinking', message.text, 'pending')
+        break
+      case 'tool':
+        addTurn('tool', message.text, 'pending')
+        break
+      case 'end':
+        liveBody = null
+        document.body.classList.remove('busy')
+        break
     }
   })
 </script>
