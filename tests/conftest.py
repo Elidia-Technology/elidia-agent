@@ -557,6 +557,35 @@ def _ensure_current_event_loop(request):
 _LIVE_SYSTEM_GUARD_BYPASS_MARK = "live_system_guard_bypass"
 
 
+@pytest.fixture(autouse=True)
+def _restore_environ():
+    """Undo environment changes made by the CODE UNDER TEST, not just the test.
+
+    ``monkeypatch`` restores what a test sets. Nothing restored what the code it
+    calls sets — and production code writes 81 distinct variables into
+    ``os.environ`` across elidia_cli/, agent/, tools/ and gateway/:
+    ELIDIA_YOLO_MODE, ELIDIA_IGNORE_USER_CONFIG, ELIDIA_IGNORE_RULES,
+    ELIDIA_KANBAN_BOARD, ELIDIA_DEFER_AGENT_STARTUP, ELIDIA_SESSION_SOURCE,
+    ELIDIA_HOME and more.
+
+    So one test that reached a branch setting ELIDIA_DEFER_AGENT_STARTUP changed
+    which path ``main()`` took for every test after it. That is why the
+    remaining order-dependent failures cluster in config- and env-sensitive
+    files — test_setup, test_gmi_provider, test_portal_cli,
+    test_whatsapp_setup_ordering — and why every one of them passes alone.
+
+    Compared against a snapshot rather than restored unconditionally, so the
+    common case (nothing changed) costs one dict comparison.
+    """
+    snapshot = dict(os.environ)
+    try:
+        yield
+    finally:
+        if os.environ != snapshot:
+            os.environ.clear()
+            os.environ.update(snapshot)
+
+
 def _check_declared_dependencies():
     """Warn once, up front, about declared dependencies that are not installed.
 
