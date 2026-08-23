@@ -213,3 +213,39 @@ class TestInspection:
     def test_file_is_valid_json_a_human_can_read(self, tmp_path):
         cm.record(cm.tool_key("a"), 1)
         json.loads((tmp_path / cm.COST_FILE).read_text())
+
+
+class TestSurfacedToTheModel:
+    def test_model_info_reports_what_the_model_has_cost_before(self, monkeypatch):
+        """The catalog gives a price; this gives the bill. They diverge once
+        input size is involved, and the bill is the one a user recognises."""
+        import types as _t
+
+        from tools import aiutils_models
+
+        cm.record(cm.model_key("flux-pro"), 40)
+        cm.record(cm.model_key("flux-pro"), 60)
+
+        info = _t.SimpleNamespace(
+            id="flux-pro", description="d", input_schema=None, output_schema=None,
+        )
+        monkeypatch.setattr(aiutils_models, "_cached", lambda key, produce: info)
+
+        payload = json.loads(aiutils_models._handle_model_info({"model_id": "flux-pro"}))
+        assert "50 DT" in payload["observed_cost"]
+        assert "40–60 DT" in payload["observed_cost"]
+
+    def test_model_info_omits_the_field_when_nothing_is_known(self, monkeypatch):
+        """Absent, not "unknown": a null field invites the model to say
+        something about a cost it has no information on."""
+        import types as _t
+
+        from tools import aiutils_models
+
+        info = _t.SimpleNamespace(
+            id="never-run", description="d", input_schema=None, output_schema=None,
+        )
+        monkeypatch.setattr(aiutils_models, "_cached", lambda key, produce: info)
+
+        payload = json.loads(aiutils_models._handle_model_info({"model_id": "never-run"}))
+        assert "observed_cost" not in payload

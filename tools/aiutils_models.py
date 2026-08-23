@@ -194,6 +194,19 @@ def _handle_model_info(args, **kw):
             "required_prompts": required_prompts,
         }
     )
+
+    # What this model has actually cost this user, when it has been run before.
+    # The catalog gives a price; this gives the bill. They differ once input
+    # size is involved, and the second one is the one a user recognises.
+    try:
+        from tools import aiutils_cost_memory
+
+        observed = aiutils_cost_memory.describe(aiutils_cost_memory.model_key(model_id))
+        if observed:
+            payload["observed_cost"] = observed
+    except Exception as exc:  # never let bookkeeping break a catalog read
+        logger.debug("Could not read observed cost for %r: %s", model_id, exc)
+
     return json.dumps(payload, ensure_ascii=False, default=str)
 
 
