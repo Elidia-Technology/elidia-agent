@@ -201,10 +201,14 @@ class TestSpendGuardCoversEveryBilledPath:
         result = _parse(aiutils_tool._handle_execute({"tool_slug": "image-generator"}))
 
         assert "error" in result
-        assert "Insufficient DT balance" in result["error"]
+        # An exhausted wallet now PAUSES the run and writes resume state rather
+        # than reporting "insufficient" (owner directive 2026-08-23). Still
+        # refuses, still makes no billed call — the mechanism changed, not the
+        # guarantee.
+        assert "Paused" in result["error"]
         assert client.tools.last_execute is None, "billed tool call must not be made"
 
-    def test_embed_refuses_when_estimate_exceeds_balance(self, client):
+    def test_embed_refuses_on_empty_wallet(self, client):
         client.wallet = self._broke_wallet()
         calls = []
         client.embeddings.create = lambda model, input: calls.append(model)
@@ -212,7 +216,7 @@ class TestSpendGuardCoversEveryBilledPath:
         result = _parse(aiutils_embed._handle_embed({"input": "hello"}))
 
         assert "error" in result
-        assert "Insufficient DT balance" in result["error"]
+        assert "Paused" in result["error"]  # see note above — pause, not "insufficient"
         assert calls == [], "billed embedding call must not be made"
 
     def test_unreadable_wallet_refuses_rather_than_assuming_funds(self, client):

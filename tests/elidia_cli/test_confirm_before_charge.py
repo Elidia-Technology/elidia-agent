@@ -49,19 +49,20 @@ class TestThreshold:
             return "yes"
 
         confirm_context.set_confirm_callback(_cb)
-        guard = aiutils_client.check_spend_allowed("flux-pro", client=_client(500))
+        guard = aiutils_client.check_spend_allowed("flux-pro", client=_client(5_000))
 
         assert guard["ok"] is True
         assert len(asked) == 1
-        assert "500 DT" in asked[0], "the prompt must state the amount"
+        assert "5000 DT" in asked[0], "the prompt must state the amount"
         assert "flux-pro" in asked[0], "and what is being paid for"
 
     def test_threshold_is_configurable(self, monkeypatch):
-        monkeypatch.setattr(aiutils_client, "CONFIRM_THRESHOLD_DT", 1000)
+        monkeypatch.setattr(aiutils_client, "CONFIRM_THRESHOLD_DT", 100_000)
+        # Would decline if asked — so passing proves it was never asked.
         confirm_context.set_confirm_callback(lambda q, c: "no")
 
-        # 500 is below the raised threshold, so it should not even ask.
-        assert aiutils_client.check_spend_allowed("m", client=_client(500))["ok"] is True
+        # 5000 DT is below the raised threshold, so it must not prompt at all.
+        assert aiutils_client.check_spend_allowed("m", client=_client(5_000))["ok"] is True
 
 
 class TestRefusalPaths:
@@ -69,49 +70,52 @@ class TestRefusalPaths:
 
     def test_declined_prompt_refuses(self):
         confirm_context.set_confirm_callback(lambda q, c: "no")
-        guard = aiutils_client.check_spend_allowed("m", client=_client(500))
+        guard = aiutils_client.check_spend_allowed("m", client=_client(5_000))
 
         assert guard["ok"] is False
         assert guard["declined"] is True
         assert "not approved" in guard["error"]
 
-    def test_no_interactive_prompt_fails_closed(self):
-        """Gateway, messaging and scripted runs have no human to ask."""
-        guard = aiutils_client.check_spend_allowed("m", client=_client(500))
-
-        assert guard["ok"] is False
-        assert "no interactive prompt" in guard["error"]
-        assert "AIUTILS_CONFIRM_THRESHOLD_DT" in guard["error"], "must say how to allow it"
+    def test_no_interactive_prompt_now_PROCEEDS(self):
+        """REVERSED by owner directive 2026-08-23. This previously failed closed,
+        which stranded unattended jobs the user had already funded. Automated
+        runs — gateway, messaging, cron — now spend freely; their ceiling is the
+        wallet (see test_spend_pause.py), not the presence of a prompt."""
+        guard = aiutils_client.check_spend_allowed("m", client=_client(5_000))
+        assert guard["ok"] is True
 
     def test_crashed_callback_is_not_consent(self):
         def _boom(question, choices):
             raise RuntimeError("prompt died")
 
         confirm_context.set_confirm_callback(_boom)
-        assert aiutils_client.check_spend_allowed("m", client=_client(500))["ok"] is False
+        assert aiutils_client.check_spend_allowed("m", client=_client(5_000))["ok"] is False
 
     def test_empty_or_timed_out_answer_is_not_consent(self):
         for answer in ("", None, "   "):
             confirm_context.set_confirm_callback(lambda q, c, a=answer: a)
-            guard = aiutils_client.check_spend_allowed("m", client=_client(500))
+            guard = aiutils_client.check_spend_allowed("m", client=_client(5_000))
             assert guard["ok"] is False, f"answer {answer!r} must not read as approval"
 
     def test_unrelated_answer_is_not_consent(self):
         confirm_context.set_confirm_callback(lambda q, c: "maybe later")
-        assert aiutils_client.check_spend_allowed("m", client=_client(500))["ok"] is False
+        assert aiutils_client.check_spend_allowed("m", client=_client(5_000))["ok"] is False
 
 
 class TestInteractionWithExistingGuard:
-    def test_insufficient_balance_refuses_before_asking(self):
-        """No point prompting for a spend the wallet cannot cover."""
+    def test_spend_exceeding_the_balance_is_allowed_but_disclosed(self):
+        """CHANGED by owner directive 2026-08-23. This previously refused when
+        the estimate exceeded the balance. Work now runs while the wallet holds
+        anything, the final call may overshoot, and that settles on the next
+        top-up — so the user is told, not blocked."""
         asked = []
         confirm_context.set_confirm_callback(lambda q, c: asked.append(q) or "yes")
 
-        guard = aiutils_client.check_spend_allowed("m", client=_client(500, balance_dt=10))
+        guard = aiutils_client.check_spend_allowed("m", client=_client(5_000, balance_dt=10))
 
-        assert guard["ok"] is False
-        assert "Insufficient DT balance" in guard["error"]
-        assert asked == [], "must not ask about a charge that cannot go through anyway"
+        assert guard["ok"] is True
+        assert asked, "an overshoot must still be disclosed"
+        assert "exceeds your balance by 4990 DT" in asked[0]
 
     def test_unpriceable_call_is_not_confirmed(self):
         """Confirming an unknown amount is not meaningful consent, so the

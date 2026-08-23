@@ -30,11 +30,17 @@ DEFAULT_BASE_URL = "https://developer-api.aiutils.io"
 # Smallest balance a spend may start from when the cost cannot be estimated
 # up-front. The gateway bills a minimum of 1 DT (`max(1, ceil(...))`).
 MINIMUM_SPEND_DT = 1
-# Spends at or above this ask the user first when a prompt is available.
-# Below it, confirming every call would be noise: a 1-2 DT thumbnail does
-# not warrant an interruption, and prompt fatigue trains people to accept
-# without reading, which defeats the guard on the calls that matter.
-CONFIRM_THRESHOLD_DT = int(os.getenv("AIUTILS_CONFIRM_THRESHOLD_DT", "25"))
+# $1 = 1000 DT (the gateway computes ceil(usd * 1000)), so 1000 DT is one
+# dollar. An earlier 25 DT default was two and a half CENTS — it would have
+# prompted on almost every call, and prompt fatigue trains people to accept
+# without reading, which defeats the guard on the spends that matter.
+CONFIRM_THRESHOLD_DT = int(os.getenv("AIUTILS_CONFIRM_THRESHOLD_DT", "1000"))
+
+# Balance at or below this pauses the run instead of starting new billed work.
+# Zero by design: a spend already in flight is allowed to finish and may take
+# the balance negative, which is settled on the next top-up. Only the NEXT
+# spend is withheld.
+PAUSE_FLOOR_DT = int(os.getenv("AIUTILS_PAUSE_FLOOR_DT", "0"))
 
 
 def api_key() -> Optional[str]:
@@ -124,6 +130,48 @@ def check_credit_before_spend(
     }
 
 
+def _pause_if_balance_spent(balance_dt: int, **context):
+    """Withhold NEW billed work once the wallet is spent, saving resume state.
+
+    Returns a refusal dict, or None to proceed.
+
+    The check is deliberately on the balance *before* this spend, not on whether
+    this spend fits. Cost is not knowable exactly until a call returns, so the
+    last one may overshoot into a negative balance — that is recorded and
+    settled on the next top-up rather than prevented, because preventing it
+    would mean refusing work whose price cannot be known.
+
+    Nothing already dispatched is affected: this runs before new work starts, so
+    an in-flight generation or LLM call settles normally and its result is kept.
+    """
+    logger.debug(
+        "Entered into _pause_if_balance_spent: balance_dt=%s floor=%s",
+        balance_dt, PAUSE_FLOOR_DT,
+    )
+    if balance_dt > PAUSE_FLOOR_DT:
+        return None
+
+    try:
+        from tools import spend_pause
+    except Exception:  # pragma: no cover - import guard
+        return {
+            "ok": False,
+            "error": f"DT balance exhausted ({balance_dt} DT). Top up to continue.",
+            "balance_dt": balance_dt,
+            "paused": True,
+        }
+
+    record = spend_pause.record_pause(balance_dt=balance_dt, **context)
+    return {
+        "ok": False,
+        "error": spend_pause.format_pause_message(record),
+        "balance_dt": balance_dt,
+        "paused": True,
+        "pause_id": record.get("pause_id"),
+        "state_file": record.get("state_file"),
+    }
+
+
 def _confirm_if_expensive(estimated_dt: int, balance_dt: int, model: Optional[str]):
     """Ask before a large spend. Returns a refusal dict, or None to proceed.
 
@@ -149,21 +197,27 @@ def _confirm_if_expensive(estimated_dt: int, balance_dt: int, model: Optional[st
         return None
 
     if not confirm_context.is_interactive():
-        return {
-            "ok": False,
-            "error": (
-                f"This request costs {estimated_dt} DT, at or above the "
-                f"{CONFIRM_THRESHOLD_DT} DT confirmation threshold, and there is no "
-                "interactive prompt available to approve it. Re-run interactively, "
-                "or raise AIUTILS_CONFIRM_THRESHOLD_DT to allow it unattended."
-            ),
-            "estimated_dt": estimated_dt,
-            "balance_dt": balance_dt,
-        }
+        # Automated callers — gateway, messaging, cron, scripted runs — proceed.
+        # Their ceiling is the wallet, not a prompt: work is billed to the user
+        # who invoked it, and the run pauses when the balance is spent (see
+        # check_balance_or_pause). Refusing here would strand unattended jobs
+        # that the user has already paid for.
+        logger.debug(
+            "Non-interactive spend of %s DT proceeding (balance %s DT)",
+            estimated_dt, balance_dt,
+        )
+        return None
 
+    overshoot = ""
+    if estimated_dt > balance_dt:
+        # Allowed, but never silently: the user should see it before agreeing.
+        overshoot = (
+            f" This exceeds your balance by {estimated_dt - balance_dt} DT and "
+            "will be settled on your next top-up."
+        )
     approved = confirm_context.confirm(
         f"{model or 'This request'} costs about {estimated_dt} DT "
-        f"(balance {balance_dt} DT). Proceed?"
+        f"(balance {balance_dt} DT).{overshoot} Proceed?"
     )
     if not approved:
         return {
@@ -213,6 +267,12 @@ def check_spend_allowed(
 
     balance_dt = int(getattr(balance, "balance_dt", 0) or 0)
 
+    # Exhausted wallet stops the run before any new billed work, priceable or
+    # not, and writes resume state.
+    paused = _pause_if_balance_spent(balance_dt)
+    if paused is not None:
+        return paused
+
     estimated_dt = None
     if model:
         try:
@@ -224,16 +284,13 @@ def check_spend_allowed(
             logger.debug("AiUtils spend guard could not price %r: %s", model, exc)
 
     if estimated_dt is not None and estimated_dt > 0:
-        if estimated_dt > balance_dt:
-            return {
-                "ok": False,
-                "error": (
-                    f"Insufficient DT balance: this request is estimated at "
-                    f"{estimated_dt} DT but the wallet holds {balance_dt} DT."
-                ),
-                "estimated_dt": estimated_dt,
-                "balance_dt": balance_dt,
-            }
+        # NOTE: an estimate larger than the balance is NOT refused here.
+        # Owner directive 2026-08-23: work runs while the wallet has anything in
+        # it, the final call may overshoot into a negative balance, and that
+        # overshoot settles on the next top-up. Refusing on estimate > balance
+        # would stop a job the user has funded merely because the last step
+        # happens to be the expensive one. The wallet floor above is what stops
+        # a run; this is only where the user is told what it will cost.
         refusal = _confirm_if_expensive(estimated_dt, balance_dt, model)
         if refusal is not None:
             return refusal
