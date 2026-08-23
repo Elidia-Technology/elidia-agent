@@ -32,9 +32,10 @@ tells them, and they decide.
 
 from __future__ import annotations
 
+import contextvars
 import logging
 import os
-from typing import Optional
+from typing import Callable, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +50,48 @@ ACCOUNT_NAME = "aiutils-developer-api"
 
 # Same names, and same precedence, as tools/aiutils_client.API_KEY_ENV_VARS.
 ENV_VAR_NAMES = ("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY")
+
+# Set by the gateway for the duration of one inbound message, so a call made
+# while handling it bills the key that platform user linked rather than the
+# operator's. A ContextVar because the gateway handles messages concurrently:
+# a module global would let one user's key leak into another's turn.
+_session_key_resolver: "contextvars.ContextVar[Optional[Callable[[], Optional[str]]]]" = (
+    contextvars.ContextVar("elidia_session_key_resolver", default=None)
+)
+
+
+def set_session_key_resolver(resolver):
+    """Install a per-message key lookup; returns the reset token.
+
+    ``resolver`` is called with no arguments and returns a key or None. It is
+    called lazily — only when a key is actually needed — so a message that
+    never touches a billed tool costs no store read.
+    """
+    return _session_key_resolver.set(resolver)
+
+
+def reset_session_key_resolver(token) -> None:
+    """Undo :func:`set_session_key_resolver`."""
+    try:
+        _session_key_resolver.reset(token)
+    except (ValueError, LookupError):
+        # Reset from a different context than the set — nothing to undo there.
+        pass
+
+
+def load_from_session() -> Optional[str]:
+    """The key linked to the platform user whose message is being handled."""
+    resolver = _session_key_resolver.get()
+    if resolver is None:
+        return None
+    try:
+        return resolver() or None
+    except Exception as exc:
+        # A broken lookup must fall through to the operator key, not drop the
+        # user's message.
+        logger.debug("Session key resolver failed: %s", exc)
+        return None
+
 
 _SENTINEL = object()
 # ONLY the keyring lookup is cached. Caching the resolved key would freeze the
@@ -208,12 +251,19 @@ def load_from_env() -> Optional[str]:
 def load() -> Optional[str]:
     """The API key from wherever it lives, keyring first.
 
-    Environment wins for nobody by accident: the keyring is checked first
-    because it is the place a user deliberately put the key, while an env var
-    may be a leftover from a shell that has been open for a week. An explicit
-    ``ELIDIA_KEY=... elidia ...`` still works — see :func:`load_preferring_env`.
+    Order: the key linked to the platform user being served, then the OS
+    keyring, then the environment.
+
+    The session key comes first because it is the only one that identifies a
+    *person*: on a gateway serving many users through one bot, falling back to
+    the operator's key would bill their wallet for someone else's work.
+
+    The keyring beats the environment because it is where a user deliberately
+    put the key, while an env var may be a leftover from a shell open for a
+    week. An explicit ``ELIDIA_KEY=... elidia ...`` still works — see
+    :func:`load_preferring_env`.
     """
-    return load_from_keyring() or load_from_env()
+    return load_from_session() or load_from_keyring() or load_from_env()
 
 
 def load_preferring_env() -> Optional[str]:
