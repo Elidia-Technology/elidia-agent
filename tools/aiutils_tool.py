@@ -137,6 +137,19 @@ def _handle_execute(args, **kw):
         logger.warning("aiutils_tool_execute failed: %s", exc)
         handled = aiutils_client.handle_sdk_error(exc, action="tool execution")
         return tool_error(handled or f"Tool execution failed: {exc}")
+
+    # Portal tool slugs 404 on /v1/pricing/estimate, so this is the ONLY way
+    # their cost is ever known. Recording it is what lets the next run warn
+    # before spending instead of after.
+    try:
+        from tools import aiutils_cost_memory
+
+        aiutils_cost_memory.record_from_client(
+            aiutils_cost_memory.tool_key(tool_slug), client,
+        )
+    except Exception as exc:  # pragma: no cover - never load-bearing
+        logger.debug("Could not record observed cost for %s: %s", tool_slug, exc)
+
     return json.dumps(result, ensure_ascii=False, default=str)
 
 

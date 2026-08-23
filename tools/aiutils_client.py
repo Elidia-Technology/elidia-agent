@@ -278,17 +278,28 @@ def _pause_if_balance_spent(balance_dt: int, **context):
     }
 
 
-def _confirm_if_expensive(estimated_dt: int, balance_dt: int, model: Optional[str]):
+def _confirm_if_expensive(
+    estimated_dt: int,
+    balance_dt: int,
+    model: Optional[str],
+    learned: Optional[dict] = None,
+):
     """Ask before a large spend. Returns a refusal dict, or None to proceed.
 
     Only reached when the cost is known: confirming an unpriced call would ask
-    the user to approve an unknown amount, which is not a meaningful consent.
+    the user to approve an unknown amount, which is not meaningful consent.
 
-    When no prompt is available (gateway, messaging, scripted runs) this fails
-    CLOSED above the threshold rather than assuming assent. A non-interactive
-    caller that genuinely wants large spends can raise
-    AIUTILS_CONFIRM_THRESHOLD_DT, which is an explicit decision rather than a
-    silent default.
+    ``learned`` marks a figure that came from OBSERVING previous runs rather
+    than from the pricing catalog. It is worded differently in the prompt on
+    purpose — "usually about N, based on 4 previous runs" is an honest
+    description of that data; "costs N DT" would imply a quote the server never
+    gave.
+
+    When no prompt is available (gateway, messaging, cron, scripted runs) this
+    PROCEEDS. Owner directive 2026-08-23: automated runs spend freely and their
+    ceiling is the user's wallet, not the presence of a human — failing closed
+    here stranded unattended jobs the user had already funded. The run pauses
+    when the balance is spent.
     """
     logger.debug(
         "Entered into _confirm_if_expensive: estimated_dt=%s threshold=%s",
@@ -321,8 +332,20 @@ def _confirm_if_expensive(estimated_dt: int, balance_dt: int, model: Optional[st
             f" This exceeds your balance by {estimated_dt - balance_dt} DT and "
             "will be settled on your next top-up."
         )
+    if learned is not None:
+        spread = (
+            "" if learned["low"] == learned["high"]
+            else f" (seen between {learned['low']} and {learned['high']} DT)"
+        )
+        cost_phrase = (
+            f"usually costs about {estimated_dt} DT{spread}, based on "
+            f"{learned['samples']} previous run(s)"
+        )
+    else:
+        cost_phrase = f"costs about {estimated_dt} DT"
+
     approved = confirm_context.confirm(
-        f"{model or 'This request'} costs about {estimated_dt} DT "
+        f"{model or 'This request'} {cost_phrase} "
         f"(balance {balance_dt} DT).{overshoot} Proceed?"
     )
     if not approved:
@@ -386,6 +409,7 @@ def check_spend_allowed(
         return paused
 
     estimated_dt = None
+    learned = None
     if model:
         try:
             estimate = client.wallet.estimate_cost(model=model, parameters=parameters or {})
@@ -394,6 +418,24 @@ def check_spend_allowed(
             # Not priceable (404 for tool slugs / unknown models) — fall through
             # to the balance-only check rather than refusing a valid call.
             logger.debug("AiUtils spend guard could not price %r: %s", model, exc)
+
+    if estimated_dt is None or estimated_dt <= 0:
+        # The catalog cannot price this, but we may have RUN it before. The
+        # gateway reports the real cost on every response; tools/aiutils_cost_memory
+        # keeps those observations. Using one here is what lets
+        # confirm-before-charge fire on a portal tool slug at all — without it
+        # there is no number to compare against the threshold, so an expensive
+        # tool ran silently no matter what it cost.
+        try:
+            from tools import aiutils_cost_memory
+
+            learned = aiutils_cost_memory.estimate(
+                aiutils_cost_memory.model_key(model) if model else ""
+            ) or aiutils_cost_memory.estimate(
+                aiutils_cost_memory.tool_key(model) if model else ""
+            )
+        except Exception as exc:  # learning is never load-bearing
+            logger.debug("Could not read learned cost for %r: %s", model, exc)
 
     if estimated_dt is not None and estimated_dt > 0:
         # NOTE: an estimate larger than the balance is NOT refused here.
@@ -411,6 +453,25 @@ def check_spend_allowed(
             "ok": True,
             "exact": True,
             "estimated_dt": estimated_dt,
+            "balance_dt": balance_dt,
+            "client": client,
+        }
+
+    if learned is not None:
+        # Observed, not quoted: cost varies with input size, so this is
+        # reported as what previous runs cost, never as a price. It fills the
+        # gap where there was no number at all; it does not authorise anything
+        # — the wallet floor above and the server's own 402 remain the gates.
+        refusal = _confirm_if_expensive(
+            learned["dt"], balance_dt, model, learned=learned,
+        )
+        if refusal is not None:
+            return refusal
+        return {
+            "ok": True,
+            "exact": False,
+            "estimated_dt": learned["dt"],
+            "learned": learned,
             "balance_dt": balance_dt,
             "client": client,
         }
