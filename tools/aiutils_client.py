@@ -27,6 +27,11 @@ logger = logging.getLogger(__name__)
 # (plugins/model-providers/aiutils) so one key drives both layers.
 API_KEY_ENV_VARS = ("ELIDIA_KEY", "ELIDIA_API_KEY", "AIUTILS_API_KEY")
 DEFAULT_BASE_URL = "https://developer-api.aiutils.io"
+# Where DT is bought. The DT wallet lives entirely on the Developer Console
+# side and is SEPARATE from Portal credits — a user tops up here, never on a
+# Portal billing page. Used only as a fallback: the 402 body carries its own
+# top_up_url, which is authoritative.
+TOP_UP_URL = "https://developer.aiutils.io/billing/top-up"
 # Smallest balance a spend may start from when the cost cannot be estimated
 # up-front. The gateway bills a minimum of 1 DT (`max(1, ceil(...))`).
 MINIMUM_SPEND_DT = 1
@@ -170,10 +175,18 @@ def handle_sdk_error(exc: Exception, *, action: str, **pause_context) -> Optiona
         except Exception as pause_exc:  # never let bookkeeping mask the message
             logger.warning("Could not record pause for a 402: %s", pause_exc)
             resume = ""
+        # Prefer the server's own top-up URL; it knows where its billing lives.
+        top_up = getattr(exc, "top_up_url", None) or TOP_UP_URL
+        shortfall = getattr(exc, "shortfall_dt", None)
+        shortfall_line = (
+            f"You are {shortfall} DT short.\n" if isinstance(shortfall, int) and shortfall > 0 else ""
+        )
         return (
             f"Out of DT balance — the Developer API declined this {action}.\n"
             f"{exc}\n"
-            "Top up at https://developer.aiutils.io/billing to continue."
+            f"{shortfall_line}"
+            f"Top up your DT wallet at {top_up} to continue. "
+            "(DT is bought in the Developer Console; it is separate from Portal credits.)"
             + (f"\n{resume}" if resume else "")
         )
 

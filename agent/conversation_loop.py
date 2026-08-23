@@ -144,6 +144,21 @@ def _print_elidia_entitlement_guidance(agent, capability: str) -> bool:
 
 
 def _is_elidia_inference_route(provider: str, base_url: str) -> bool:
+    """True for the Elidia PORTAL inference route, which has paid entitlement.
+
+    Deliberately does NOT match ``developer-api.aiutils.io``. The two billing
+    systems are unrelated: the Portal runs on Portal credits with an entitlement
+    that can be refreshed, while the Developer API bills a DT wallet topped up
+    in the Developer Console. Refreshing a Portal entitlement cannot restore DT,
+    so routing a Developer API 402 through the entitlement-refresh path at the
+    call site below would retry against a wallet that is still empty.
+
+    A Developer API 402 is instead surfaced to the user by
+    ``tools/aiutils_client.handle_sdk_error``, which reports the shortfall and
+    links to the Developer Console top-up page.
+
+    The omission is intentional — do not "fix" it by adding developer-api here.
+    """
     provider = (provider or "").strip().lower()
     if provider == "elidia":
         return True

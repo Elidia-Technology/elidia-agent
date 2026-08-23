@@ -142,3 +142,45 @@ class TestToolsSurfaceItEndToEnd:
         result = json.loads(aiutils_generate._handle_generate({"model": "m"}))
         assert "Generation failed" in result["error"]
         assert "connection reset" in result["error"]
+
+class TestDTWalletIsSeparateFromPortalCredits:
+    """Owner directive 2026-08-23: the DT wallet lives on the Developer Console
+    side only. It is unrelated to Portal credits, and is topped up in the
+    Developer Console — never on a Portal billing page."""
+
+    def test_top_up_points_at_the_developer_console(self):
+        message = aiutils_client.handle_sdk_error(
+            InsufficientDTError("out of DT"), action="generation"
+        )
+        assert "developer.aiutils.io" in message
+        assert "portal.aiutils.io" not in message
+
+    def test_message_states_the_separation(self):
+        message = aiutils_client.handle_sdk_error(
+            InsufficientDTError("out of DT"), action="generation"
+        )
+        assert "separate from Portal credits" in message
+
+    def test_servers_own_top_up_url_wins_over_the_fallback(self):
+        """The API knows where its billing lives; the constant is only a
+        fallback for an older server that sends no details."""
+        exc = InsufficientDTError(
+            "short", required_dt=900, available_dt=10,
+            top_up_url="https://developer.aiutils.io/billing/top-up?plan=pro",
+        )
+        message = aiutils_client.handle_sdk_error(exc, action="generation")
+        assert "plan=pro" in message
+
+    def test_shortfall_is_stated_when_the_server_supplies_it(self):
+        exc = InsufficientDTError("short", required_dt=900, available_dt=10)
+        assert exc.shortfall_dt == 890, "derived when not sent explicitly"
+        message = aiutils_client.handle_sdk_error(exc, action="generation")
+        assert "890 DT short" in message
+
+    def test_older_style_error_without_details_still_works(self):
+        """Backward compatibility: str(exc) is unchanged and nothing requires
+        the new fields."""
+        exc = InsufficientDTError("plain message")
+        assert str(exc) == "plain message"
+        assert exc.shortfall_dt is None
+        assert "Out of DT balance" in aiutils_client.handle_sdk_error(exc, action="generation")
