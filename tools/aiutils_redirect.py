@@ -52,12 +52,17 @@ TOOL_PATH_TEMPLATE = "/tools/{slug}"
 MODE_CALL = "call"
 MODE_REDIRECT = "redirect"
 
-# Chat surfaces. A URL is posted as plain text and the client linkifies it;
-# terminal escapes would render as literal garbage in the message.
-_MESSAGING_PLATFORMS = frozenset({
-    "telegram", "whatsapp", "discord", "slack", "feishu", "wecom",
-    "weixin", "matrix", "signal", "line", "yuanbao",
-})
+# Surfaces where the user is sitting at the machine the agent runs on, so the
+# link opens in a browser they already have in front of them.
+#
+# An allowlist of LOCAL surfaces rather than one of chat platforms, on purpose.
+# gateway/platforms/ ships eighteen and grows: bluebubbles, dingtalk, email,
+# feishu, homeassistant, matrix, msgraph_webhook, qqbot, signal, slack, sms,
+# telegram, wecom, weixin, whatsapp, yuanbao... An enumerated chat list is stale
+# the day someone adds the nineteenth, and it fails in the wrong direction —
+# a new platform would silently get terminal wording. This set changes almost
+# never, and anything not in it is treated as remote, which is the safe default.
+_LOCAL_PLATFORMS = frozenset({"cli", "tui", "desktop", "vscode", "terminal", ""})
 
 # Programmatic callers. They get the link as data, not prose.
 _PROGRAMMATIC_PLATFORMS = frozenset({"api_server", "gateway", "curator", "webhook"})
@@ -190,15 +195,17 @@ def format_handoff(
         return f"OPEN_TOOL {slug} {link}"
 
     detail = f" — {description.strip()}" if description else ""
-    if channel in _MESSAGING_PLATFORMS:
+    if channel in _LOCAL_PLATFORMS:
         return (
-            f"{label} is an interactive studio, so it opens in your browser "
-            f"rather than running here:\n{link}{detail}"
-        )
+            f"{label} is an interactive editor — it needs the canvas, so I "
+            f"cannot run it headlessly.\n\n  Open it here: {link}\n{detail}"
+        ).rstrip()
 
+    # Remote surface: the user is reading this on another device, so say the
+    # link opens somewhere rather than implying it is already in front of them.
     return (
-        f"{label} is an interactive editor — it needs the canvas, so I cannot "
-        f"run it headlessly.\n\n  Open it here: {link}\n{detail}".rstrip()
+        f"{label} is an interactive studio, so it opens in your browser rather "
+        f"than running here:\n{link}{detail}"
     )
 
 

@@ -119,8 +119,11 @@ class TestChannelAwareRendering:
         assert "https://aiutils.io/tools/image-editor" in msg
         assert "\x1b" not in msg, "escape sequences would print as noise in a plain terminal"
 
-    def test_messaging_channels_get_no_terminal_formatting(self):
-        for channel in ("telegram", "whatsapp", "discord", "slack"):
+    def test_remote_channels_get_no_terminal_formatting(self):
+        # Real platforms from gateway/platforms/, plus one that does not exist
+        # yet: an unknown platform must be treated as remote, not as a terminal.
+        for channel in ("telegram", "whatsapp", "slack", "signal", "sms",
+                        "dingtalk", "some-platform-added-next-year"):
             msg = aiutils_redirect.format_handoff("music-studio", platform=channel)
             assert "https://aiutils.io/tools/music-studio" in msg
             assert "\x1b" not in msg
@@ -132,6 +135,13 @@ class TestChannelAwareRendering:
     def test_channel_is_taken_from_the_run_context_when_not_passed(self):
         run_context.set_run_context(run_context.RunContext(platform="api_server"))
         assert aiutils_redirect.format_handoff("image-editor").startswith("OPEN_TOOL")
+
+    def test_unknown_platform_defaults_to_the_remote_wording(self):
+        """Fails in the safe direction: a platform added to gateway/platforms/
+        tomorrow gets browser wording, not 'open it here' as if the user were
+        sitting at this machine."""
+        msg = aiutils_redirect.format_handoff("image-editor", platform="qqbot")
+        assert "opens in your browser" in msg
 
     def test_no_run_context_falls_back_to_prose(self):
         msg = aiutils_redirect.format_handoff("image-editor")
