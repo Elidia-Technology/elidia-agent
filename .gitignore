@@ -140,3 +140,8 @@ CLAUDE.md
 # Project instructions + local agent config — never in the public mirror
 .envrc
 .claude/
+
+# VS Code extension build output
+apps/vscode/out/
+apps/vscode/node_modules/
+apps/vscode/*.vsix
