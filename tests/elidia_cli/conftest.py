@@ -142,3 +142,50 @@ def temporarily_reloaded(*modules):
         for module, snapshot in reversed(saved):
             module.__dict__.clear()
             module.__dict__.update(snapshot)
+
+
+@contextlib.contextmanager
+def reimported(name: str):
+    """Re-import *name* inside the block, then restore it completely.
+
+    Restoring ``sys.modules`` alone is NOT enough, and the gap is invisible: a
+    submodule is also an ATTRIBUTE of its parent package, and re-importing
+    rebinds that attribute to the new module object. Put back only the
+    sys.modules entry and you get::
+
+        sys.modules["elidia_cli.main"] is original   -> True
+        elidia_cli.main               is original   -> False
+
+    ``monkeypatch.setattr("elidia_cli.main.x", ...)`` resolves through the
+    PACKAGE ATTRIBUTE, so it then patches the new module while the test holds
+    symbols imported from the old one. The patch silently does nothing and the
+    real function runs — which is how test_env_loader was breaking
+    test_whatsapp_setup_ordering, test_setup, test_setup_model_provider,
+    test_gmi_provider, test_portal_cli and test_regression_16767, all of which
+    pass on their own.
+    """
+    import importlib
+    import sys
+
+    previous = sys.modules.get(name)
+    parent_name, _, child = name.rpartition(".")
+    parent = sys.modules.get(parent_name) if parent_name else None
+    had_attr = parent is not None and hasattr(parent, child)
+    previous_attr = getattr(parent, child, None) if had_attr else None
+
+    sys.modules.pop(name, None)
+    try:
+        yield importlib.import_module(name)
+    finally:
+        if previous is not None:
+            sys.modules[name] = previous
+        else:
+            sys.modules.pop(name, None)
+        if parent is not None:
+            if had_attr:
+                setattr(parent, child, previous_attr)
+            else:
+                try:
+                    delattr(parent, child)
+                except AttributeError:
+                    pass
