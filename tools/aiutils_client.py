@@ -30,6 +30,11 @@ DEFAULT_BASE_URL = "https://developer-api.aiutils.io"
 # Smallest balance a spend may start from when the cost cannot be estimated
 # up-front. The gateway bills a minimum of 1 DT (`max(1, ceil(...))`).
 MINIMUM_SPEND_DT = 1
+# Spends at or above this ask the user first when a prompt is available.
+# Below it, confirming every call would be noise: a 1-2 DT thumbnail does
+# not warrant an interruption, and prompt fatigue trains people to accept
+# without reading, which defeats the guard on the calls that matter.
+CONFIRM_THRESHOLD_DT = int(os.getenv("AIUTILS_CONFIRM_THRESHOLD_DT", "25"))
 
 
 def api_key() -> Optional[str]:
@@ -119,6 +124,58 @@ def check_credit_before_spend(
     }
 
 
+def _confirm_if_expensive(estimated_dt: int, balance_dt: int, model: Optional[str]):
+    """Ask before a large spend. Returns a refusal dict, or None to proceed.
+
+    Only reached when the cost is known: confirming an unpriced call would ask
+    the user to approve an unknown amount, which is not a meaningful consent.
+
+    When no prompt is available (gateway, messaging, scripted runs) this fails
+    CLOSED above the threshold rather than assuming assent. A non-interactive
+    caller that genuinely wants large spends can raise
+    AIUTILS_CONFIRM_THRESHOLD_DT, which is an explicit decision rather than a
+    silent default.
+    """
+    logger.debug(
+        "Entered into _confirm_if_expensive: estimated_dt=%s threshold=%s",
+        estimated_dt, CONFIRM_THRESHOLD_DT,
+    )
+    if estimated_dt < CONFIRM_THRESHOLD_DT:
+        return None
+
+    try:
+        from tools import confirm_context
+    except Exception:  # pragma: no cover - import guard
+        return None
+
+    if not confirm_context.is_interactive():
+        return {
+            "ok": False,
+            "error": (
+                f"This request costs {estimated_dt} DT, at or above the "
+                f"{CONFIRM_THRESHOLD_DT} DT confirmation threshold, and there is no "
+                "interactive prompt available to approve it. Re-run interactively, "
+                "or raise AIUTILS_CONFIRM_THRESHOLD_DT to allow it unattended."
+            ),
+            "estimated_dt": estimated_dt,
+            "balance_dt": balance_dt,
+        }
+
+    approved = confirm_context.confirm(
+        f"{model or 'This request'} costs about {estimated_dt} DT "
+        f"(balance {balance_dt} DT). Proceed?"
+    )
+    if not approved:
+        return {
+            "ok": False,
+            "error": f"Declined: the {estimated_dt} DT charge was not approved.",
+            "estimated_dt": estimated_dt,
+            "balance_dt": balance_dt,
+            "declined": True,
+        }
+    return None
+
+
 def check_spend_allowed(
     model: Optional[str] = None,
     parameters: Optional[dict] = None,
@@ -177,6 +234,10 @@ def check_spend_allowed(
                 "estimated_dt": estimated_dt,
                 "balance_dt": balance_dt,
             }
+        refusal = _confirm_if_expensive(estimated_dt, balance_dt, model)
+        if refusal is not None:
+            return refusal
+
         return {
             "ok": True,
             "exact": True,
