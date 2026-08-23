@@ -189,10 +189,10 @@ elidia claw migrate --overwrite  # मौजूदा टकरावों क�
 
 यह सार्वजनिक रिपॉज़िटरी Elidia Agent के **पैकेज्ड रिलीज़ और दस्तावेज़** होस्ट करती है। सोर्स कोड एक निजी रिपॉज़िटरी में विकसित होता है और [PyPI](https://pypi.org/project/elidia-agent-cli/) पर बिल्ड आर्टिफैक्ट्स के रूप में वितरित किया जाता है।
 
-- **नवीनतम रिलीज़:** मौजूदा `.whl` और `.tar.gz` बिल्ड आर्टिफैक्ट्स के लिए [Releases](https://github.com/Elidia-Technology/elidia-agent-cli-v2/releases) पेज देखें।
+- **नवीनतम रिलीज़:** मौजूदा `.whl` और `.tar.gz` बिल्ड आर्टिफैक्ट्स के लिए [Releases](https://github.com/Elidia-Technology/elidia-agent/releases) पेज देखें।
 - **दस्तावेज़:** [aiutils.io/elidia](https://aiutils.io/elidia)
 - **डेवलपर कंसोल:** [developer.aiutils.io](https://developer.aiutils.io)
-- **बग रिपोर्ट करें / फ़ीचर अनुरोध करें:** एक [Issue](https://github.com/Elidia-Technology/elidia-agent-cli-v2/issues) खोलें
+- **बग रिपोर्ट करें / फ़ीचर अनुरोध करें:** एक [Issue](https://github.com/Elidia-Technology/elidia-agent/issues) खोलें
 
 योगदान का स्वागत है — कोड स्टाइल और PR प्रक्रिया के लिए [योगदान गाइड](docs/contributing.md) देखें। चूँकि यह रिपॉज़िटरी सोर्स कोड होस्ट नहीं करती, कृपया इसके विरुद्ध कोड PR खोलने के बजाय यहाँ issues उठाएँ।
 

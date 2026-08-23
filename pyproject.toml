@@ -95,8 +95,8 @@ dependencies = [
 [project.urls]
 Homepage = "https://aiutils.io"
 Documentation = "https://aiutils.io/elidia"
-Repository = "https://github.com/Elidia-Technology/elidia-agent-cli-v2"
-"Bug Tracker" = "https://github.com/Elidia-Technology/elidia-agent-cli-v2/issues"
+Repository = "https://github.com/Elidia-Technology/elidia-agent"
+"Bug Tracker" = "https://github.com/Elidia-Technology/elidia-agent/issues"
 Discord = "https://discord.gg/AiUtils"
 
 [project.optional-dependencies]

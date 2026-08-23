@@ -188,10 +188,10 @@ See [docs/migrate-from-openclaw.md](docs/migrate-from-openclaw.md) for the compl
 
 This public repository hosts the **packaged releases and documentation** for Elidia Agent. The source code is developed in a private repository and distributed as build artefacts on [PyPI](https://pypi.org/project/elidia-agent-cli/).
 
-- **Latest release:** see the [Releases](https://github.com/Elidia-Technology/elidia-agent-cli-v2/releases) page for the current `.whl` and `.tar.gz` build artefacts.
+- **Latest release:** see the [Releases](https://github.com/Elidia-Technology/elidia-agent/releases) page for the current `.whl` and `.tar.gz` build artefacts.
 - **Documentation:** [aiutils.io/elidia](https://aiutils.io/elidia)
 - **Developer console:** [developer.aiutils.io](https://developer.aiutils.io)
-- **Report a bug / request a feature:** open an [Issue](https://github.com/Elidia-Technology/elidia-agent-cli-v2/issues)
+- **Report a bug / request a feature:** open an [Issue](https://github.com/Elidia-Technology/elidia-agent/issues)
 
 Contributions are welcome — see the [Contributing Guide](docs/contributing.md) for code style and the PR process. Since this repository does not host source code, please raise issues here rather than opening code PRs against it.
 
