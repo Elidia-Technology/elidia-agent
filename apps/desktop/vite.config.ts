@@ -15,7 +15,13 @@ export default defineConfig({
     //  - `electron/*.test.cjs`: those use the `node:test` runner, not vitest,
     //    so vitest reports "No test suite found".
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['**/node_modules/**', '**/dist/**', 'release/**']
+    exclude: ['**/node_modules/**', '**/dist/**', 'release/**'],
+    // Renderer tests render React components, which need a DOM. Without this
+    // vitest defaults to the `node` environment and every component test dies
+    // on `ReferenceError: document is not defined` — 18 of 42 files and 76
+    // tests were failing that way, so the suite ran green-ish in CI while
+    // giving no signal at all on component behaviour.
+    environment: 'jsdom'
   },
   build: {
     // Keep desktop packaging stable: Shiki ships many dynamic chunks by
