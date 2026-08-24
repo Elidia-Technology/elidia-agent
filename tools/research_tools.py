@@ -79,6 +79,69 @@ RESEARCH_MODES = {
 }
 
 
+# Per-mode behaviour. RESEARCH_MODES above stays a plain name->contract map
+# because seven call sites read it that way; this carries what each mode
+# additionally requires before it may stop.
+#
+# The shared floor (claims, sources, confidence, gaps) is not enough on its own:
+# "candidates generated, ranked and evaluated" is not the same finish line as
+# "evidence chain complete, contradictions resolved". A mode that terminates on
+# generic criteria produces a discovery run with no ranked candidates, which is
+# not discovery.
+MODE_SPECS: Dict[str, Dict[str, Any]] = {
+    "investigation": {
+        "requires_contested_resolved": True,
+        "output_sections": [
+            "Findings — each with its evidence chain",
+            "Contradictions and how they were resolved",
+            "Confidence per finding",
+            "Limitations and open questions",
+        ],
+    },
+    "discovery": {
+        "min_candidates": 3,
+        "min_candidates_evaluated": 1,
+        "requires_all_candidates_scored": True,
+        "output_sections": [
+            "Ranked candidates with rationale",
+            "Evaluation results for the top candidates",
+            "Evidence supporting each ranking",
+            "Limitations and what was not explored",
+        ],
+    },
+    "simulation": {
+        "output_sections": [
+            "Each position argued at its strongest",
+            "Likely outcome and why",
+            "Weaknesses in each position",
+            "Limitations",
+        ],
+    },
+    "planning": {
+        "output_sections": [
+            "Options, each costed",
+            "Trade-offs",
+            "The risk that would sink each option",
+            "Recommendation",
+            "Limitations",
+        ],
+    },
+    "market": {
+        "output_sections": [
+            "Thesis with dated supporting data",
+            "Risk",
+            "What would falsify the thesis",
+            "Limitations",
+        ],
+    },
+}
+
+
+def mode_spec(mode: str) -> Dict[str, Any]:
+    """Extra requirements for a mode. Empty dict when it adds none."""
+    return MODE_SPECS.get(mode, {})
+
+
 @dataclass
 class Criteria:
     """The hard floor. Defaults are deliberately modest — they exist to stop a
@@ -100,6 +163,10 @@ class RunState:
     # Sources actually retrieved this run. A claim may only cite one of these.
     sources: List[str] = field(default_factory=list)
     claims: List[Dict[str, Any]] = field(default_factory=list)
+    # Discovery mode: the things being ranked and evaluated.
+    candidates: List[Dict[str, Any]] = field(default_factory=list)
+    # Investigation mode: adjudications of claims flagged contested.
+    resolutions: List[Dict[str, Any]] = field(default_factory=list)
     rounds_done: int = 0
     max_rounds: int = DEFAULT_MAX_ROUNDS
     started_at: float = 0.0
@@ -195,6 +262,53 @@ def evaluate(state: RunState) -> Dict[str, Any]:
             f"{len(state.open_gaps)} open gap(s): " + "; ".join(state.open_gaps[:3])
         )
 
+    # ── Mode-specific requirements on top of the shared floor ──────────
+    spec = mode_spec(state.mode)
+
+    if spec.get("requires_contested_resolved"):
+        # An investigation that leaves its contradictions hanging has not
+        # finished; "sources disagree" is the beginning of the work, not a
+        # finding. Every claim flagged contested needs an adjudication.
+        contested = [c_ for c_ in state.claims if c_.get("contested")]
+        resolved_for = {
+            (r.get("claim") or "").strip()
+            for r in state.resolutions
+            if (r.get("claim") or "").strip()
+        }
+        unresolved = [
+            c_ for c_ in contested
+            if (c_.get("claim") or "").strip() not in resolved_for
+        ]
+        if unresolved:
+            unmet.append(
+                f"{len(unresolved)} contested claim(s) unresolved — investigation mode "
+                "requires each contradiction adjudicated"
+            )
+
+    min_cand = spec.get("min_candidates")
+    if min_cand:
+        if len(state.candidates) < min_cand:
+            unmet.append(
+                f"need {min_cand} candidates, have {len(state.candidates)}"
+            )
+        if spec.get("requires_all_candidates_scored"):
+            unscored = [
+                cand for cand in state.candidates
+                if cand.get("score") is None
+            ]
+            if unscored:
+                unmet.append(
+                    f"{len(unscored)} candidate(s) unranked — discovery mode requires "
+                    "every candidate scored before it can stop"
+                )
+        min_eval = spec.get("min_candidates_evaluated", 0)
+        evaluated = [cand for cand in state.candidates if cand.get("evaluated")]
+        if min_eval and len(evaluated) < min_eval:
+            unmet.append(
+                f"need {min_eval} evaluated candidate(s), have {len(evaluated)} — "
+                "generating and ranking is not evaluating"
+            )
+
     # Budgets are separate from sufficiency: they say whether the run MAY
     # continue, not whether it SHOULD stop. A run can be simultaneously
     # insufficient and out of budget — that is an honest, reportable outcome.
@@ -238,6 +352,9 @@ def evaluate(state: RunState) -> Dict[str, Any]:
             "seconds_left": int(time_left),
         },
         "criteria": asdict(c),
+        "mode": state.mode,
+        "mode_requirements": spec,
+        "output_contract": spec.get("output_sections", []),
     }
 
 
@@ -377,6 +494,118 @@ def _add_claims(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _add_candidates(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Record or update discovery candidates.
+
+    Candidates are keyed by name so a later round can score or evaluate one
+    already generated, rather than duplicating it — ranking is usually a
+    separate pass from generation.
+    """
+    logger.debug(f"Entered into _add_candidates: run_id={state.run_id}")
+    by_name = {c.get("name"): c for c in state.candidates}
+    added, updated, rejected = 0, 0, []
+
+    for raw in (args.get("candidates") or []):
+        if not isinstance(raw, dict):
+            rejected.append({"reason": "not an object", "value": str(raw)[:120]})
+            continue
+        name = str(raw.get("name") or "").strip()
+        if not name:
+            rejected.append({"reason": "candidate has no name"})
+            continue
+
+        score = raw.get("score")
+        if score is not None:
+            try:
+                score = float(score)
+            except (TypeError, ValueError):
+                rejected.append({"reason": "score is not a number", "name": name})
+                continue
+
+        entry = by_name.get(name)
+        if entry is None:
+            entry = {"name": name, "score": None, "evaluated": False,
+                     "rationale": "", "round": state.rounds_done}
+            state.candidates.append(entry)
+            by_name[name] = entry
+            added += 1
+        else:
+            updated += 1
+
+        if score is not None:
+            entry["score"] = score
+        if raw.get("rationale"):
+            entry["rationale"] = str(raw["rationale"]).strip()
+        if "evaluated" in raw:
+            entry["evaluated"] = bool(raw["evaluated"])
+        if raw.get("evaluation"):
+            entry["evaluation"] = str(raw["evaluation"]).strip()
+
+    _save(state)
+    ranked = sorted(
+        (c for c in state.candidates if c.get("score") is not None),
+        key=lambda c: c["score"], reverse=True,
+    )
+    return {
+        "run_id": state.run_id,
+        "added": added,
+        "updated": updated,
+        "rejected": rejected,
+        "total_candidates": len(state.candidates),
+        "scored": len(ranked),
+        "evaluated": sum(1 for c in state.candidates if c.get("evaluated")),
+        "ranking": [{"name": c["name"], "score": c["score"]} for c in ranked[:10]],
+    }
+
+
+def _resolve_contested(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Record how a contradiction was adjudicated.
+
+    ``claim`` must match a claim already marked contested — an adjudication of
+    something that was never in dispute is not a resolution, and would let an
+    investigation clear its gate without addressing the real conflict.
+    """
+    logger.debug(f"Entered into _resolve_contested: run_id={state.run_id}")
+    contested = {
+        (c.get("claim") or "").strip()
+        for c in state.claims if c.get("contested")
+    }
+    accepted, rejected = 0, []
+
+    for raw in (args.get("resolutions") or []):
+        if not isinstance(raw, dict):
+            rejected.append({"reason": "not an object"})
+            continue
+        claim = str(raw.get("claim") or "").strip()
+        assessment = str(raw.get("assessment") or "").strip()
+        if not claim or not assessment:
+            rejected.append({"reason": "resolution needs both claim and assessment"})
+            continue
+        if claim not in contested:
+            rejected.append({
+                "reason": "no contested claim matches this text — resolutions must "
+                          "address a claim recorded with contested=true",
+                "claim": claim[:120],
+            })
+            continue
+        state.resolutions.append({
+            "claim": claim,
+            "assessment": assessment,
+            "resolved": bool(raw.get("resolved", True)),
+            "round": state.rounds_done,
+        })
+        accepted += 1
+
+    _save(state)
+    return {
+        "run_id": state.run_id,
+        "accepted": accepted,
+        "rejected": rejected,
+        "contested_total": len(contested),
+        "resolutions_total": len(state.resolutions),
+    }
+
+
 def _set_gaps(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
     state.open_gaps = [str(g).strip() for g in (args.get("gaps") or []) if str(g).strip()]
     _save(state)
@@ -404,6 +633,10 @@ def _get(state: RunState) -> Dict[str, Any]:
     # Full claim text can be very large; the agent asks for claims explicitly.
     d["claims_count"] = len(state.claims)
     d["claims"] = state.claims[-30:]
+    d["candidates_ranked"] = sorted(
+        (c for c in state.candidates if c.get("score") is not None),
+        key=lambda c: c["score"], reverse=True,
+    )
     d["gate"] = evaluate(state)
     return d
 
@@ -449,6 +682,8 @@ def handle_research_state(args: Dict[str, Any], **_kw) -> str:
         "record_sources": lambda: _record_sources(state, args),
         "add_claims": lambda: _add_claims(state, args),
         "set_gaps": lambda: _set_gaps(state, args),
+        "add_candidates": lambda: _add_candidates(state, args),
+        "resolve_contested": lambda: _resolve_contested(state, args),
         "next_round": lambda: _next_round(state),
         "finish": lambda: _finish(state),
         "get": lambda: _get(state),
@@ -457,7 +692,7 @@ def handle_research_state(args: Dict[str, Any], **_kw) -> str:
     if fn is None:
         return tool_error(
             f"unknown action {action!r}. Valid: start, record_sources, add_claims, "
-            "set_gaps, next_round, get, finish, list"
+            "set_gaps, add_candidates, resolve_contested, next_round, get, finish, list"
         )
     return json.dumps(fn(), indent=2, default=str)
 
@@ -497,11 +732,14 @@ RESEARCH_STATE_SCHEMA = {
             "action": {
                 "type": "string",
                 "enum": ["start", "record_sources", "add_claims", "set_gaps",
+                         "add_candidates", "resolve_contested",
                          "next_round", "get", "finish", "list"],
                 "description": (
                     "start: begin a run (returns run_id) · record_sources: note what you "
                     "actually retrieved · add_claims: store sourced findings · set_gaps: "
-                    "replace the open-gap list after reflecting · next_round: advance the "
+                    "replace the open-gap list after reflecting · add_candidates: "
+                    "generate/score/evaluate candidates (DISCOVERY mode) · resolve_contested: "
+                    "adjudicate a contradiction (INVESTIGATION mode) · next_round: advance the "
                     "counter · get: read state + gate · finish: mark complete · list: recent runs"
                 ),
             },
@@ -547,6 +785,41 @@ RESEARCH_STATE_SCHEMA = {
             "gaps": {
                 "type": "array", "items": {"type": "string"},
                 "description": "set_gaps: what remains unanswered. Replaces the current list.",
+            },
+            "candidates": {
+                "type": "array",
+                "description": (
+                    "add_candidates (discovery mode): the things being ranked. Call again "
+                    "with the same name to score or evaluate one already generated — "
+                    "generation and ranking are usually separate passes."
+                ),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string", "description": "Identifier. Reused to update an existing candidate."},
+                        "score": {"type": "number", "description": "Ranking score. Higher is better. Discovery cannot finish while any candidate is unscored."},
+                        "rationale": {"type": "string", "description": "Why this candidate, and why this score."},
+                        "evaluated": {"type": "boolean", "description": "True once actually tested — not merely ranked."},
+                        "evaluation": {"type": "string", "description": "What the evaluation found."},
+                    },
+                    "required": ["name"],
+                },
+            },
+            "resolutions": {
+                "type": "array",
+                "description": (
+                    "resolve_contested (investigation mode): how a contradiction was "
+                    "adjudicated. `claim` must match a claim recorded with contested=true."
+                ),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "claim": {"type": "string", "description": "Exact text of the contested claim."},
+                        "assessment": {"type": "string", "description": "What the sources disagree about and which position the evidence better supports."},
+                        "resolved": {"type": "boolean", "description": "False when the conflict genuinely cannot be settled on available evidence."},
+                    },
+                    "required": ["claim", "assessment"],
+                },
             },
         },
         "required": ["action"],

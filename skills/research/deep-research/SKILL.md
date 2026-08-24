@@ -208,6 +208,51 @@ named, is honest work. A run that pretends is not.
 
 ---
 
+## Mode-specific work
+
+Two modes require more than the shared floor before they can stop. `research_gate`
+enforces this — you cannot finish a discovery run with no ranked candidates.
+
+### Investigation — adjudicate every contradiction
+
+"Sources disagree" is where the work starts, not a finding. Every claim you recorded with
+`contested: true` needs an adjudication:
+
+```
+research_state(action="resolve_contested", run_id=..., resolutions=[
+  {"claim": "<exact text of the contested claim>",
+   "assessment": "what they disagree about and which position the evidence better supports",
+   "resolved": true}])
+```
+
+`claim` must match a claim actually marked contested — an adjudication of something never
+in dispute would clear the gate without touching the real conflict, so it is rejected.
+
+Set `resolved: false` when the conflict genuinely cannot be settled on the available
+evidence. **That still counts.** Saying "this cannot be resolved, and here is why" is an
+answer; quietly picking a side is not.
+
+### Discovery — generate, rank, then actually evaluate
+
+```
+research_state(action="add_candidates", run_id=..., candidates=[
+  {"name": "...", "score": 0.9, "rationale": "why this, why this score",
+   "evaluated": true, "evaluation": "what testing it found"}])
+```
+
+Generation and ranking are usually separate passes — call again with the same `name` to
+score or evaluate a candidate you already generated, and it updates in place.
+
+The gate requires at least 3 candidates, **every** one scored, and at least one genuinely
+evaluated. **Ranking is not evaluating.** A list of plausible molecules in score order,
+none of them tested, is a hypothesis list — useful, but it is not what discovery mode
+promises.
+
+Where a candidate can be evaluated by real computation — molecular energy, combinatorial
+optimization — do that rather than estimating.
+
+---
+
 ## CROSS-CHECK
 
 Only for claims marked `contested`. For each disagreement, say what the sources actually
@@ -226,7 +271,8 @@ Write the report from recorded claims only.
 - Give remaining uncertainty **its own section** — a report that hides its gaps is worse
   than a shorter one that names them
 - Introduce no facts that are not in the claims
-- Match the output contract to the mode (see the PLAN table)
+- Match the output contract to the mode — `research_gate` returns it under
+  `output_contract`, and every mode requires a limitations section
 
 Then close the run:
 
