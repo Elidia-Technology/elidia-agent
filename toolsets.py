@@ -340,7 +340,8 @@ TOOLSETS = {
         "description": (
             "AiUtils Developer API tools — model discovery, generation "
             "(image/video/audio/3D), cost estimation, portal-tool execution, "
-            "embeddings, and a unified RAG knowledge base. Opt-in; each tool is "
+            "embeddings, a unified RAG knowledge base, and the user's stored "
+            "files including their encrypted vault. Opt-in; each tool is "
             "gated on AIUTILS_API_KEY + "
             "the aiutils_sdk package via check_fn. Billed calls fail closed "
             "when the DT balance is insufficient; catalog reads are unbilled."
@@ -352,6 +353,7 @@ TOOLSETS = {
             "aiutils_rag_ingest", "aiutils_rag_search",
             "aiutils_rag_collections", "aiutils_rag_documents",
             "aiutils_model_for_task",
+            "aiutils_files",
         ],
         "includes": []
     },
