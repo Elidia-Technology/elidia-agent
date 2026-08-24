@@ -239,9 +239,15 @@ jobs:
             fi
             cp "$src" "Elidia-Agent-latest-macOS-$arch.dmg"
           done
-          # Keep the unsuffixed name pointing at Apple Silicon for older links
-          # and bookmarks. New links on the download page are arch-explicit.
-          cp Elidia-Agent-latest-macOS-arm64.dmg Elidia-Agent-latest-macOS.dmg
+          # The unsuffixed name is the compatibility fallback for older links
+          # and bookmarks, so it MUST be the build that runs on every Mac. That
+          # is x64: Rosetta 2 translates x64 -> Apple Silicon, and there is no
+          # translation in the other direction. Aliasing this to arm64 (as it
+          # did until 2026-08-24) handed Intel users a binary their machine
+          # cannot execute at all. Arch-explicit links on the download page give
+          # each Mac its native build; this is only the net for whoever arrives
+          # without one.
+          cp Elidia-Agent-latest-macOS-x64.dmg Elidia-Agent-latest-macOS.dmg
           # `find … | head -n1 | xargs -I{} cp {} dest` does NOTHING when find
           # matches nothing — xargs with empty input is a no-op, the pipeline
           # still exits 0, and `set -euo pipefail` sees success. A missing
