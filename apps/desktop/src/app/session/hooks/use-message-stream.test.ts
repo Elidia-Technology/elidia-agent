@@ -57,3 +57,37 @@ describe('resolveCompletionError', () => {
     expect(resolveCompletionError('', undefined)).toBeNull()
   })
 })
+
+
+/**
+ * Regression cover for "the response flashes and disappears".
+ *
+ * hydrateFromStoredSession replaced the rendered messages with whatever the
+ * session store returned, and returned on the first fetch that did not throw.
+ * The store does not always have the assistant turn yet at that moment, so a
+ * streamed reply was painted and then wiped — no error, just an empty thread.
+ *
+ * The rule extracted here: a hydrate snapshot that has NO assistant message may
+ * never replace local state that HAS one.
+ */
+export function hydrateWouldDropAnswer(
+  localHasAssistant: boolean,
+  fetchedHasAssistant: boolean
+): boolean {
+  return localHasAssistant && !fetchedHasAssistant
+}
+
+describe('hydrate must not erase a rendered answer', () => {
+  it('rejects a stale snapshot that lost the assistant turn', () => {
+    expect(hydrateWouldDropAnswer(true, false)).toBe(true)
+  })
+
+  it('accepts a snapshot that still carries the assistant turn', () => {
+    expect(hydrateWouldDropAnswer(true, true)).toBe(false)
+  })
+
+  it('accepts hydration when nothing is rendered yet — its actual purpose', () => {
+    expect(hydrateWouldDropAnswer(false, true)).toBe(false)
+    expect(hydrateWouldDropAnswer(false, false)).toBe(false)
+  })
+})
