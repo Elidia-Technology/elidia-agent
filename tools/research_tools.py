@@ -262,12 +262,32 @@ def _start(args: Dict[str, Any]) -> Dict[str, Any]:
             "valid_modes": sorted(RESEARCH_MODES),
         }
 
+    # Validate the persona against the real registry. Accepting any string
+    # would silently store an invented lens — the same class of failure as
+    # DomainSpec.rag_collections naming 30 collections that never existed
+    # (AIUT-2985): declared, never checked, and invisible because nothing read
+    # it back. An empty persona is allowed; a wrong one is not.
+    persona = str(args.get("persona") or "").strip()
+    if persona:
+        try:
+            from tools.research_personas import valid_persona_names
+            valid = valid_persona_names()
+        except Exception as exc:  # registry unavailable — do not block the run
+            logger.warning("persona registry unavailable, skipping validation: %s", exc)
+            valid = []
+        if valid and persona not in valid:
+            return {
+                "error": f"unknown persona {persona!r}",
+                "valid_personas": valid,
+                "hint": "call research_personas(action='list') to see personas and their resource packs",
+            }
+
     subs = [str(s).strip() for s in (args.get("sub_questions") or []) if str(s).strip()]
     state = RunState(
         run_id=uuid.uuid4().hex[:12],
         question=question,
         mode=mode,
-        persona=str(args.get("persona") or "").strip(),
+        persona=persona,
         sub_questions=subs,
         open_gaps=list(subs),
         started_at=time.time(),

@@ -5,7 +5,7 @@ version: 1.0.0
 author: Elidia Agent
 license: MIT
 prerequisites:
-  tools: [research_state, research_gate]
+  tools: [research_state, research_gate, research_personas]
 platforms: [linux, macos, windows]
 metadata:
   elidia:
@@ -46,6 +46,38 @@ recorded, not an opinion.
 **Why they exist:** over a long loop your own judgement of "have I done enough?" drifts.
 After one round with three weak claims it is genuinely tempting to conclude. The gate is
 the check you cannot talk your way past — and that is a feature, not an obstacle.
+
+---
+
+## Choose the lens first
+
+Before planning, see what expert lenses exist and what each is grounded in:
+
+```
+research_personas(action="list")
+```
+
+Pick the persona whose **way of reading evidence** fits the question — a research lawyer
+reasons from binding authority and jurisdiction; a clinical researcher weighs evidence by
+study design. Pick the mode whose termination contract matches the job.
+
+The tool reports what exists. It does not classify the question for you, and you should
+not pattern-match the user's wording either — choose on the substance of what is being
+asked.
+
+```
+research_personas(action="resolve", persona="...", mode="...")
+```
+
+That returns the persona's system prompt, its resource pack, and an announcement line.
+
+**Tell the user which lens you are using before you begin, and honour an override.** The
+choice must never be silent. If the resource pack comes back with anything under
+`resource_pack_unavailable`, say so — a legal investigation without public-records access
+is a thinner piece of work than one with it, and the user should know which they are
+getting.
+
+Note that a persona applies to *this run only*. It does not reframe the session.
 
 ---
 
@@ -229,6 +261,10 @@ Constraints, not markup:
 ## Worked shape
 
 ```
+research_personas(action="list")                    # what lenses exist
+research_personas(action="resolve", persona="legal", mode="investigation")
+  → announce to the user, honour an override
+
 research_state(action="start", question="...", mode="investigation",
                persona="legal", sub_questions=["A", "B", "C"])
   → run_id

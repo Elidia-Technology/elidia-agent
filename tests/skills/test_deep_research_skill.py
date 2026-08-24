@@ -71,14 +71,35 @@ def test_every_prerequisite_tool_is_actually_registered(frontmatter):
 
 
 def test_skill_names_no_action_the_tool_does_not_implement(raw):
-    """The failure this prevents: the model calls action='summarise' forever."""
+    """The failure this prevents: the model calls action='summarise' forever.
+
+    The skill drives two action-taking tools, so an action is valid if EITHER
+    implements it. Checking against only one enum would reject legitimate
+    research_personas calls.
+    """
+    import tools.research_personas as rp
     import tools.research_tools as rt
 
     referenced = set(re.findall(r'action="(\w+)"', raw))
-    valid = set(rt.RESEARCH_STATE_SCHEMA["parameters"]["properties"]["action"]["enum"])
+    valid = (
+        set(rt.RESEARCH_STATE_SCHEMA["parameters"]["properties"]["action"]["enum"])
+        | set(rp.RESEARCH_PERSONAS_SCHEMA["parameters"]["properties"]["action"]["enum"])
+    )
     invented = referenced - valid
     assert not invented, f"skill references non-existent actions: {sorted(invented)}"
     assert referenced, "skill documents no actions at all"
+
+
+def test_skill_tells_the_agent_to_announce_the_persona(flat):
+    """The lens must never be adopted silently — that is the ambient-chat rule
+    personas.py records, and the only reason auto-selection is acceptable here."""
+    assert "honour an override" in flat
+    assert "never be silent" in flat
+
+
+def test_skill_requires_reporting_unavailable_resources(flat):
+    """A thin run must be visible as thin."""
+    assert "resource_pack_unavailable" in flat
 
 
 def test_skill_names_no_mode_the_tool_does_not_implement(raw):
