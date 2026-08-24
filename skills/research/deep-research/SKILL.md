@@ -5,7 +5,7 @@ version: 1.0.0
 author: Elidia Agent
 license: MIT
 prerequisites:
-  tools: [research_state, research_gate, research_personas]
+  tools: [research_state, research_gate, research_personas, research_deck]
 platforms: [linux, macos, windows]
 metadata:
   elidia:
@@ -283,24 +283,48 @@ research_state(action="finish", run_id=...)
 ### The deck
 
 For anything the user will keep, share or print, produce a **single-page self-contained
-HTML report** and save it to their filesystem.
+HTML report**.
 
-**Compose it for this run.** There is no template and you should not invent one — a
-regulatory-exposure investigation and a molecular-discovery run have different shapes,
-different charts worth showing, and different things to foreground. A fixed layout forced
-over both is what makes reports look generated.
+Get the numbers first:
 
-Constraints, not markup:
+```
+research_deck(run_id=...)
+```
 
-- **One file.** Inline the CSS and JS, embed the data as JSON. It must render with no
-  network — a downloaded or offline re-open has to work.
-- **Charts from the data you recorded**, not decoration. Source distribution, confidence
-  mix, coverage per sub-question, contested points. Each should answer *"how solid is
-  this?"*
-- **Provenance visible.** Every claim shows its source and confidence so a reader can
-  check the work.
-- **Limitations as a section**, populated from the gate's unmet criteria and open gaps.
-- **Print CSS is part of it** — page breaks, charts that scale, tables that do not clip.
+That returns analytics computed from what you actually recorded — confidence mix, source
+distribution grouped by origin, coverage per sub-question, contested points and their
+resolutions, ranked candidates, claims per round — plus the mode's output contract, an
+assembled limitations list, and the constraints the file must satisfy.
+
+Use those numbers. Do not describe your own confidence in prose: *"4 of 11 claims are high
+confidence, from 3 sources, and sub-question 2 has none"* is checkable; "the evidence is
+reasonably strong" is not.
+
+**Compose the deck for this run.** There is no template, no fixed section order, and you
+should not invent one — a regulatory-exposure investigation and a molecular-discovery run
+warrant different sections and different charts. A single mould forced over both is what
+makes reports look generated.
+
+The constraints come back from the tool. The short version: one self-contained file that
+renders with **no network**, every claim showing its source and confidence, charts that
+answer *"how solid is this?"*, **limitations as a section** rather than a footnote, and
+print CSS that survives a PDF export.
+
+### Saving it
+
+Write the file with `write_file` and tell the user the path. **Local storage is the
+default** — permanent, theirs, works offline, needs no account.
+
+Two more tiers exist for sharing:
+
+| Tier | Retention | Use when |
+|---|---|---|
+| Local filesystem | permanent | always — the default |
+| AiUtils cloud | **10 days, then expires** | the user wants a shareable link |
+| Cloud locker | permanent, paid plan | not yet available — do not offer it |
+
+If you upload to the cloud tier, **say that it expires in 10 days at the moment you save
+it.** An artifact that silently disappears is worse than one that was never offered.
 
 ---
 
@@ -328,7 +352,10 @@ research_gate() → insufficient: need 3 unique sources, have 2; 1 open gap
 research_gate() → sufficient
 
 # contested claims only
-CROSS-CHECK → SYNTHESIZE → deck → research_state(action="finish")
+CROSS-CHECK → SYNTHESIZE
+research_deck(run_id=...)          # analytics for the report
+write_file(...)                    # the composed single-page HTML
+research_state(action="finish")
 ```
 
 ## Resuming
