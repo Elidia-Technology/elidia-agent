@@ -1,0 +1,256 @@
+---
+name: deep-research
+description: "Run a multi-round autonomous investigation: decompose a question, gather evidence, notice gaps, iterate, and produce a cited report. Use when one search will not answer it."
+version: 1.0.0
+author: Elidia Agent
+license: MIT
+prerequisites:
+  tools: [research_state, research_gate]
+platforms: [linux, macos, windows]
+metadata:
+  elidia:
+    tags: [Research, Investigation, Evidence, Citations, Multi-Round, Analysis]
+    related_skills: [arxiv, osint-investigation, research-paper-writing]
+---
+
+# Deep Research
+
+A single search answers a question you already know how to ask. Real research does not
+work that way: you decompose the question, gather, read, notice what is missing, and go
+again. This skill is that loop.
+
+```
+PLAN → [ GATHER → READ → REFLECT ] × N → CROSS-CHECK → SYNTHESIZE
+```
+
+**You run the loop yourself.** Every tool stays available at every step — read code, run
+an experiment, drive a browser, call a domain skill. That is the point of doing it this
+way rather than handing off to a single tool that can only search and write.
+
+## When to use this
+
+Use it when the question needs evidence from several sources, when positions conflict and
+someone has to weigh them, or when the answer must be defensible with citations.
+
+**Do not use it for a single lookup.** `web_search` costs one call; this costs many. A
+question with one factual answer does not need an investigation.
+
+## Two tools hold the parts you cannot hold yourself
+
+`research_state` remembers the run — sub-questions, retrieved sources, sourced claims,
+open gaps, rounds. Checkpointed after every change, so an interrupted run resumes.
+
+`research_gate` decides whether the evidence is enough. It is arithmetic over what you
+recorded, not an opinion.
+
+**Why they exist:** over a long loop your own judgement of "have I done enough?" drifts.
+After one round with three weak claims it is genuinely tempting to conclude. The gate is
+the check you cannot talk your way past — and that is a feature, not an obstacle.
+
+---
+
+## PLAN
+
+Decompose the question into sub-questions that are independently answerable. Prefer few
+and sharp over many and overlapping.
+
+```
+research_state(action="start",
+    question="<the question as the user asked it>",
+    mode="investigation|discovery|simulation|planning|market",
+    persona="<expert lens>",
+    sub_questions=["...", "..."])
+```
+
+Returns a `run_id`. Carry it through every subsequent call.
+
+Pick `mode` for the shape of the job — it sets what "done" means:
+
+| Mode | For | Done when |
+|---|---|---|
+| `investigation` | legal exposure, due diligence, OSINT | evidence chain complete, contradictions resolved |
+| `discovery` | bio, drug, materials | candidates generated, ranked, top ones evaluated |
+| `simulation` | case simulation, red-team | both sides argued to exhaustion |
+| `planning` | launch, GTM, strategy | options costed, risks named |
+| `market` | trading, competitive | positions supported by dated data |
+
+**The question is fixed once set.** Nothing rewrites it. If the user's objective genuinely
+changes, that is a new run — not a redefinition of this one.
+
+---
+
+## GATHER
+
+Collect candidate sources for each open gap. Use everything the domain warrants:
+
+- `web_search` / `web_extract` — always available
+- `aiutils_rag_search` — platform corpora. Call `aiutils_rag_collections` **first** and
+  choose from what actually exists; never guess a collection name.
+- Domain skills — `osint-investigation` for public records and court filings, `arxiv` for
+  papers, `huggingface-hub` for datasets
+- Any configured MCP server
+- `session_search` — you may have researched this before. Prior runs are a real source.
+
+**Record what you retrieved, as you retrieve it:**
+
+```
+research_state(action="record_sources", run_id=..., sources=["<url>", "<corpus-ref>"])
+```
+
+This is not bookkeeping. A claim can only cite a source recorded here — see READ.
+
+### Progressive retrieval
+
+Round 1 asks in the user's words. That is rarely the corpus's vocabulary. From round 2:
+
+- Rebuild queries using **the terms the retrieved evidence actually used**. A
+  pharmacologist's name for a mechanism is seldom the phrase in the question.
+- Drop collections that returned nothing useful. Spend the budget where claims are landing.
+- Record misses as well as hits — knowing where an answer is *not* narrows the next round.
+
+---
+
+## READ
+
+Extract claims from what you gathered. One pass over all sub-questions together, not one
+call each — it is cheaper and lets you see connections across them.
+
+```
+research_state(action="add_claims", run_id=..., claims=[
+  {"claim": "...", "source": "<exact recorded source>",
+   "confidence": "high|medium|low", "sub_question": "...", "contested": false}])
+```
+
+Rules that matter:
+
+- **`source` must match a source you recorded.** A claim citing anything else is rejected
+  and returned to you. This makes a fabricated citation impossible to store rather than
+  merely discouraged. If you find yourself reaching for a plausible-looking URL, that is
+  the moment to go and fetch it instead.
+- **`high` means a source states it directly and unambiguously.** Not "seems right", not
+  "everyone knows". Inflating confidence corrupts the gate and produces a report that
+  looks stronger than the evidence.
+- **Extract fewer claims when sources are thin.** Manufacturing coverage is the worst
+  outcome available to you.
+- **Mark `contested` when sources disagree.** Disagreement is a finding.
+
+---
+
+## REFLECT
+
+Read what you have against what was asked. Be honest about the gaps — concluding
+prematurely produces a confidently wrong answer, which is worse than an incomplete one.
+
+```
+research_state(action="set_gaps", run_id=..., gaps=["<still unanswered>", ...])
+research_state(action="next_round", run_id=...)
+```
+
+You may **close** a gap, or restate one still open. You may **not** invent a new topic.
+An interesting tangent can become a claim bound to no sub-question, and it will be visible
+as exactly that — but the objective does not grow to accommodate it.
+
+---
+
+## The gate
+
+```
+research_gate(run_id=...)
+```
+
+Three outcomes:
+
+| Verdict | Do |
+|---|---|
+| **sufficient** | proceed to CROSS-CHECK |
+| **insufficient, budget remains** | loop again — close the gaps it names |
+| **insufficient, budget spent** | stop, synthesize what you have, **state the unmet criteria as limitations** |
+
+The floor: ≥5 claims, ≥3 unique sources, ≥30% high-confidence, no open gaps.
+
+**If you believe the evidence is adequate and the gate disagrees, the gate is right.**
+Judging your own coverage from inside the loop is the failure mode it exists to catch.
+
+The third outcome is not a failure. A run that hit its budget and says so, with limits
+named, is honest work. A run that pretends is not.
+
+---
+
+## CROSS-CHECK
+
+Only for claims marked `contested`. For each disagreement, say what the sources actually
+disagree about and which position the evidence better supports — or that it is unresolved.
+Do not manufacture a resolution the evidence does not carry.
+
+Skip this step entirely when nothing is contested.
+
+---
+
+## SYNTHESIZE
+
+Write the report from recorded claims only.
+
+- Cite the source inline for every substantive statement
+- Give remaining uncertainty **its own section** — a report that hides its gaps is worse
+  than a shorter one that names them
+- Introduce no facts that are not in the claims
+- Match the output contract to the mode (see the PLAN table)
+
+Then close the run:
+
+```
+research_state(action="finish", run_id=...)
+```
+
+### The deck
+
+For anything the user will keep, share or print, produce a **single-page self-contained
+HTML report** and save it to their filesystem.
+
+**Compose it for this run.** There is no template and you should not invent one — a
+regulatory-exposure investigation and a molecular-discovery run have different shapes,
+different charts worth showing, and different things to foreground. A fixed layout forced
+over both is what makes reports look generated.
+
+Constraints, not markup:
+
+- **One file.** Inline the CSS and JS, embed the data as JSON. It must render with no
+  network — a downloaded or offline re-open has to work.
+- **Charts from the data you recorded**, not decoration. Source distribution, confidence
+  mix, coverage per sub-question, contested points. Each should answer *"how solid is
+  this?"*
+- **Provenance visible.** Every claim shows its source and confidence so a reader can
+  check the work.
+- **Limitations as a section**, populated from the gate's unmet criteria and open gaps.
+- **Print CSS is part of it** — page breaks, charts that scale, tables that do not clip.
+
+---
+
+## Worked shape
+
+```
+research_state(action="start", question="...", mode="investigation",
+               persona="legal", sub_questions=["A", "B", "C"])
+  → run_id
+
+# round 1
+web_search / aiutils_rag_search / osint-investigation
+research_state(action="record_sources", sources=[...])
+research_state(action="add_claims", claims=[...])
+research_state(action="set_gaps", gaps=["B unanswered"])
+research_state(action="next_round")
+research_gate() → insufficient: need 3 unique sources, have 2; 1 open gap
+
+# round 2 — queries rebuilt from round-1 vocabulary, aimed at B
+...
+research_gate() → sufficient
+
+# contested claims only
+CROSS-CHECK → SYNTHESIZE → deck → research_state(action="finish")
+```
+
+## Resuming
+
+A run survives interruption. `research_state(action="list")` shows recent runs; any
+`run_id` picks up where it stopped, with its claims, sources and gaps intact. Resume
+rather than restart.
