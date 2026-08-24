@@ -9,8 +9,9 @@ name: Build Elidia Agent Desktop
 # Required secrets (GitHub -> Settings -> Secrets and variables -> Actions):
 #   PROD_DEPLOY_KEY : private key of a dedicated deploy keypair whose public key
 #                     is in the prod server's authorized_keys (scoped to upload).
-#   PROD_HOST       : e.g. 167.86.89.198
-#   PROD_USER       : e.g. aiutils
+#   PROD_HOST       : hostname or IP of the download host (value lives in the
+#                     repo secret, never in this file — this workflow is public).
+#   PROD_USER       : SSH user for that host (likewise secret-only).
 #
 # NOTE: signing/notarization (mac hardenedRuntime + afterSign notarize.cjs,
 #       Windows code signing) is intentionally NOT wired here yet. This produces
