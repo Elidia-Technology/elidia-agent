@@ -52,6 +52,8 @@ _ELIDIA_CORE_TOOLS = [
     "session_search",
     # Deep-research loop substrate (state + sufficiency floor)
     "research_state", "research_gate", "research_personas", "research_deck",
+    # Authoritative domain sources (PubMed, trials, proteins, structures, citations)
+    "research_sources",
     # Clarifying questions
     "clarify",
     # Code execution + delegation
@@ -102,7 +104,8 @@ TOOLSETS = {
             "floor. The loop itself is agent behaviour taught by the "
             "deep-research skill; these two tools are what stop it drifting."
         ),
-        "tools": ["research_state", "research_gate", "research_personas", "research_deck"],
+        "tools": ["research_state", "research_gate", "research_personas",
+                  "research_deck", "research_sources"],
         "includes": []
     },
 
@@ -395,6 +398,7 @@ TOOLSETS = {
             "browser_vision", "browser_console", "browser_cdp", "browser_dialog",
             "todo", "memory",
             "research_state", "research_gate", "research_personas", "research_deck",
+            "research_sources",
             "session_search",
             "execute_code", "delegate_task",
         ],
@@ -414,6 +418,7 @@ TOOLSETS = {
             "vision_analyze", "image_generate",
             # Deep-research loop substrate
             "research_state", "research_gate", "research_personas", "research_deck",
+            "research_sources",
             # Skills
             "skills_list", "skill_view", "skill_manage",
             # Browser automation

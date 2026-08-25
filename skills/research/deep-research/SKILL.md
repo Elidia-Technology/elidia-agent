@@ -116,20 +116,43 @@ changes, that is a new run — not a redefinition of this one.
 Collect candidate sources for each open gap. Use everything the domain warrants:
 
 - `web_search` / `web_extract` — always available
-- `aiutils_rag_search` — platform corpora. Call `aiutils_rag_collections` **first** and
-  choose from what actually exists; never guess a collection name.
+- `research_sources` — **authoritative domain sources**: PubMed and Europe PMC
+  (biomedical literature), ClinicalTrials.gov (registered studies, with status and phase),
+  UniProt (protein function), RCSB PDB (3D structures), Crossref and OpenAlex (citations).
+  Free, no key. For any clinical, molecular, pharmacological or scholarly question these
+  return the evidence, where a web search returns what someone wrote about it.
+  Call `action="packs"` first to see what each covers.
+- `aiutils_corpus` — the platform's 68 curated corpora, ~4.4M passages (Indian law and
+  case law, IPC sections, contract clauses, medical Q&A, arXiv abstracts, company
+  profiles, CVE records). Call `action="list"` with `samples=true` **first** and choose
+  from what actually exists.
 - Domain skills — `osint-investigation` for public records and court filings, `arxiv` for
   papers, `huggingface-hub` for datasets
-- Any configured MCP server
+- Any configured MCP server — `mcp_tool` speaks stdio, StreamableHTTP and SSE with OAuth
 - `session_search` — you may have researched this before. Prior runs are a real source.
 
-**Record what you retrieved, as you retrieve it:**
+Choosing among these is your judgement. There is no mapping from question words to
+sources anywhere in the system, deliberately: "what did the trial show about the drug's
+effect on p53" wants clinical, molecular *and* literature sources at once, and no rule
+reads that from the sentence.
+
+**Record every retrieval as you make it:**
 
 ```
-research_state(action="record_sources", run_id=..., sources=["<url>", "<corpus-ref>"])
+research_state(action="record_retrieval", run_id=...,
+               origin="pubmed",              # what you queried
+               query="<what you actually asked>",
+               sources=["<id>", "<id>"])     # what it produced — empty if nothing
 ```
 
-This is not bookkeeping. A claim can only cite a source recorded here — see READ.
+This is not bookkeeping, and it does two jobs. Identifiers recorded here become
+citable, so a claim can only cite something genuinely fetched (see READ). And the
+record of *where* each source came from is what lets a later round tell a productive
+origin from a noisy one.
+
+Record misses the same way, with `sources=[]`. If an origin could not be reached at all,
+add `failed=true` — that is a different fact from finding nothing, and only one of them
+tells you anything about whether the evidence exists.
 
 ### Progressive retrieval
 
@@ -137,8 +160,24 @@ Round 1 asks in the user's words. That is rarely the corpus's vocabulary. From r
 
 - Rebuild queries using **the terms the retrieved evidence actually used**. A
   pharmacologist's name for a mechanism is seldom the phrase in the question.
-- Drop collections that returned nothing useful. Spend the budget where claims are landing.
+- Drop origins that are not earning their budget. Spend it where claims are landing.
 - Record misses as well as hits — knowing where an answer is *not* narrows the next round.
+
+Before each new round, ask what the record already shows:
+
+```
+research_state(action="retrieval_report", run_id=...)
+```
+
+It ranks every origin by **accepted claims**, not by passages returned — an origin can
+return fifty passages that support nothing while another returns two that carry the
+answer. It also lists `queries_tried` per origin, so a round does not repeat itself, and
+`no_claims_yet` for origins that have produced nothing so far.
+
+`no_claims_yet` is a list of candidates, not a verdict. An origin often appears there
+because the query used the question's wording rather than the corpus's. Try re-asking it
+in the vocabulary of the passages you *did* accept before discarding it — that reword is
+usually what turns a silent corpus into the one that answers.
 
 ---
 

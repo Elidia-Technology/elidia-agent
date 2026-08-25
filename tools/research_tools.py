@@ -167,6 +167,10 @@ class RunState:
     candidates: List[Dict[str, Any]] = field(default_factory=list)
     # Investigation mode: adjudications of claims flagged contested.
     resolutions: List[Dict[str, Any]] = field(default_factory=list)
+    # Progressive RAG (plan 5B): what was queried where, and what came back.
+    # Kept per round so a later round can see which origins earned their budget
+    # and which were queried twice for nothing.
+    retrievals: List[Dict[str, Any]] = field(default_factory=list)
     rounds_done: int = 0
     max_rounds: int = DEFAULT_MAX_ROUNDS
     started_at: float = 0.0
@@ -433,6 +437,117 @@ def _record_sources(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"run_id": state.run_id, "added": len(added), "total_sources": len(state.sources)}
 
 
+def _record_retrieval(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Record one retrieval: where it was queried, with what, and what came back.
+
+    Progressive RAG needs the negative results as much as the positive ones. A
+    corpus that returned nothing in round 1 is the reason round 2 does not
+    spend its budget there, and that is only knowable if the miss was written
+    down. ``returned_nothing`` is therefore a first-class outcome, not the
+    absence of a record.
+
+    Source identifiers produced here are registered as retrieved, so a claim
+    may cite them. That is deliberate: retrieval and "this source exists" are
+    the same event, and making the model call ``record_sources`` separately
+    invites claims rejected for citing something it genuinely did fetch.
+    """
+    origin = str(args.get("origin") or "").strip()
+    query = str(args.get("query") or "").strip()
+    if not origin:
+        return {"error": "origin is required — the corpus, source or tool queried"}
+    if not query:
+        return {"error": "query is required — what was actually asked"}
+
+    produced = [str(x).strip() for x in (args.get("sources") or []) if str(x).strip()]
+    added = [x for x in produced if x not in state.sources]
+    state.sources.extend(added)
+
+    state.retrievals.append({
+        "round": state.rounds_done,
+        "origin": origin,
+        "query": query,
+        "produced": produced,
+        "returned_nothing": not produced,
+        "failed": bool(args.get("failed")),
+    })
+    _save(state)
+    return {
+        "run_id": state.run_id,
+        "origin": origin,
+        "round": state.rounds_done,
+        "produced": len(produced),
+        "newly_citable": len(added),
+        "returned_nothing": not produced,
+    }
+
+
+def _retrieval_report(state: RunState) -> Dict[str, Any]:
+    """What each origin has actually earned, so the next round can be aimed.
+
+    Productivity is measured in **accepted claims**, not passages returned. An
+    origin can return fifty passages that survive no scrutiny while another
+    returns two that carry the answer; counting hits would send the next round
+    to the noisy one.
+
+    This reports and does not decide. Which origins to drop, and how to reword
+    a query in the vocabulary the evidence actually used, are judgements — the
+    arithmetic here just makes them answerable instead of guessed.
+    """
+    # Which origin produced each source identifier.
+    origin_of: Dict[str, str] = {}
+    for entry in state.retrievals:
+        for source in entry.get("produced", []):
+            origin_of.setdefault(source, entry["origin"])
+
+    claims_by_origin: Dict[str, int] = {}
+    for claim in state.claims:
+        origin = origin_of.get(claim.get("source", ""))
+        if origin:
+            claims_by_origin[origin] = claims_by_origin.get(origin, 0) + 1
+
+    stats: Dict[str, Dict[str, Any]] = {}
+    for entry in state.retrievals:
+        origin = entry["origin"]
+        row = stats.setdefault(origin, {
+            "origin": origin, "times_queried": 0, "passages": 0,
+            "empty_results": 0, "failures": 0, "claims_supported": 0,
+            "queries_tried": [],
+        })
+        row["times_queried"] += 1
+        row["passages"] += len(entry.get("produced", []))
+        row["empty_results"] += 1 if entry.get("returned_nothing") else 0
+        row["failures"] += 1 if entry.get("failed") else 0
+        if entry["query"] not in row["queries_tried"]:
+            row["queries_tried"].append(entry["query"])
+
+    for origin, row in stats.items():
+        row["claims_supported"] = claims_by_origin.get(origin, 0)
+
+    ranked = sorted(stats.values(),
+                    key=lambda r: (r["claims_supported"], r["passages"]),
+                    reverse=True)
+    unproductive = [r["origin"] for r in ranked
+                    if r["claims_supported"] == 0 and r["times_queried"] >= 1]
+
+    return {
+        "run_id": state.run_id,
+        "round": state.rounds_done,
+        "origins": ranked,
+        # Named as candidates, not as a decision. An origin can be right and
+        # still have produced nothing yet because the query used the question's
+        # wording rather than the corpus's.
+        "no_claims_yet": unproductive,
+        "guidance": (
+            "Origins are ranked by accepted claims, not passages returned. "
+            "Before dropping one in `no_claims_yet`, consider re-asking it in "
+            "the vocabulary the accepted passages actually used — a corpus "
+            "rarely phrases a thing the way the question does. `queries_tried` "
+            "shows what has already been asked of each, so a round does not "
+            "repeat itself."
+        ),
+    }
+
+
 def _add_claims(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
     """Record claims, rejecting any that cite a source never retrieved.
 
@@ -680,6 +795,8 @@ def handle_research_state(args: Dict[str, Any], **_kw) -> str:
 
     dispatch = {
         "record_sources": lambda: _record_sources(state, args),
+        "record_retrieval": lambda: _record_retrieval(state, args),
+        "retrieval_report": lambda: _retrieval_report(state),
         "add_claims": lambda: _add_claims(state, args),
         "set_gaps": lambda: _set_gaps(state, args),
         "add_candidates": lambda: _add_candidates(state, args),
@@ -731,11 +848,16 @@ RESEARCH_STATE_SCHEMA = {
         "properties": {
             "action": {
                 "type": "string",
-                "enum": ["start", "record_sources", "add_claims", "set_gaps",
+                "enum": ["start", "record_sources", "record_retrieval",
+                         "retrieval_report", "add_claims", "set_gaps",
                          "add_candidates", "resolve_contested",
                          "next_round", "get", "finish", "list"],
                 "description": (
-                    "start: begin a run (returns run_id) · record_sources: note what you "
+                    "start: begin a run (returns run_id) · record_retrieval: log "
+                    "where you searched, with what query, and what came back — "
+                    "including nothing · retrieval_report: which origins have "
+                    "earned their budget, measured in accepted claims · "
+                    "record_sources: note what you "
                     "actually retrieved · add_claims: store sourced findings · set_gaps: "
                     "replace the open-gap list after reflecting · add_candidates: "
                     "generate/score/evaluate candidates (DISCOVERY mode) · resolve_contested: "
@@ -762,9 +884,30 @@ RESEARCH_STATE_SCHEMA = {
             },
             "max_rounds": {"type": "integer", "description": f"start: round cap (1-{MAX_ROUNDS_CEILING}, default {DEFAULT_MAX_ROUNDS})."},
             "wall_clock_seconds": {"type": "integer", "description": f"start: time budget (60-{MAX_WALL_CLOCK_SECONDS}, default {DEFAULT_WALL_CLOCK_SECONDS})."},
+            "origin": {
+                "type": "string",
+                "description": (
+                    "record_retrieval: what was queried — a corpus name, a "
+                    "source like pubmed, or a tool. Productivity is tracked "
+                    "per origin."
+                ),
+            },
+            "failed": {
+                "type": "boolean",
+                "description": (
+                    "record_retrieval: the origin could not be reached. "
+                    "Different from returning nothing — a failure says nothing "
+                    "about whether the evidence exists."
+                ),
+            },
             "sources": {
                 "type": "array", "items": {"type": "string"},
-                "description": "record_sources: identifiers (URLs, corpus refs) you actually retrieved.",
+                "description": (
+                    "record_sources: identifiers (URLs, corpus refs) you actually "
+                    "retrieved · record_retrieval: the identifiers this query "
+                    "produced (omit or leave empty when it returned nothing — "
+                    "that is a result worth recording)."
+                ),
             },
             "claims": {
                 "type": "array",
