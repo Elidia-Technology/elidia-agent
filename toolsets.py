@@ -354,6 +354,7 @@ TOOLSETS = {
             "aiutils_rag_collections", "aiutils_rag_documents",
             "aiutils_model_for_task",
             "aiutils_files",
+            "aiutils_corpus",
         ],
         "includes": []
     },
