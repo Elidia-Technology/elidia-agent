@@ -183,9 +183,128 @@ def compute_analytics(state: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _publish(args: Dict[str, Any]) -> str:
+    """Upload a written deck so it outlives the session that produced it.
+
+    Tier A (local) is the default and always works: the agent writes the file
+    and the user owns it. This is tier B — the same file kept server-side so it
+    can be reopened from another machine, another session, or shared.
+
+    Retention is reported from what the server actually did, never from what
+    this tool expects. A deck is kept indefinitely for an account with a vault
+    and deleted after 10 days without one, and the difference is the account's,
+    not the caller's to predict. An artifact that silently disappears in ten
+    days is worse than one that was never offered, so the answer says which
+    happened in plain words.
+    """
+    import os
+
+    from tools.registry import tool_error
+    from tools import aiutils_client
+    from tools.research_tools import _load
+
+    run_id = str(args.get("run_id") or "").strip()
+    path = os.path.expanduser(str(args.get("path") or "").strip())
+    logger.debug(f"Entered into _publish: run_id={run_id}, path={path}")
+
+    if not run_id:
+        return tool_error("run_id is required")
+    if not path:
+        return tool_error(
+            "path is required — write the deck with write_file first, then "
+            "publish that file"
+        )
+    if not os.path.isfile(path):
+        return tool_error(f"No such file: {path}")
+
+    state = _load(run_id)
+    if state is None:
+        return tool_error(f"no research run {run_id!r}")
+
+    # Recorded so an artifact listing is readable. A filename and a timestamp
+    # cannot tell two investigations apart months later.
+    metadata = {
+        "run_id": run_id,
+        "question": state.question,
+        "mode": state.mode,
+        "persona": state.persona,
+        "claims": len(state.claims),
+        "sources": len(state.sources),
+        "rounds": state.rounds_done,
+    }
+
+    try:
+        record = aiutils_client.get_client().files.upload(
+            path, purpose="research_deck", metadata=metadata)
+    except Exception as exc:
+        logger.warning("deck publish failed: %s", exc)
+        handled = aiutils_client.handle_sdk_error(exc, action="publish deck")
+        return tool_error(
+            handled or
+            f"Could not publish the deck: {exc}. The local file at {path} is "
+            f"unaffected and still readable."
+        )
+
+    vaulted = bool(record.get("vaulted"))
+    return json.dumps({
+        "id": record.get("id"),
+        "run_id": run_id,
+        "question": state.question,
+        "local_path": path,
+        "bytes": record.get("bytes_original"),
+        "vaulted": vaulted,
+        "expires_at": record.get("expires_at"),
+        "encrypted": record.get("encrypted"),
+        # Say it plainly. This is the sentence the user needs to hear.
+        "retention": (
+            "Kept indefinitely — this account has a vault."
+            if vaulted else
+            "This copy is deleted 10 days after upload. The local file at "
+            f"{path} is permanent and unaffected."
+        ),
+        "reopen_with": "research_deck action='list' to find it again",
+    }, indent=2, default=str)
+
+
+def _list_published(args: Dict[str, Any]) -> str:
+    """Decks published from this account, so an old one can be found again."""
+    from tools.registry import tool_error
+    from tools import aiutils_client
+
+    logger.debug("Entered into _list_published")
+    try:
+        artifacts = aiutils_client.get_client().files.artifacts(
+            limit=int(args.get("limit") or 50))
+    except Exception as exc:
+        logger.warning("artifact listing failed: %s", exc)
+        handled = aiutils_client.handle_sdk_error(exc, action="list artifacts")
+        return tool_error(handled or f"Could not list published decks: {exc}")
+
+    if not artifacts:
+        return tool_error(
+            "No decks have been published from this account. Write one with "
+            "write_file, then research_deck action='publish'."
+        )
+
+    return json.dumps({
+        "count": len(artifacts),
+        "artifacts": artifacts,
+    }, indent=2, default=str)
+
+
 def _handle(args: Dict[str, Any], **_kw) -> str:
     from tools.registry import tool_error
     from tools.research_tools import _load, evaluate, mode_spec
+
+    # Default is the analytics call, which is what every existing caller does.
+    action = str(args.get("action") or "analytics").strip().lower()
+    if action == "publish":
+        return _publish(args)
+    if action == "list":
+        return _list_published(args)
+    if action != "analytics":
+        return tool_error(
+            f"unknown action {action!r}. Valid: analytics, publish, list")
 
     run_id = str(args.get("run_id") or "").strip()
     logger.debug(f"Entered into research_deck._handle: run_id={run_id}")
@@ -251,14 +370,41 @@ RESEARCH_DECK_SCHEMA = {
         "and different charts. Use these numbers so every chart answers 'how "
         "solid is this?' rather than decorating the page.\n\n"
         "Then write a single self-contained HTML file with write_file and tell "
-        "the user its path."
+        "the user its path.\n\n"
+        "action='publish' uploads that file so it outlives the session — "
+        "reopenable from another machine or shared. The local file stays "
+        "permanent and untouched either way. Tell the user what the response "
+        "says about retention: without a vault the published copy is deleted "
+        "after 10 days, and a copy that vanishes unannounced is worse than one "
+        "never offered.\n\n"
+        "action='list' finds decks published earlier, including from other "
+        "sessions."
     ),
     "parameters": {
         "type": "object",
         "properties": {
-            "run_id": {"type": "string", "description": "The research run to report on."},
+            "action": {
+                "type": "string",
+                "enum": ["analytics", "publish", "list"],
+                "description": (
+                    "analytics (default): numbers for composing the report · "
+                    "publish: upload a written deck · list: decks published before"
+                ),
+            },
+            "run_id": {
+                "type": "string",
+                "description": "analytics/publish: the research run to report on.",
+            },
+            "path": {
+                "type": "string",
+                "description": "publish: the HTML file you wrote with write_file.",
+            },
+            "limit": {
+                "type": "integer",
+                "description": "list: maximum decks to return (default 50).",
+            },
         },
-        "required": ["run_id"],
+        "required": [],
     },
 }
 

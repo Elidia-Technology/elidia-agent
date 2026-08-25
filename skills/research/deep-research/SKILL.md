@@ -352,18 +352,30 @@ print CSS that survives a PDF export.
 ### Saving it
 
 Write the file with `write_file` and tell the user the path. **Local storage is the
-default** — permanent, theirs, works offline, needs no account.
+default** — permanent, theirs, works offline, needs no account. Always do this.
 
-Two more tiers exist for sharing:
+To make it outlive the session — reopenable from another machine, or shareable — publish
+it as well:
 
-| Tier | Retention | Use when |
-|---|---|---|
-| Local filesystem | permanent | always — the default |
-| AiUtils cloud | **10 days, then expires** | the user wants a shareable link |
-| Cloud locker | permanent, paid plan | not yet available — do not offer it |
+```
+research_deck(action="publish", run_id=..., path="<the file you just wrote>")
+```
 
-If you upload to the cloud tier, **say that it expires in 10 days at the moment you save
-it.** An artifact that silently disappears is worse than one that was never offered.
+| Tier | Retention |
+|---|---|
+| Local filesystem | permanent, always — the default |
+| Published copy, no vault | **deleted 10 days after upload** |
+| Published copy, account has a vault | permanent, and encrypted under the user's own key |
+
+Which of the two applies is the account's, not something to predict: the response tells
+you, in its `retention` field. **Repeat that sentence to the user at the moment you
+publish.** A copy that silently disappears after ten days is worse than one that was
+never offered.
+
+The local file is unaffected either way, including when publishing fails.
+
+`research_deck(action="list")` finds decks published earlier — including from other
+sessions, which is the point of publishing at all.
 
 ---
 
