@@ -338,9 +338,23 @@ def _handle(args: Dict[str, Any], **_kw) -> str:
         if not c["resolved"]:
             limitations.append(f"Contradiction left unresolved: {c['claim']}")
 
+    # Mode-specific material, so the deck can render what the run actually
+    # produced rather than the agent recalling it. Empty for modes that do not
+    # use them — an investigation has no options, and pretending otherwise
+    # would put an empty section in every report.
+    mode_material = {}
+    if raw.get("positions"):
+        mode_material["positions"] = raw["positions"]
+    if raw.get("options"):
+        mode_material["options"] = raw["options"]
+    if raw.get("falsifier"):
+        mode_material["falsifier"] = raw["falsifier"]
+
     return json.dumps({
         "run_id": run_id,
+        "mode": raw.get("mode"),
         "analytics": analytics,
+        "mode_material": mode_material,
         "claims": raw.get("claims", []),
         "gate": {
             "sufficient": gate["sufficient"],

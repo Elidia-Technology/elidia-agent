@@ -110,6 +110,12 @@ MODE_SPECS: Dict[str, Dict[str, Any]] = {
         ],
     },
     "simulation": {
+        # Two sides minimum, or it is not a simulation. Each argued at its
+        # strongest and with its own weaknesses named — the mode exists to
+        # argue against itself, and a run that stops after stating both
+        # positions weakly has produced a summary that splits the difference.
+        "min_positions": 2,
+        "requires_positions_argued": True,
         "output_sections": [
             "Each position argued at its strongest",
             "Likely outcome and why",
@@ -118,6 +124,10 @@ MODE_SPECS: Dict[str, Dict[str, Any]] = {
         ],
     },
     "planning": {
+        # An option with no cost is a wish; an option with no named risk is a
+        # plan nobody has stress-tested. One option is not a choice.
+        "min_options": 2,
+        "requires_options_costed": True,
         "output_sections": [
             "Options, each costed",
             "Trade-offs",
@@ -127,11 +137,17 @@ MODE_SPECS: Dict[str, Dict[str, Any]] = {
         ],
     },
     "market": {
+        # A market claim without a date is unreadable a month later, and a
+        # projection presented as a measurement is the failure mode of the
+        # whole genre. A thesis that nothing could falsify is not a finding.
+        "requires_dated_claims": True,
+        "requires_falsifier": True,
         "output_sections": [
             "Thesis with dated supporting data",
             "Risk",
             "What would falsify the thesis",
             "Limitations",
+            "This is research synthesis, not investment advice",
         ],
     },
 }
@@ -167,6 +183,14 @@ class RunState:
     candidates: List[Dict[str, Any]] = field(default_factory=list)
     # Investigation mode: adjudications of claims flagged contested.
     resolutions: List[Dict[str, Any]] = field(default_factory=list)
+    # Simulation mode: the sides being argued. Each must be put at its
+    # strongest AND have its weaknesses named before the run can conclude.
+    positions: List[Dict[str, Any]] = field(default_factory=list)
+    # Planning mode: the courses of action, each costed with its risk named.
+    options: List[Dict[str, Any]] = field(default_factory=list)
+    # Market mode: what would prove the thesis wrong. A thesis nothing could
+    # falsify is not a finding.
+    falsifier: str = ""
     # Progressive RAG (plan 5B): what was queried where, and what came back.
     # Kept per round so a later round can see which origins earned their budget
     # and which were queried twice for nothing.
@@ -313,6 +337,87 @@ def evaluate(state: RunState) -> Dict[str, Any]:
                 "generating and ranking is not evaluating"
             )
 
+    min_pos = spec.get("min_positions")
+    if min_pos:
+        if len(state.positions) < min_pos:
+            unmet.append(
+                f"need {min_pos} positions, have {len(state.positions)} — "
+                "a simulation with one side is not a simulation"
+            )
+        if spec.get("requires_positions_argued"):
+            # The mode's whole purpose: argue each side at its strongest, then
+            # name what is wrong with it. A position left unargued or
+            # unchallenged means the run stopped at a summary that splits the
+            # difference, which is the outcome this exists to prevent.
+            unargued = [p for p in state.positions if not (p.get("argument") or "").strip()]
+            if unargued:
+                unmet.append(
+                    f"{len(unargued)} position(s) not yet argued: "
+                    + ", ".join(p["name"] for p in unargued[:3])
+                    + " — each side must be put at its strongest before concluding"
+                )
+            unchallenged = [p for p in state.positions if not p.get("weaknesses")]
+            if unchallenged:
+                unmet.append(
+                    f"{len(unchallenged)} position(s) with no weakness named: "
+                    + ", ".join(p["name"] for p in unchallenged[:3])
+                    + " — a position argued with no weaknesses has not been tested"
+                )
+
+    min_opt = spec.get("min_options")
+    if min_opt:
+        if len(state.options) < min_opt:
+            unmet.append(
+                f"need {min_opt} options, have {len(state.options)} — "
+                "one option is not a choice"
+            )
+        if spec.get("requires_options_costed"):
+            uncosted = [o for o in state.options if not (o.get("cost") or "").strip()]
+            if uncosted:
+                unmet.append(
+                    f"{len(uncosted)} option(s) uncosted: "
+                    + ", ".join(o["name"] for o in uncosted[:3])
+                    + " — an option with no cost is a wish"
+                )
+            unrisked = [o for o in state.options if not (o.get("risk") or "").strip()]
+            if unrisked:
+                unmet.append(
+                    f"{len(unrisked)} option(s) with no risk named: "
+                    + ", ".join(o["name"] for o in unrisked[:3])
+                    + " — planning mode requires the risk that would sink each"
+                )
+
+    if spec.get("requires_dated_claims"):
+        # A market figure without a date is unreadable a month later, and a
+        # projection presented as a measurement is the failure mode of the
+        # entire genre. Both are structural facts about the record, so both
+        # are checked here rather than hoped for in the prompt.
+        undated = [
+            claim for claim in state.claims
+            if not (claim.get("as_of") or "").strip()
+        ]
+        if undated:
+            unmet.append(
+                f"{len(undated)} claim(s) carry no date — market mode requires "
+                "every figure dated, so a reader can tell how stale it is"
+            )
+        unbased = [
+            claim for claim in state.claims
+            if (claim.get("basis") or "").strip().lower() not in ("measured", "projected")
+        ]
+        if unbased:
+            unmet.append(
+                f"{len(unbased)} claim(s) do not say whether they are measured or "
+                "projected — presenting a projection as a measurement is the "
+                "failure this mode exists to prevent"
+            )
+
+    if spec.get("requires_falsifier") and not (state.falsifier or "").strip():
+        unmet.append(
+            "no falsifier recorded — market mode requires stating what "
+            "observation would prove the thesis wrong (action='set_falsifier')"
+        )
+
     # Budgets are separate from sufficiency: they say whether the run MAY
     # continue, not whether it SHOULD stop. A run can be simultaneously
     # insufficient and out of budget — that is an honest, reportable outcome.
@@ -451,6 +556,7 @@ def _record_retrieval(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
     the same event, and making the model call ``record_sources`` separately
     invites claims rejected for citing something it genuinely did fetch.
     """
+    logger.debug(f"Entered into _record_retrieval: run_id={state.run_id}")
     origin = str(args.get("origin") or "").strip()
     query = str(args.get("query") or "").strip()
     if not origin:
@@ -493,6 +599,7 @@ def _retrieval_report(state: RunState) -> Dict[str, Any]:
     a query in the vocabulary the evidence actually used, are judgements — the
     arithmetic here just makes them answerable instead of guessed.
     """
+    logger.debug(f"Entered into _retrieval_report: run_id={state.run_id}")
     # Which origin produced each source identifier.
     origin_of: Dict[str, str] = {}
     for entry in state.retrievals:
@@ -582,14 +689,23 @@ def _add_claims(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
         confidence = str(raw.get("confidence") or "medium").strip().lower()
         if confidence not in VALID_CONFIDENCE:
             confidence = "medium"
-        accepted.append({
+        entry = {
             "claim": text,
             "source": source,
             "confidence": confidence,
             "sub_question": str(raw.get("sub_question") or "").strip(),
             "contested": bool(raw.get("contested")),
             "round": state.rounds_done,
-        })
+        }
+        # Market mode requires these; every other mode ignores them. Stored
+        # whenever supplied so a run that changes mode does not lose them.
+        as_of = str(raw.get("as_of") or "").strip()
+        if as_of:
+            entry["as_of"] = as_of
+        basis = str(raw.get("basis") or "").strip().lower()
+        if basis in ("measured", "projected"):
+            entry["basis"] = basis
+        accepted.append(entry)
 
     state.claims.extend(accepted)
     if rejected:
@@ -671,6 +787,124 @@ def _add_candidates(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
         "evaluated": sum(1 for c in state.candidates if c.get("evaluated")),
         "ranking": [{"name": c["name"], "score": c["score"]} for c in ranked[:10]],
     }
+
+
+def _add_positions(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Record or update the sides being argued in a simulation.
+
+    Keyed by name so a later round can strengthen an argument or add a
+    weakness to a position already on the table, rather than duplicating it —
+    arguing a side well is usually a separate pass from naming it.
+
+    Nothing here judges the *quality* of an argument; that is not something
+    arithmetic can see. What it does enforce is that a position cannot be
+    quietly left unargued: the gate counts positions missing an argument or a
+    weakness, and refuses to let the run stop while any remain.
+    """
+    logger.debug(f"Entered into _add_positions: run_id={state.run_id}")
+    by_name = {p.get("name"): p for p in state.positions}
+    added, updated, rejected = 0, 0, []
+
+    for raw in (args.get("positions") or []):
+        if not isinstance(raw, dict):
+            rejected.append({"reason": "not an object", "value": str(raw)[:120]})
+            continue
+        name = str(raw.get("name") or "").strip()
+        if not name:
+            rejected.append({"reason": "position has no name"})
+            continue
+
+        entry = by_name.get(name)
+        if entry is None:
+            entry = {"name": name, "argument": "", "weaknesses": [],
+                     "round": state.rounds_done}
+            state.positions.append(entry)
+            by_name[name] = entry
+            added += 1
+        else:
+            updated += 1
+
+        if raw.get("argument"):
+            entry["argument"] = str(raw["argument"]).strip()
+        incoming = raw.get("weaknesses") or []
+        if isinstance(incoming, str):
+            incoming = [incoming]
+        for weakness in incoming:
+            text_ = str(weakness).strip()
+            if text_ and text_ not in entry["weaknesses"]:
+                entry["weaknesses"].append(text_)
+
+    _save(state)
+    unargued = [p["name"] for p in state.positions if not p.get("argument")]
+    unchallenged = [p["name"] for p in state.positions if not p.get("weaknesses")]
+    return {
+        "run_id": state.run_id,
+        "added": added, "updated": updated, "rejected": rejected,
+        "total_positions": len(state.positions),
+        "missing_argument": unargued,
+        "missing_weaknesses": unchallenged,
+    }
+
+
+def _add_options(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Record or update the options in a planning run.
+
+    Cost and risk are separate fields rather than free prose because the gate
+    has to be able to tell whether they are present. An option costed "TBD" is
+    still uncosted, and the model can see that in the response.
+    """
+    logger.debug(f"Entered into _add_options: run_id={state.run_id}")
+    by_name = {o.get("name"): o for o in state.options}
+    added, updated, rejected = 0, 0, []
+
+    for raw in (args.get("options") or []):
+        if not isinstance(raw, dict):
+            rejected.append({"reason": "not an object", "value": str(raw)[:120]})
+            continue
+        name = str(raw.get("name") or "").strip()
+        if not name:
+            rejected.append({"reason": "option has no name"})
+            continue
+
+        entry = by_name.get(name)
+        if entry is None:
+            entry = {"name": name, "cost": "", "risk": "", "trade_offs": "",
+                     "round": state.rounds_done}
+            state.options.append(entry)
+            by_name[name] = entry
+            added += 1
+        else:
+            updated += 1
+
+        for field_name in ("cost", "risk", "trade_offs"):
+            if raw.get(field_name):
+                entry[field_name] = str(raw[field_name]).strip()
+
+    _save(state)
+    return {
+        "run_id": state.run_id,
+        "added": added, "updated": updated, "rejected": rejected,
+        "total_options": len(state.options),
+        "missing_cost": [o["name"] for o in state.options if not o.get("cost")],
+        "missing_risk": [o["name"] for o in state.options if not o.get("risk")],
+    }
+
+
+def _set_falsifier(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Record what would prove the thesis wrong.
+
+    Required before a market run can conclude. A thesis with no stated
+    falsifier cannot be checked by the reader, and cannot be checked by the
+    author either — which is how a projection becomes a conviction.
+    """
+    logger.debug(f"Entered into _set_falsifier: run_id={state.run_id}")
+    falsifier = str(args.get("falsifier") or "").strip()
+    if not falsifier:
+        return {"error": "falsifier is required — what observation would prove "
+                         "this thesis wrong?"}
+    state.falsifier = falsifier
+    _save(state)
+    return {"run_id": state.run_id, "falsifier": falsifier}
 
 
 def _resolve_contested(state: RunState, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -800,6 +1034,9 @@ def handle_research_state(args: Dict[str, Any], **_kw) -> str:
         "add_claims": lambda: _add_claims(state, args),
         "set_gaps": lambda: _set_gaps(state, args),
         "add_candidates": lambda: _add_candidates(state, args),
+        "add_positions": lambda: _add_positions(state, args),
+        "add_options": lambda: _add_options(state, args),
+        "set_falsifier": lambda: _set_falsifier(state, args),
         "resolve_contested": lambda: _resolve_contested(state, args),
         "next_round": lambda: _next_round(state),
         "finish": lambda: _finish(state),
@@ -850,14 +1087,20 @@ RESEARCH_STATE_SCHEMA = {
                 "type": "string",
                 "enum": ["start", "record_sources", "record_retrieval",
                          "retrieval_report", "add_claims", "set_gaps",
-                         "add_candidates", "resolve_contested",
+                         "add_candidates", "add_positions",
+                         "add_options", "set_falsifier", "resolve_contested",
                          "next_round", "get", "finish", "list"],
                 "description": (
                     "start: begin a run (returns run_id) · record_retrieval: log "
                     "where you searched, with what query, and what came back — "
                     "including nothing · retrieval_report: which origins have "
                     "earned their budget, measured in accepted claims · "
-                    "record_sources: note what you "
+                    "add_positions: simulation — the "
+                    "sides being argued, each at its strongest with its own "
+                    "weaknesses named · add_options: planning — each option "
+                    "with its cost and the risk that would sink it · "
+                    "set_falsifier: market — what observation would prove the "
+                    "thesis wrong · record_sources: note what you "
                     "actually retrieved · add_claims: store sourced findings · set_gaps: "
                     "replace the open-gap list after reflecting · add_candidates: "
                     "generate/score/evaluate candidates (DISCOVERY mode) · resolve_contested: "
@@ -884,6 +1127,31 @@ RESEARCH_STATE_SCHEMA = {
             },
             "max_rounds": {"type": "integer", "description": f"start: round cap (1-{MAX_ROUNDS_CEILING}, default {DEFAULT_MAX_ROUNDS})."},
             "wall_clock_seconds": {"type": "integer", "description": f"start: time budget (60-{MAX_WALL_CLOCK_SECONDS}, default {DEFAULT_WALL_CLOCK_SECONDS})."},
+            "positions": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": (
+                    "add_positions (simulation): [{name, argument, weaknesses:[...]}]. "
+                    "The gate refuses to let the run stop while any position "
+                    "lacks an argument or a named weakness."
+                ),
+            },
+            "options": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": (
+                    "add_options (planning): [{name, cost, risk, trade_offs}]. "
+                    "cost and risk are required by the gate — an option with "
+                    "no cost is a wish."
+                ),
+            },
+            "falsifier": {
+                "type": "string",
+                "description": (
+                    "set_falsifier (market): the observation that would prove "
+                    "the thesis wrong."
+                ),
+            },
             "origin": {
                 "type": "string",
                 "description": (

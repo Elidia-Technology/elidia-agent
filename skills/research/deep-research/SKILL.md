@@ -292,6 +292,65 @@ optimization — do that rather than estimating.
 
 ---
 
+### Simulation — argue each side at its strongest, then break it
+
+The mode exists to argue against itself. Record every side, and for each one both the
+best case that can be made for it and what is wrong with it:
+
+```
+research_state(action="add_positions", run_id=...,
+               positions=[{"name": "Plaintiff", "argument": "<the strongest form>",
+                           "weaknesses": ["<what undermines it>"]}])
+```
+
+The gate will not let the run stop while any position lacks an argument or a named
+weakness, and it requires at least two. That is deliberate: a simulation that stops
+early produces a summary splitting the difference, which is the one output this mode
+must never give. Put the case you find least persuasive at its strongest anyway — if you
+cannot, you do not yet understand it well enough to conclude against it.
+
+### Planning — cost every option, name what would sink it
+
+```
+research_state(action="add_options", run_id=...,
+               options=[{"name": "Build in-house", "cost": "<time, money, people>",
+                         "risk": "<what would sink this>", "trade_offs": "..."}])
+```
+
+Two options minimum — one option is not a choice. The gate requires a cost and a risk on
+each: an option with no cost is a wish, and one with no named risk has not been
+stress-tested. "TBD" is not a cost; if you genuinely cannot cost it, say so as a
+limitation rather than filling the field.
+
+### Market — date everything, and say what would prove you wrong
+
+Every claim needs `as_of` (when the figure was true) and `basis` (`measured` or
+`projected`):
+
+```
+research_state(action="add_claims", run_id=..., claims=[{
+    "claim": "Revenue grew 12% year on year",
+    "source": "<retrieved source>", "confidence": "high",
+    "as_of": "2026-Q2", "basis": "measured"}])
+```
+
+And before the run can conclude:
+
+```
+research_state(action="set_falsifier", run_id=...,
+               falsifier="<what observation would prove this thesis wrong>")
+```
+
+A figure without a date is unreadable a month later. A projection presented as a
+measurement is the failure mode of this entire genre, so the gate checks both. A thesis
+nothing could falsify is not a finding.
+
+**This is research synthesis, not investment advice**, and the report must say so. You
+are assembling dated evidence and stating what would overturn it — not recommending that
+anyone buy or sell anything.
+
+---
+
 ## CROSS-CHECK
 
 Only for claims marked `contested`. For each disagreement, say what the sources actually

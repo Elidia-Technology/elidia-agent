@@ -198,13 +198,29 @@ def test_candidate_without_a_name_is_rejected(rt):
     assert out["added"] == 0
 
 
-# ── the other three modes are unaffected ───────────────────────────────
+# ── the other three modes now have floors of their own ─────────────────
+# This test previously asserted that simulation, planning and market stopped on
+# the shared floor alone. That was true, and it was the gap DR-6 closed: those
+# modes had an output contract with nothing enforcing it, so a run could stop
+# having done none of what the mode is for. Clearing the shared floor is now
+# necessary but no longer sufficient for them.
+#
+# The criteria themselves are exercised in test_modes_sim_plan_market.py; what
+# this asserts is the boundary — that each still has something left to do.
 
-@pytest.mark.parametrize("mode", ["simulation", "planning", "market"])
-def test_other_modes_stop_on_the_shared_floor_alone(rt, mode):
+@pytest.mark.parametrize("mode,expected", [
+    ("simulation", "simulation"),
+    ("planning", "option"),
+    ("market", "falsifier"),
+])
+def test_the_three_contract_modes_require_more_than_the_shared_floor(rt, mode, expected):
     run_id = _start(rt, mode)
     _clear_floor(rt, run_id)
-    assert _gate(rt, run_id)["sufficient"] is True
+
+    gate = _gate(rt, run_id)
+    assert gate["sufficient"] is False, (
+        f"{mode} cleared the gate having recorded none of what the mode is for")
+    assert expected in " ".join(gate["unmet"]).lower()
 
 
 # ── output contracts ───────────────────────────────────────────────────
