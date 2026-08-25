@@ -61,6 +61,7 @@ import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { DisclosureRow } from '@/components/chat/disclosure-row'
 import { GeneratedImageProvider, useGeneratedImageContext } from '@/components/chat/generated-image-context'
 import { ImageGenerationPlaceholder } from '@/components/chat/image-generation-placeholder'
+import { useAccount } from '@/app/hooks/use-account'
 import { Intro, type IntroProps } from '@/components/chat/intro'
 import { AssistantAvatar, UserAvatar } from '@/components/chat/message-avatar'
 import { PreviewAttachment } from '@/components/chat/preview-attachment'
@@ -676,6 +677,7 @@ const UserMessage: FC<{
   const content = useAuiState(s => s.message.content)
   const messageText = messageContentText(content)
   const threadRunning = useAuiState(s => s.thread.isRunning)
+  const { account } = useAccount()
 
   const latestUserId = useAuiState(s => {
     for (let i = s.thread.messages.length - 1; i >= 0; i--) {
@@ -762,7 +764,7 @@ const UserMessage: FC<{
                 sibling inside it would land the avatar in the edit target and
                 inside the two-line clamp. */}
             <div className="relative flex w-full items-start gap-2.5">
-              <UserAvatar className="mt-0.5" />
+              <UserAvatar account={account} className="mt-0.5" />
               {threadRunning ? (
                 <div className={bubbleClassName}>{bubbleContent}</div>
               ) : (

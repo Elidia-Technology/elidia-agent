@@ -283,13 +283,21 @@ AIUTILS_FILES_SCHEMA = {
 }
 
 
-def check_aiutils_files_requirements() -> Tuple[bool, str]:
-    """Available when the AiUtils Developer API is configured."""
+def check_aiutils_files_requirements() -> bool:
+    """Available when the AiUtils Developer API is configured.
+
+    Returns a plain bool, which is the registry's contract. It used to be
+    annotated Tuple[bool, str] and return a tuple on the failure path — and a
+    non-empty tuple is TRUTHY, so `(False, "unavailable")` advertised the tool
+    as available at exactly the moment it was not.
+    """
+    logger.debug("Entered into check_aiutils_files_requirements")
     try:
         from tools import aiutils_client
-        return aiutils_client.check_aiutils_requirements()
+        return bool(aiutils_client.check_aiutils_requirements())
     except Exception as exc:
-        return False, f"AiUtils file storage unavailable: {exc}"
+        logger.warning("AiUtils file storage unavailable: %s", exc)
+        return False
 
 
 from tools.registry import registry, tool_error  # noqa: E402

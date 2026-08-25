@@ -231,3 +231,43 @@ def test_unknown_action_names_the_valid_ones(ac, fake_client):
     fake_client(_FakeRag())
     out = ac.handle_aiutils_corpus({"action": "teleport"})
     assert "list" in out and "search" in out
+
+
+# ── the registry contract ──────────────────────────────────────────────
+
+def test_check_fn_returns_a_plain_bool_not_a_tuple():
+    """The registry tests truthiness, and every non-empty tuple is truthy.
+
+    This shipped returning `(False, "unavailable")` on its failure path, which
+    the registry read as True — advertising the tool as available at exactly
+    the moment its own check had failed. Asserted for all three AiUtils tools
+    because they shared the same mistake.
+    """
+    from tools.aiutils_account import check_aiutils_account_requirements
+    from tools.aiutils_corpus import check_aiutils_corpus_requirements
+    from tools.aiutils_files import check_aiutils_files_requirements
+
+    for name, fn in (
+        ("files", check_aiutils_files_requirements),
+        ("corpus", check_aiutils_corpus_requirements),
+        ("account", check_aiutils_account_requirements),
+    ):
+        value = fn()
+        assert isinstance(value, bool), (
+            f"{name} check_fn returned {type(value).__name__}; the registry "
+            f"treats a (False, reason) tuple as available"
+        )
+
+
+def test_a_broken_client_reports_unavailable(monkeypatch):
+    """The failure path specifically — that is where the tuple used to leak."""
+    import tools.aiutils_corpus as module
+    from tools import aiutils_client
+
+    def _explode():
+        raise RuntimeError("SDK import failed")
+
+    monkeypatch.setattr(aiutils_client, "check_aiutils_requirements", _explode)
+
+    result = module.check_aiutils_corpus_requirements()
+    assert result is False, f"a broken client reported {result!r}"

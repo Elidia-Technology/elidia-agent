@@ -72,13 +72,20 @@ AIUTILS_ACCOUNT_SCHEMA = {
 }
 
 
-def check_aiutils_account_requirements() -> Tuple[bool, str]:
-    """Available when the AiUtils Developer API is configured."""
+def check_aiutils_account_requirements() -> bool:
+    """Available when the AiUtils Developer API is configured.
+
+    A plain bool — the registry tests truthiness, and a `(False, "reason")`
+    tuple is truthy, which would advertise this tool as available when the
+    check had in fact failed.
+    """
+    logger.debug("Entered into check_aiutils_account_requirements")
     try:
         from tools import aiutils_client
-        return aiutils_client.check_aiutils_requirements()
+        return bool(aiutils_client.check_aiutils_requirements())
     except Exception as exc:
-        return False, f"AiUtils account lookup unavailable: {exc}"
+        logger.warning("AiUtils account lookup unavailable: %s", exc)
+        return False
 
 
 from tools.registry import registry, tool_error  # noqa: E402
