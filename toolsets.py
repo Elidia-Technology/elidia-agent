@@ -358,6 +358,7 @@ TOOLSETS = {
             "aiutils_model_for_task",
             "aiutils_files",
             "aiutils_corpus",
+            "aiutils_account",
         ],
         "includes": []
     },
