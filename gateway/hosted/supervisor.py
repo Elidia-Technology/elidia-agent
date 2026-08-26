@@ -169,6 +169,10 @@ class Supervisor:
         self._validate_tenant_id(tenant_id)
         return self._tenants_dir / tenant_id
 
+    def backend_origin(self, backend: TenantBackend) -> str:
+        """Return the origin URL for a running backend."""
+        return f"http://{self._config.host}:{backend.port}"
+
     # ------------------------------------------------------------------
     # Internals
     # ------------------------------------------------------------------

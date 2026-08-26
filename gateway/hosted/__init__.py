@@ -7,6 +7,7 @@ core ships unchanged while each tenant gets OS-level isolation.
 
 from gateway.hosted.proxy import proxy_to_backend
 from gateway.hosted.router import JwtConfig, JwtError, TenantResolver
+from gateway.hosted.server import HostedGateway, create_gateway_app
 from gateway.hosted.supervisor import (
     Supervisor,
     SupervisorConfig,
@@ -21,4 +22,6 @@ __all__ = [
     "JwtConfig",
     "JwtError",
     "TenantResolver",
+    "HostedGateway",
+    "create_gateway_app",
 ]
