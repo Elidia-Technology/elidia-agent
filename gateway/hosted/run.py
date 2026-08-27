@@ -20,6 +20,10 @@ Configuration (environment only — no secrets in code):
 * ``HOSTED_GATEWAY_TENANTS_DIR`` (optional) tenant-home root (default ``<ELIDIA_HOME>/hosted-tenants``)
 * ``HOSTED_GATEWAY_BACKEND_PORT_MIN`` / ``_MAX`` (optional) per-tenant backend port range
 * ``API_SERVER_MODEL_NAME``      (optional) model name passed to each backend
+* ``HOSTED_GATEWAY_PROVISION_URL``  (optional) internal provision endpoint; enables
+  per-tenant aiutils key provisioning (developer-wallet billing, plan §6.4)
+* ``PROVISION_INTERNAL_TOKEN``      (optional) the ``X-Provision-Token`` secret for
+  that endpoint; must be set iff ``HOSTED_GATEWAY_PROVISION_URL`` is set
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ from typing import Mapping, Optional
 
 from aiohttp import web
 
+from gateway.hosted.provisioning import KeyProvisioner, ProvisionerConfig
 from gateway.hosted.router import JwtConfig, TenantResolver
 from gateway.hosted.server import create_gateway_app
 from gateway.hosted.supervisor import Supervisor, SupervisorConfig
@@ -60,6 +65,8 @@ class HostedGatewayConfig:
     port: int = DEFAULT_PORT
     backend_port_range: tuple = (DEFAULT_BACKEND_PORT_MIN, DEFAULT_BACKEND_PORT_MAX)
     model_name: str = ""
+    provision_url: str = ""
+    provision_token: str = ""
 
 
 class ConfigError(ValueError):
@@ -120,6 +127,14 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
     scope = (env.get("HOSTED_GATEWAY_SCOPE") or DEFAULT_SCOPE).strip() or DEFAULT_SCOPE
     host = (env.get("HOSTED_GATEWAY_HOST") or DEFAULT_HOST).strip() or DEFAULT_HOST
 
+    provision_url = (env.get("HOSTED_GATEWAY_PROVISION_URL") or "").strip()
+    provision_token = (env.get("PROVISION_INTERNAL_TOKEN") or "").strip()
+    if bool(provision_url) != bool(provision_token):
+        raise ConfigError(
+            "HOSTED_GATEWAY_PROVISION_URL and PROVISION_INTERNAL_TOKEN must be "
+            "set together (or both unset)"
+        )
+
     return HostedGatewayConfig(
         jwks_url=(env.get("HOSTED_GATEWAY_JWKS_URL") or "").strip(),
         audience=(env.get("HOSTED_GATEWAY_AUDIENCE") or "").strip(),
@@ -130,17 +145,26 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
         tenants_dir=tenants_dir,
         backend_port_range=(port_min, port_max),
         model_name=(env.get("API_SERVER_MODEL_NAME") or "").strip(),
+        provision_url=provision_url,
+        provision_token=provision_token,
     )
 
 
 def build_app(config: HostedGatewayConfig) -> web.Application:
     """Build the hosted gateway aiohttp application from resolved config."""
+    provisioner = KeyProvisioner(
+        ProvisionerConfig(
+            provision_url=config.provision_url,
+            provision_token=config.provision_token,
+        )
+    )
     supervisor = Supervisor(
         SupervisorConfig(
             tenants_dir=config.tenants_dir,
             host=config.host,
             port_range=config.backend_port_range,
             model_name=config.model_name,
+            provisioner=provisioner,
         )
     )
     resolver = TenantResolver(

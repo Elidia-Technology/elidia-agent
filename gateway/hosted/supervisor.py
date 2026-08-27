@@ -32,6 +32,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from gateway.hosted.provisioning import KeyProvisioner
+
 logger = logging.getLogger(__name__)
 
 # Repository root (three levels above gateway/hosted/supervisor.py), used to
@@ -75,6 +77,7 @@ class SupervisorConfig:
     health_timeout: float = DEFAULT_HEALTH_TIMEOUT
     health_interval: float = DEFAULT_HEALTH_INTERVAL
     idle_ttl: float = DEFAULT_IDLE_TTL
+    provisioner: Optional[KeyProvisioner] = None
 
 
 class Supervisor:
@@ -86,6 +89,11 @@ class Supervisor:
         self._lock = threading.Lock()
         self._backends: Dict[str, TenantBackend] = {}
         self._used_ports: set[int] = set()
+        # Provisioned aiutils keys, cached server-side per tenant so a backend
+        # respawn does not mint a fresh credential (the key can never be read
+        # back from the portal, so the supervisor holds it for the process's
+        # lifetime; a supervisor restart re-provisions).
+        self._tenant_keys: Dict[str, str] = {}
         self._tenants_dir.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------------------------
@@ -183,6 +191,11 @@ class Supervisor:
             raise ValueError(f"unsafe tenant id: {tenant_id!r}")
 
     def _spawn(self, tenant_id: str) -> TenantBackend:
+        # Provision the aiutils key once per spawn, before the retry loop — a
+        # provision failure is a configuration/trust error, not a transient
+        # process-start failure, so it is not retried (and surfaces as 503 via
+        # server.py's RuntimeError handling).
+        aiutils_key = self._provision_key(tenant_id)
         last_error: Optional[Exception] = None
         for attempt in range(1, _SPAWN_ATTEMPTS + 1):
             port = self._allocate_port()
@@ -190,7 +203,7 @@ class Supervisor:
             home = self._tenants_dir / tenant_id
             home.mkdir(parents=True, exist_ok=True)
             self._write_tenant_config(home)
-            env = self._build_env(tenant_id, home, port, api_key)
+            env = self._build_env(tenant_id, home, port, api_key, aiutils_key)
             try:
                 process = subprocess.Popen(
                     self._backend_command(),
@@ -238,7 +251,14 @@ class Supervisor:
             return list(self._config.backend_cmd)
         return [sys.executable, str(_REPO_ROOT / "cli.py"), "--gateway"]
 
-    def _build_env(self, tenant_id: str, home: Path, port: int, api_key: str) -> Dict[str, str]:
+    def _build_env(
+        self,
+        tenant_id: str,
+        home: Path,
+        port: int,
+        api_key: str,
+        aiutils_key: Optional[str] = None,
+    ) -> Dict[str, str]:
         env = os.environ.copy()
         env["ELIDIA_HOME"] = str(home)
         env["ELIDIA_PROFILE"] = "hosted"
@@ -247,7 +267,31 @@ class Supervisor:
         env["API_SERVER_PORT"] = str(port)
         if self._config.model_name:
             env["API_SERVER_MODEL_NAME"] = self._config.model_name
+        if aiutils_key:
+            # The provisioned per-tenant key must win over any inherited
+            # single-user key, so drop the provider's higher-priority legacy
+            # names (ELIDIA_KEY/ELIDIA_API_KEY) before setting AIUTILS_API_KEY.
+            env["AIUTILS_API_KEY"] = aiutils_key
+            env.pop("ELIDIA_KEY", None)
+            env.pop("ELIDIA_API_KEY", None)
         return env
+
+    def _provision_key(self, tenant_id: str) -> Optional[str]:
+        """Return the cached or freshly-provisioned aiutils key for a tenant.
+
+        Returns ``None`` when no provisioner is configured (degraded,
+        non-billing bring-up). Raises :class:`ProvisionError` if the provisioner
+        is enabled but the portal refuses to mint a key.
+        """
+        provisioner = self._config.provisioner
+        if provisioner is None or not provisioner.enabled:
+            return None
+        cached = self._tenant_keys.get(tenant_id)
+        if cached is not None:
+            return cached
+        key = provisioner.provision(tenant_id)
+        self._tenant_keys[tenant_id] = key
+        return key
 
     def _write_tenant_config(self, home: Path) -> None:
         """Write a minimal config.yaml enabling only the api_server platform.

@@ -28,6 +28,7 @@ class Handler(BaseHTTPRequestHandler):
                 "ok": True,
                 "elidia_home": os.environ.get("ELIDIA_HOME"),
                 "api_server_port": os.environ.get("API_SERVER_PORT"),
+                "aiutils_api_key": os.environ.get("AIUTILS_API_KEY"),
             }).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -60,6 +61,22 @@ def _make_supervisor(tmp_path, **overrides):
 def _health(host, port):
     with urllib.request.urlopen(f"http://{host}:{port}/health", timeout=2.0) as resp:
         return resp.status, json.loads(resp.read().decode("utf-8"))
+
+
+class _StubProvisioner:
+    """Duck-typed stand-in for ``KeyProvisioner``; records provision calls."""
+
+    def __init__(self, key="ak-dev-stub"):
+        self.key = key
+        self.calls = 0
+
+    @property
+    def enabled(self):
+        return True
+
+    def provision(self, tenant_id):
+        self.calls += 1
+        return self.key
 
 
 def test_spawn_isolates_tenants(tmp_path):
@@ -150,5 +167,41 @@ def test_rejects_unsafe_tenant_id(tmp_path):
             sup.acquire("a/b")
         with pytest.raises(ValueError):
             sup.acquire("")
+    finally:
+        sup.shutdown()
+
+
+def test_provisions_aiutils_key_into_backend_env(tmp_path):
+    stub = _StubProvisioner("ak-dev-alice")
+    sup = _make_supervisor(tmp_path, provisioner=stub)
+    try:
+        backend = sup.acquire("alice")
+        status, body = _health("127.0.0.1", backend.port)
+        assert status == 200
+        assert body["aiutils_api_key"] == "ak-dev-alice"
+        assert stub.calls == 1
+    finally:
+        sup.shutdown()
+
+
+def test_provision_key_is_cached_across_respawn(tmp_path):
+    stub = _StubProvisioner("ak-dev-alice")
+    sup = _make_supervisor(tmp_path, provisioner=stub)
+    try:
+        sup.acquire("alice")
+        sup.release("alice")
+        sup.acquire("alice")  # respawns; key must not be re-provisioned
+        assert stub.calls == 1
+    finally:
+        sup.shutdown()
+
+
+def test_no_provisioner_injects_no_aiutils_key(tmp_path):
+    sup = _make_supervisor(tmp_path)  # no provisioner configured
+    try:
+        backend = sup.acquire("alice")
+        status, body = _health("127.0.0.1", backend.port)
+        assert status == 200
+        assert body["aiutils_api_key"] is None
     finally:
         sup.shutdown()
