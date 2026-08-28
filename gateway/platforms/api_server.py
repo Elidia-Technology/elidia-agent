@@ -943,10 +943,10 @@ class APIServerAdapter(BasePlatformAdapter):
         """
         if self._session_db is None:
             try:
-                from elidia_state import SessionDB
-                self._session_db = SessionDB()
+                from store.factory import create_session_store
+                self._session_db = create_session_store()
             except Exception as e:
-                logger.debug("SessionDB unavailable for API server: %s", e)
+                logger.debug("Session store unavailable for API server: %s", e)
         return self._session_db
 
     # ------------------------------------------------------------------

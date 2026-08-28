@@ -67,24 +67,35 @@ class PostgresSessionStore:
 
     def __init__(
         self,
-        conninfo: str,
+        conninfo: str | None = None,
         *,
+        pool: ConnectionPool | None = None,
         min_size: int = 2,
         max_size: int = 10,
         user_id: str | None = None,
     ):
         logger.debug(
-            "Entered into PostgresSessionStore.__init__: min_size=%d, "
-            "max_size=%d, scoped=%s",
+            "Entered into PostgresSessionStore.__init__: "
+            "pool=%s, min_size=%d, max_size=%d, scoped=%s",
+            "shared" if pool is not None else "new",
             min_size, max_size, "yes" if user_id else "no",
         )
-        self._pool = ConnectionPool(
-            conninfo,
-            min_size=min_size,
-            max_size=max_size,
-            kwargs={"row_factory": dict_row},
-            open=True,
-        )
+        if pool is not None:
+            self._pool = pool
+            self._owns_pool = False
+        elif conninfo is not None:
+            self._pool = ConnectionPool(
+                conninfo,
+                min_size=min_size,
+                max_size=max_size,
+                kwargs={"row_factory": dict_row},
+                open=True,
+            )
+            self._owns_pool = True
+        else:
+            raise ValueError(
+                "PostgresSessionStore requires either conninfo or pool"
+            )
         # Tenant scope for the pooled runtime (AIUT-3078). When set, core
         # accessors filter ``sessions.user_id``; when None (the default)
         # every statement is unscoped.
@@ -143,9 +154,17 @@ class PostgresSessionStore:
                 return fn(conn)
 
     def close(self) -> None:
-        """Close the underlying connection pool."""
-        logger.debug("Entered into PostgresSessionStore.close: closing pool")
-        self._pool.close()
+        """Close the underlying connection pool (only if this instance owns it).
+
+        Instances created with ``pool=`` (shared pool from the factory) are
+        lightweight views; closing them is a no-op so the pool stays alive
+        for other tenants.
+        """
+        if self._owns_pool:
+            logger.debug("Entered into PostgresSessionStore.close: closing owned pool")
+            self._pool.close()
+        else:
+            logger.debug("Entered into PostgresSessionStore.close: shared pool, skipping")
 
     def _table_exists(self, table_name: str) -> bool:
         """True if *table_name* exists in the current search_path."""

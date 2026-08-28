@@ -12,4 +12,12 @@ Phase A (this increment) is a zero-behavior-change structural layer:
   so the future Postgres store reuses exactly the same serialisation.
 
 No behavior in ``elidia_state.py`` changes while ``user_id`` is unset.
+
+Phase A3 adds:
+
+- :func:`store.factory.create_session_store` — backend-aware factory that
+  returns ``SessionDB`` (SQLite) or ``PostgresSessionStore`` (Postgres)
+  based on ``ELIDIA_STORE_BACKEND`` / explicit parameter.
+- :func:`store.factory.close_shared_pool` — shutdown hook for the shared
+  Postgres connection pool (no-op when SQLite is in use).
 """
