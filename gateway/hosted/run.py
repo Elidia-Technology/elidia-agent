@@ -1,9 +1,8 @@
 """Runnable entry point for the hosted multi-tenant gateway.
 
-Composes the Portal OAuth router, the process-per-tenant supervisor, and the
-HTTP/SSE proxy into one aiohttp service that nginx can front as ``/agent-v2``.
-A single process; per-tenant ``api_server.py`` backends are spawned on demand
-by the supervisor (see ``supervisor.py``).
+Composes the Portal OAuth router, the in-process WorkerPool, and the shared
+APIServerAdapter into one aiohttp service that nginx can front as ``/agent-v2``.
+A single process; per-tenant isolation is via ContextVars (no subprocesses).
 
 Run::
 
@@ -17,9 +16,9 @@ Configuration (environment only — no secrets in code):
 * ``HOSTED_GATEWAY_SCOPE``       (optional) required scope (default ``agent_dashboard:access``)
 * ``HOSTED_GATEWAY_HOST``        (optional) bind host (default ``127.0.0.1``)
 * ``HOSTED_GATEWAY_PORT``        (optional) bind port (default ``47000``)
-* ``HOSTED_GATEWAY_TENANTS_DIR`` (optional) tenant-home root (default ``<ELIDIA_HOME>/hosted-tenants``)
-* ``HOSTED_GATEWAY_BACKEND_PORT_MIN`` / ``_MAX`` (optional) per-tenant backend port range
-* ``API_SERVER_MODEL_NAME``      (optional) model name passed to each backend
+* ``HOSTED_GATEWAY_MAX_WORKERS`` (optional) ThreadPoolExecutor size (default ``8``)
+* ``API_SERVER_MODEL_NAME``      (optional) model name passed to the api_server
+* ``API_SERVER_CORS_ORIGINS``    (optional) CORS origins for the api_server
 * ``HOSTED_GATEWAY_PROVISION_URL``  (optional) internal provision endpoint; enables
   per-tenant aiutils key provisioning (developer-wallet billing, plan §6.4)
 * ``PROVISION_INTERNAL_TOKEN``      (optional) the ``X-Provision-Token`` secret for
@@ -32,24 +31,23 @@ import logging
 import os
 import sys
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Mapping, Optional
 
 from aiohttp import web
 
+from gateway.config import PlatformConfig
 from gateway.hosted.provisioning import KeyProvisioner, ProvisionerConfig
 from gateway.hosted.router import JwtConfig, TenantResolver
 from gateway.hosted.server import create_gateway_app
-from gateway.hosted.supervisor import Supervisor, SupervisorConfig
+from gateway.hosted.worker_pool import WorkerPool, WorkerPoolConfig
+from gateway.platforms.api_server import APIServerAdapter
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 47000
 DEFAULT_SCOPE = "agent_dashboard:access"
-DEFAULT_BACKEND_PORT_MIN = 48000
-DEFAULT_BACKEND_PORT_MAX = 49000
-DEFAULT_TENANTS_SUBDIR = "hosted-tenants"
+DEFAULT_MAX_WORKERS = 8
 
 
 @dataclass
@@ -58,27 +56,19 @@ class HostedGatewayConfig:
 
     jwks_url: str
     audience: str
-    tenants_dir: Path
     issuer: str = ""
     scope: str = DEFAULT_SCOPE
     host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
-    backend_port_range: tuple = (DEFAULT_BACKEND_PORT_MIN, DEFAULT_BACKEND_PORT_MAX)
+    max_workers: int = DEFAULT_MAX_WORKERS
     model_name: str = ""
+    cors_origins: str = ""
     provision_url: str = ""
     provision_token: str = ""
 
 
 class ConfigError(ValueError):
     """Raised when required hosted-gateway configuration is missing/invalid."""
-
-
-def _get_elidia_home() -> Path:
-    # Local import: elidia_constants is the single source of truth for the
-    # home dir, but we avoid loading it at module import time.
-    from elidia_constants import get_elidia_home
-
-    return get_elidia_home()
 
 
 def _int_field(env: Mapping[str, str], name: str, default: int) -> int:
@@ -105,28 +95,6 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
             "missing required hosted-gateway config: " + ", ".join(missing)
         )
 
-    port_min = _int_field(
-        env, "HOSTED_GATEWAY_BACKEND_PORT_MIN", DEFAULT_BACKEND_PORT_MIN
-    )
-    port_max = _int_field(
-        env, "HOSTED_GATEWAY_BACKEND_PORT_MAX", DEFAULT_BACKEND_PORT_MAX
-    )
-    if not (1 <= port_min <= port_max <= 65535):
-        raise ConfigError(
-            "HOSTED_GATEWAY_BACKEND_PORT_MIN/MAX must satisfy "
-            "1 <= MIN <= MAX <= 65535"
-        )
-
-    tenants_raw = (env.get("HOSTED_GATEWAY_TENANTS_DIR") or "").strip()
-    tenants_dir = (
-        Path(tenants_raw).expanduser()
-        if tenants_raw
-        else _get_elidia_home() / DEFAULT_TENANTS_SUBDIR
-    )
-
-    scope = (env.get("HOSTED_GATEWAY_SCOPE") or DEFAULT_SCOPE).strip() or DEFAULT_SCOPE
-    host = (env.get("HOSTED_GATEWAY_HOST") or DEFAULT_HOST).strip() or DEFAULT_HOST
-
     provision_url = (env.get("HOSTED_GATEWAY_PROVISION_URL") or "").strip()
     provision_token = (env.get("PROVISION_INTERNAL_TOKEN") or "").strip()
     if bool(provision_url) != bool(provision_token):
@@ -135,6 +103,9 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
             "set together (or both unset)"
         )
 
+    scope = (env.get("HOSTED_GATEWAY_SCOPE") or DEFAULT_SCOPE).strip() or DEFAULT_SCOPE
+    host = (env.get("HOSTED_GATEWAY_HOST") or DEFAULT_HOST).strip() or DEFAULT_HOST
+
     return HostedGatewayConfig(
         jwks_url=(env.get("HOSTED_GATEWAY_JWKS_URL") or "").strip(),
         audience=(env.get("HOSTED_GATEWAY_AUDIENCE") or "").strip(),
@@ -142,9 +113,9 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
         scope=scope,
         host=host,
         port=_int_field(env, "HOSTED_GATEWAY_PORT", DEFAULT_PORT),
-        tenants_dir=tenants_dir,
-        backend_port_range=(port_min, port_max),
+        max_workers=_int_field(env, "HOSTED_GATEWAY_MAX_WORKERS", DEFAULT_MAX_WORKERS),
         model_name=(env.get("API_SERVER_MODEL_NAME") or "").strip(),
+        cors_origins=(env.get("API_SERVER_CORS_ORIGINS") or "").strip(),
         provision_url=provision_url,
         provision_token=provision_token,
     )
@@ -152,21 +123,22 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
 
 def build_app(config: HostedGatewayConfig) -> web.Application:
     """Build the hosted gateway aiohttp application from resolved config."""
+    logger.debug("Entered into build_app")
+
     provisioner = KeyProvisioner(
         ProvisionerConfig(
             provision_url=config.provision_url,
             provision_token=config.provision_token,
         )
     )
-    supervisor = Supervisor(
-        SupervisorConfig(
-            tenants_dir=config.tenants_dir,
-            host=config.host,
-            port_range=config.backend_port_range,
-            model_name=config.model_name,
+
+    pool = WorkerPool(
+        WorkerPoolConfig(
+            max_workers=config.max_workers,
             provisioner=provisioner,
         )
     )
+
     resolver = TenantResolver(
         JwtConfig(
             jwks_url=config.jwks_url,
@@ -175,7 +147,17 @@ def build_app(config: HostedGatewayConfig) -> web.Application:
             required_scope=config.scope,
         )
     )
-    return create_gateway_app(supervisor, resolver)
+
+    api_config = PlatformConfig(
+        enabled=True,
+        extra={
+            "model_name": config.model_name,
+            "cors_origins": config.cors_origins,
+        },
+    )
+    api_server = APIServerAdapter(api_config, gateway_trusted=True)
+
+    return create_gateway_app(pool, resolver, api_server)
 
 
 def main() -> int:
@@ -193,12 +175,12 @@ def main() -> int:
 
     app = build_app(config)
     logger.info(
-        "hosted gateway listening on http://%s:%d (jwks=%s, audience=%s, tenants=%s)",
+        "hosted gateway listening on http://%s:%d (jwks=%s, audience=%s, workers=%d)",
         config.host,
         config.port,
         config.jwks_url,
         config.audience,
-        config.tenants_dir,
+        config.max_workers,
     )
     web.run_app(app, host=config.host, port=config.port, access_log=None)
     return 0

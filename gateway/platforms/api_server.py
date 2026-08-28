@@ -4119,6 +4119,70 @@ class APIServerAdapter(BasePlatformAdapter):
     # BasePlatformAdapter interface
     # ------------------------------------------------------------------
 
+    def register_routes(self, app: "web.Application") -> None:
+        """Register api_server routes on an external aiohttp Application.
+
+        Used by the hosted gateway (AIUT-3078 B5) to mount the api_server
+        handlers on the gateway app without starting a separate TCP server.
+        """
+        logger.debug("Entered into APIServerAdapter.register_routes")
+        self._app = app
+        self._register_routes_on(app)
+
+    async def start_background_tasks(self) -> None:
+        """Start background maintenance tasks (orphaned-run sweep).
+
+        Called by the hosted gateway after the event loop is running.
+        ``connect()`` starts these internally; ``register_routes()`` does not
+        start a server, so the caller is responsible for calling this once
+        the loop is up (e.g. via ``app.on_startup``).
+        """
+        logger.debug("Entered into APIServerAdapter.start_background_tasks")
+        sweep_task = asyncio.create_task(self._sweep_orphaned_runs())
+        try:
+            self._background_tasks.add(sweep_task)
+        except TypeError:
+            pass
+        if hasattr(sweep_task, "add_done_callback"):
+            sweep_task.add_done_callback(self._background_tasks.discard)
+
+    def _register_routes_on(self, app: "web.Application") -> None:
+        """Register all handler routes on ``app``."""
+        app.router.add_get("/health", self._handle_health)
+        app.router.add_get("/health/detailed", self._handle_health_detailed)
+        app.router.add_get("/v1/health", self._handle_health)
+        app.router.add_get("/v1/models", self._handle_models)
+        app.router.add_get("/v1/capabilities", self._handle_capabilities)
+        app.router.add_get("/v1/skills", self._handle_skills)
+        app.router.add_get("/v1/toolsets", self._handle_toolsets)
+        app.router.add_get("/api/sessions", self._handle_list_sessions)
+        app.router.add_post("/api/sessions", self._handle_create_session)
+        app.router.add_get("/api/sessions/{session_id}", self._handle_get_session)
+        app.router.add_patch("/api/sessions/{session_id}", self._handle_patch_session)
+        app.router.add_delete("/api/sessions/{session_id}", self._handle_delete_session)
+        app.router.add_get("/api/sessions/{session_id}/messages", self._handle_session_messages)
+        app.router.add_post("/api/sessions/{session_id}/fork", self._handle_fork_session)
+        app.router.add_post("/api/sessions/{session_id}/chat", self._handle_session_chat)
+        app.router.add_post("/api/sessions/{session_id}/chat/stream", self._handle_session_chat_stream)
+        app.router.add_post("/v1/chat/completions", self._handle_chat_completions)
+        app.router.add_post("/v1/responses", self._handle_responses)
+        app.router.add_get("/v1/responses/{response_id}", self._handle_get_response)
+        app.router.add_delete("/v1/responses/{response_id}", self._handle_delete_response)
+        app.router.add_get("/api/jobs", self._handle_list_jobs)
+        app.router.add_post("/api/jobs", self._handle_create_job)
+        app.router.add_get("/api/jobs/{job_id}", self._handle_get_job)
+        app.router.add_patch("/api/jobs/{job_id}", self._handle_update_job)
+        app.router.add_delete("/api/jobs/{job_id}", self._handle_delete_job)
+        app.router.add_post("/api/jobs/{job_id}/pause", self._handle_pause_job)
+        app.router.add_post("/api/jobs/{job_id}/resume", self._handle_resume_job)
+        app.router.add_post("/api/jobs/{job_id}/run", self._handle_run_job)
+        app.router.add_post("/v1/runs", self._handle_runs)
+        app.router.add_get("/v1/runs/{run_id}", self._handle_get_run)
+        app.router.add_get("/v1/runs/{run_id}/events", self._handle_run_events)
+        app.router.add_post("/v1/runs/{run_id}/approval", self._handle_run_approval)
+        app.router.add_post("/v1/runs/{run_id}/stop", self._handle_stop_run)
+        app["api_server_adapter"] = self
+
     async def connect(self) -> bool:
         """Start the aiohttp web server."""
         if not AIOHTTP_AVAILABLE:
@@ -4129,61 +4193,16 @@ class APIServerAdapter(BasePlatformAdapter):
             mws = [mw for mw in (cors_middleware, body_limit_middleware, security_headers_middleware) if mw is not None]
             self._app = web.Application(middlewares=mws, client_max_size=MAX_REQUEST_BYTES)
             assert self._app is not None
-            self._app.router.add_get("/health", self._handle_health)
-            self._app.router.add_get("/health/detailed", self._handle_health_detailed)
-            self._app.router.add_get("/v1/health", self._handle_health)
-            self._app.router.add_get("/v1/models", self._handle_models)
-            self._app.router.add_get("/v1/capabilities", self._handle_capabilities)
-            self._app.router.add_get("/v1/skills", self._handle_skills)
-            self._app.router.add_get("/v1/toolsets", self._handle_toolsets)
-            # Session/client control surface (thin wrappers over SessionDB + _run_agent)
-            self._app.router.add_get("/api/sessions", self._handle_list_sessions)
-            self._app.router.add_post("/api/sessions", self._handle_create_session)
-            self._app.router.add_get("/api/sessions/{session_id}", self._handle_get_session)
-            self._app.router.add_patch("/api/sessions/{session_id}", self._handle_patch_session)
-            self._app.router.add_delete("/api/sessions/{session_id}", self._handle_delete_session)
-            self._app.router.add_get("/api/sessions/{session_id}/messages", self._handle_session_messages)
-            self._app.router.add_post("/api/sessions/{session_id}/fork", self._handle_fork_session)
-            self._app.router.add_post("/api/sessions/{session_id}/chat", self._handle_session_chat)
-            self._app.router.add_post("/api/sessions/{session_id}/chat/stream", self._handle_session_chat_stream)
-            self._app.router.add_post("/v1/chat/completions", self._handle_chat_completions)
-            self._app.router.add_post("/v1/responses", self._handle_responses)
-            self._app.router.add_get("/v1/responses/{response_id}", self._handle_get_response)
-            self._app.router.add_delete("/v1/responses/{response_id}", self._handle_delete_response)
-            # Cron jobs management API
-            self._app.router.add_get("/api/jobs", self._handle_list_jobs)
-            self._app.router.add_post("/api/jobs", self._handle_create_job)
-            self._app.router.add_get("/api/jobs/{job_id}", self._handle_get_job)
-            self._app.router.add_patch("/api/jobs/{job_id}", self._handle_update_job)
-            self._app.router.add_delete("/api/jobs/{job_id}", self._handle_delete_job)
-            self._app.router.add_post("/api/jobs/{job_id}/pause", self._handle_pause_job)
-            self._app.router.add_post("/api/jobs/{job_id}/resume", self._handle_resume_job)
-            self._app.router.add_post("/api/jobs/{job_id}/run", self._handle_run_job)
-            # Structured event streaming
-            self._app.router.add_post("/v1/runs", self._handle_runs)
-            self._app.router.add_get("/v1/runs/{run_id}", self._handle_get_run)
-            self._app.router.add_get("/v1/runs/{run_id}/events", self._handle_run_events)
-            self._app.router.add_post("/v1/runs/{run_id}/approval", self._handle_run_approval)
-            self._app.router.add_post("/v1/runs/{run_id}/stop", self._handle_stop_run)
-            # Store the adapter after native routes are registered. Local Elidia-Relay
-            # bootstrap shims use this key as a feature-detection hook; registering
-            # native routes first lets those shims no-op instead of shadowing the
-            # upstream session-control handlers.
-            self._app["api_server_adapter"] = self
+            self._register_routes_on(self._app)
 
-            # Start background sweep to clean up orphaned (unconsumed) run streams
-            sweep_task = asyncio.create_task(self._sweep_orphaned_runs())
-            try:
-                self._background_tasks.add(sweep_task)
-            except TypeError:
-                pass
-            if hasattr(sweep_task, "add_done_callback"):
-                sweep_task.add_done_callback(self._background_tasks.discard)
+            await self.start_background_tasks()
 
             # Refuse to start without authentication. The API server can
             # dispatch terminal-capable agent work, so every deployment needs
             # an explicit API_SERVER_KEY regardless of bind address.
-            if not self._api_key:
+            # (gateway_trusted mode uses JWT auth instead — but connect()
+            # should not be called in that mode; register_routes() is used.)
+            if not self._api_key and not self._gateway_trusted:
                 logger.error(
                     "[%s] Refusing to start: API_SERVER_KEY is required for the API server, "
                     "including loopback-only binds on %s.",

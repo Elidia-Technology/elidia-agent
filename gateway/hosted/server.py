@@ -1,69 +1,113 @@
-"""Compose the hosted gateway: OAuth router + supervisor + proxy.
+"""Compose the hosted gateway: JWT router + WorkerPool + in-process api_server.
 
-This is the HTTP entry point for ``/agent-v2``. Each request is:
-1. verified (Portal OAuth JWT → tenant id) by the router,
-2. routed to a per-tenant backend (spawned on demand) by the supervisor,
-3. forwarded (HTTP/SSE) by the proxy.
+This is the HTTP entry point for ``/agent-v2``.  Each request is:
+1. verified (Portal OAuth JWT → tenant id) by the router middleware,
+2. dispatched with tenant ContextVars set by the middleware,
+3. handled in-process by the shared ``APIServerAdapter`` (gateway_trusted=True).
 
-The supervisor's spawn/health-check is synchronous and can take seconds, so
-it runs in a thread executor to avoid blocking the event loop.
+The WorkerPool replaces the old Supervisor (process-per-tenant) and proxy.
+Handlers run in the shared event loop; sync agent work inside them uses
+``asyncio.to_thread`` which copies ContextVars into the worker thread.
+
+AIUT-3078 Phase B5.
 """
 
 from __future__ import annotations
 
-import asyncio
+import logging
+from dataclasses import dataclass
 from typing import Optional
 
 from aiohttp import web
 
-from gateway.hosted.proxy import proxy_to_backend
 from gateway.hosted.router import JwtError, TenantResolver
-from gateway.hosted.supervisor import Supervisor
+from gateway.hosted.worker_pool import WorkerPool
+from gateway.platforms.api_server import APIServerAdapter
+from gateway.session_context import set_session_vars, clear_session_vars
+
+logger = logging.getLogger(__name__)
 
 
-class HostedGateway:
-    """AIOHTTP application tying router → supervisor → proxy together."""
+def _build_tenant_middleware(resolver: TenantResolver):
+    """Build an aiohttp middleware that verifies the JWT and sets tenant ContextVars.
 
-    def __init__(self, supervisor: Supervisor, resolver: TenantResolver):
-        self._supervisor = supervisor
-        self._resolver = resolver
+    Non-authenticated routes (health checks) are passed through without
+    JWT verification — the ``APIServerAdapter`` handles them with its
+    ``gateway_trusted`` flag (``_check_auth`` returns ``None``).
+    """
 
-    async def handle(self, request: web.Request) -> web.StreamResponse:
+    _PUBLIC_PREFIXES = ("/health",)
+
+    @web.middleware
+    async def tenant_middleware(request: web.Request, handler):
+        logger.debug("Entered into tenant_middleware: %s %s", request.method, request.path)
+
+        if any(request.path.startswith(p) for p in _PUBLIC_PREFIXES):
+            return await handler(request)
+
         auth_header = request.headers.get("Authorization", "")
         try:
-            tenant_id = self._resolver.resolve(auth_header)
+            tenant_id = resolver.resolve(auth_header)
         except JwtError as exc:
             return web.json_response(
                 {"error": {"message": str(exc), "type": "unauthorized"}},
                 status=401,
             )
 
+        tokens = set_session_vars(session_key=tenant_id, user_id=tenant_id)
         try:
-            backend = await asyncio.to_thread(
-                self._supervisor.acquire, tenant_id
-            )
-        except (ValueError, RuntimeError) as exc:
-            return web.json_response(
-                {"error": {"message": str(exc), "type": "backend_unavailable"}},
-                status=503,
-            )
+            return await handler(request)
+        finally:
+            clear_session_vars(tokens)
 
-        return await proxy_to_backend(
-            request, self._supervisor.backend_origin(backend)
-        )
+    return tenant_middleware
+
+
+class HostedGateway:
+    """AIOHTTP application tying JWT router → WorkerPool → APIServerAdapter."""
+
+    def __init__(
+        self,
+        pool: WorkerPool,
+        resolver: TenantResolver,
+        api_server: APIServerAdapter,
+    ):
+        logger.debug("Entered into HostedGateway.__init__")
+        self._pool = pool
+        self._resolver = resolver
+        self._api_server = api_server
+
+    async def on_startup(self, app: web.Application) -> None:
+        """Start background tasks after the event loop is running."""
+        await self._api_server.start_background_tasks()
 
     async def on_cleanup(self, app: web.Application) -> None:
-        self._supervisor.shutdown()
+        """Shut down the worker pool on app teardown."""
+        self._pool.shutdown()
 
 
 def create_gateway_app(
-    supervisor: Supervisor,
+    pool: WorkerPool,
     resolver: TenantResolver,
+    api_server: APIServerAdapter,
 ) -> web.Application:
-    """Build the hosted gateway aiohttp application."""
-    gateway = HostedGateway(supervisor, resolver)
-    app = web.Application()
+    """Build the hosted gateway aiohttp application.
+
+    The app uses:
+    - a JWT middleware that resolves the tenant and sets ContextVars,
+    - the api_server's route handlers registered directly on the app,
+    - the WorkerPool available via ``app["worker_pool"]`` for health probes.
+    """
+    logger.debug("Entered into create_gateway_app")
+    gateway = HostedGateway(pool, resolver, api_server)
+
+    tenant_mw = _build_tenant_middleware(resolver)
+    app = web.Application(middlewares=[tenant_mw])
+
+    api_server.register_routes(app)
+
+    app["worker_pool"] = pool
+    app["gateway"] = gateway
+    app.on_startup.append(gateway.on_startup)
     app.on_cleanup.append(gateway.on_cleanup)
-    # Catch-all route: every method/path is verified then proxied.
-    app.router.add_route("*", "/{tail:.*}", gateway.handle)
     return app
