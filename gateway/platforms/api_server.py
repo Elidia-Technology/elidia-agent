@@ -685,7 +685,7 @@ class APIServerAdapter(BasePlatformAdapter):
     and routes them through elidia-agent's AIAgent.
     """
 
-    def __init__(self, config: PlatformConfig):
+    def __init__(self, config: PlatformConfig, *, gateway_trusted: bool = False):
         super().__init__(config, Platform.API_SERVER)
         extra = config.extra or {}
         self._host: str = extra.get("host", os.getenv("API_SERVER_HOST", DEFAULT_HOST))
@@ -718,6 +718,10 @@ class APIServerAdapter(BasePlatformAdapter):
         # in-flight run by run_id.
         self._run_approval_sessions: Dict[str, str] = {}
         self._session_db: Optional[Any] = None  # Lazy-init SessionDB for session continuity
+        # When True, the HostedGateway has already verified the JWT and set
+        # tenant context via ContextVar — skip API_SERVER_KEY auth and use
+        # per-tenant session stores from the shared Postgres pool (B4).
+        self._gateway_trusted: bool = gateway_trusted
 
     @staticmethod
     def _parse_cors_origins(value: Any) -> tuple[str, ...]:
@@ -847,7 +851,12 @@ class APIServerAdapter(BasePlatformAdapter):
         Returns None if auth is OK, or a 401 web.Response on failure.
         connect() refuses to start the API server without API_SERVER_KEY, so
         the no-key branch only exists for tests or unsupported manual wiring.
+
+        In ``_gateway_trusted`` mode the hosted gateway has already verified
+        the JWT — skip API_SERVER_KEY auth entirely (AIUT-3078 B4).
         """
+        if self._gateway_trusted:
+            return None
         if not self._api_key:
             return None
 
@@ -902,7 +911,7 @@ class APIServerAdapter(BasePlatformAdapter):
         if not raw:
             return None, None
 
-        if not self._api_key:
+        if not self._api_key and not self._gateway_trusted:
             logger.warning(
                 "X-Elidia-Session-Key rejected: no API key configured. "
                 "Set API_SERVER_KEY to enable long-term memory scoping."
@@ -935,12 +944,36 @@ class APIServerAdapter(BasePlatformAdapter):
     # Session DB helper
     # ------------------------------------------------------------------
 
-    def _ensure_session_db(self):
-        """Lazily initialise and return the shared SessionDB instance.
+    def _get_current_tenant(self) -> Optional[str]:
+        """Return the current tenant id from the ContextVar, if any."""
+        if not self._gateway_trusted:
+            return None
+        try:
+            from gateway.session_context import get_session_env
+            key = get_session_env("ELIDIA_SESSION_KEY")
+            return key or None
+        except Exception:
+            return None
 
-        Sessions are persisted to ``state.db`` so that ``elidia sessions list``
-        shows API-server conversations alongside CLI and gateway ones.
+    def _ensure_session_db(self):
+        """Return a SessionDB / SessionStore for the current context.
+
+        In ``_gateway_trusted`` mode each tenant gets a per-request store
+        scoped by ``user_id`` from the shared Postgres connection pool
+        (AIUT-3078 B4). The store instance is lightweight — it references
+        the shared pool and sets ``_scope_user_id`` for row-level isolation.
+
+        In standalone mode the existing lazy-singleton is returned.
         """
+        tenant = self._get_current_tenant()
+        if tenant:
+            try:
+                from store.factory import create_session_store
+                return create_session_store(user_id=tenant)
+            except Exception as e:
+                logger.debug("Tenant session store unavailable: %s", e)
+                return None
+
         if self._session_db is None:
             try:
                 from store.factory import create_session_store
@@ -977,7 +1010,14 @@ class APIServerAdapter(BasePlatformAdapter):
         key is meant to persist across transcripts so long-term memory
         providers (e.g. Honcho) can scope their per-chat state correctly
         — matching the semantics of the native gateway's ``session_key``.
+
+        In ``_gateway_trusted`` mode the session key defaults to the tenant
+        id from the ContextVar (set by the WorkerPool) when no explicit
+        header was sent (AIUT-3078 B4).
         """
+        if gateway_session_key is None:
+            gateway_session_key = self._get_current_tenant()
+
         from run_agent import AIAgent
         from gateway.run import _resolve_runtime_agent_kwargs, _resolve_gateway_model, _load_gateway_config, GatewayRunner
         from elidia_cli.tools_config import _get_platform_tools
