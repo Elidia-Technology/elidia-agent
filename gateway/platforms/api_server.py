@@ -3487,7 +3487,9 @@ class APIServerAdapter(BasePlatformAdapter):
         callers (e.g. the SSE writer) to call ``agent.interrupt()`` from
         another thread to stop in-progress LLM calls.
         """
+        import contextvars
         loop = asyncio.get_running_loop()
+        ctx = contextvars.copy_context()
 
         def _run():
             agent = self._create_agent(
@@ -3520,7 +3522,7 @@ class APIServerAdapter(BasePlatformAdapter):
                 result["session_id"] = _eff_sid
             return result, usage
 
-        return await loop.run_in_executor(None, _run)
+        return await loop.run_in_executor(None, lambda: ctx.run(_run))
 
     # ------------------------------------------------------------------
     # /v1/runs — structured event streaming
