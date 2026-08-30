@@ -28,11 +28,24 @@ from gateway.session_context import set_session_vars, clear_session_vars
 logger = logging.getLogger(__name__)
 
 
-def _build_tenant_middleware(resolver: TenantResolver):
-    """Build an aiohttp middleware that verifies the JWT and sets tenant ContextVars.
+def _build_tenant_middleware(resolver: Optional[TenantResolver], shared_secret: str = ""):
+    """Build an aiohttp middleware that authenticates requests and sets tenant ContextVars.
+
+    Supports two authentication modes:
+
+    1. **JWT mode** (``resolver`` is set): verifies the Bearer token against the
+       Portal OAuth JWKS and extracts the tenant id from the JWT claims.
+
+    2. **Shared-secret mode** (``shared_secret`` is set, ``resolver`` is None):
+       accepts a static Bearer token matching ``HOSTED_GATEWAY_SHARED_SECRET``.
+       The portal has already authenticated the user via its own JWT; the shared
+       secret proves the request came from the portal. The user id is read from
+       the ``X-Portal-User-Id`` header, injected by the portal proxy.
+       This mode is for localhost-only deployments where the gateway is fronted
+       by the portal and never exposed to the internet.
 
     Non-authenticated routes (health checks) are passed through without
-    JWT verification — the ``APIServerAdapter`` handles them with its
+    any verification — the ``APIServerAdapter`` handles them with its
     ``gateway_trusted`` flag (``_check_auth`` returns ``None``).
     """
 
@@ -46,12 +59,30 @@ def _build_tenant_middleware(resolver: TenantResolver):
             return await handler(request)
 
         auth_header = request.headers.get("Authorization", "")
-        try:
-            tenant_id = resolver.resolve(auth_header)
-        except JwtError as exc:
+
+        if shared_secret and not resolver:
+            token = ""
+            parts = auth_header.split()
+            if len(parts) == 2 and parts[0].lower() == "bearer":
+                token = parts[1].strip()
+            if not token or token != shared_secret:
+                return web.json_response(
+                    {"error": {"message": "invalid shared secret", "type": "unauthorized"}},
+                    status=401,
+                )
+            tenant_id = request.headers.get("X-Portal-User-Id", "portal")
+        elif resolver:
+            try:
+                tenant_id = resolver.resolve(auth_header)
+            except JwtError as exc:
+                return web.json_response(
+                    {"error": {"message": str(exc), "type": "unauthorized"}},
+                    status=401,
+                )
+        else:
             return web.json_response(
-                {"error": {"message": str(exc), "type": "unauthorized"}},
-                status=401,
+                {"error": {"message": "no authentication configured", "type": "server_error"}},
+                status=500,
             )
 
         tokens = set_session_vars(session_key=tenant_id, user_id=tenant_id)
@@ -88,20 +119,21 @@ class HostedGateway:
 
 def create_gateway_app(
     pool: WorkerPool,
-    resolver: TenantResolver,
+    resolver: Optional[TenantResolver],
     api_server: APIServerAdapter,
+    shared_secret: str = "",
 ) -> web.Application:
     """Build the hosted gateway aiohttp application.
 
     The app uses:
-    - a JWT middleware that resolves the tenant and sets ContextVars,
+    - a tenant middleware (JWT or shared-secret) that authenticates requests,
     - the api_server's route handlers registered directly on the app,
     - the WorkerPool available via ``app["worker_pool"]`` for health probes.
     """
     logger.debug("Entered into create_gateway_app")
     gateway = HostedGateway(pool, resolver, api_server)
 
-    tenant_mw = _build_tenant_middleware(resolver)
+    tenant_mw = _build_tenant_middleware(resolver, shared_secret=shared_secret)
     app = web.Application(middlewares=[tenant_mw])
 
     api_server.register_routes(app)

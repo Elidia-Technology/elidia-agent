@@ -10,10 +10,13 @@ Run::
 
 Configuration (environment only — no secrets in code):
 
-* ``HOSTED_GATEWAY_JWKS_URL``    (required) Portal OAuth JWKS URL
-* ``HOSTED_GATEWAY_AUDIENCE``    (required) expected JWT ``aud`` claim
+* ``HOSTED_GATEWAY_JWKS_URL``    (conditionally required) Portal OAuth JWKS URL
+* ``HOSTED_GATEWAY_AUDIENCE``    (conditionally required) expected JWT ``aud`` claim
 * ``HOSTED_GATEWAY_ISSUER``      (optional) expected JWT ``iss`` (empty = skip)
 * ``HOSTED_GATEWAY_SCOPE``       (optional) required scope (default ``agent_dashboard:access``)
+* ``HOSTED_GATEWAY_SHARED_SECRET`` (alternative to JWKS) static Bearer token for
+  portal-internal auth. When set, JWT is skipped and the user id is read from
+  the ``X-Portal-User-Id`` header. Use ONLY for localhost deployments.
 * ``HOSTED_GATEWAY_HOST``        (optional) bind host (default ``127.0.0.1``)
 * ``HOSTED_GATEWAY_PORT``        (optional) bind port (default ``47000``)
 * ``HOSTED_GATEWAY_MAX_WORKERS`` (optional) ThreadPoolExecutor size (default ``8``)
@@ -65,6 +68,7 @@ class HostedGatewayConfig:
     cors_origins: str = ""
     provision_url: str = ""
     provision_token: str = ""
+    shared_secret: str = ""
 
 
 class ConfigError(ValueError):
@@ -85,15 +89,19 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
     """Build a ``HostedGatewayConfig`` from environment variables."""
     env = os.environ if env is None else env
 
-    missing = [
-        name
-        for name in ("HOSTED_GATEWAY_JWKS_URL", "HOSTED_GATEWAY_AUDIENCE")
-        if not (env.get(name) or "").strip()
-    ]
-    if missing:
-        raise ConfigError(
-            "missing required hosted-gateway config: " + ", ".join(missing)
-        )
+    shared_secret = (env.get("HOSTED_GATEWAY_SHARED_SECRET") or "").strip()
+
+    if not shared_secret:
+        missing = [
+            name
+            for name in ("HOSTED_GATEWAY_JWKS_URL", "HOSTED_GATEWAY_AUDIENCE")
+            if not (env.get(name) or "").strip()
+        ]
+        if missing:
+            raise ConfigError(
+                "missing required hosted-gateway config: " + ", ".join(missing)
+                + " (or set HOSTED_GATEWAY_SHARED_SECRET for portal-internal auth)"
+            )
 
     provision_url = (env.get("HOSTED_GATEWAY_PROVISION_URL") or "").strip()
     provision_token = (env.get("PROVISION_INTERNAL_TOKEN") or "").strip()
@@ -118,6 +126,7 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
         cors_origins=(env.get("API_SERVER_CORS_ORIGINS") or "").strip(),
         provision_url=provision_url,
         provision_token=provision_token,
+        shared_secret=shared_secret,
     )
 
 
@@ -139,14 +148,24 @@ def build_app(config: HostedGatewayConfig) -> web.Application:
         )
     )
 
-    resolver = TenantResolver(
-        JwtConfig(
-            jwks_url=config.jwks_url,
-            audience=config.audience,
-            issuer=config.issuer,
-            required_scope=config.scope,
+    resolver = None
+    if config.jwks_url and config.audience and not config.shared_secret:
+        resolver = TenantResolver(
+            JwtConfig(
+                jwks_url=config.jwks_url,
+                audience=config.audience,
+                issuer=config.issuer,
+                required_scope=config.scope,
+            )
         )
-    )
+        logger.info("Auth mode: JWT (JWKS=%s)", config.jwks_url)
+    elif config.shared_secret:
+        logger.info("Auth mode: shared-secret (portal-internal, localhost only)")
+    else:
+        raise ConfigError(
+            "No auth configured: set HOSTED_GATEWAY_JWKS_URL + AUDIENCE "
+            "or HOSTED_GATEWAY_SHARED_SECRET"
+        )
 
     api_config = PlatformConfig(
         enabled=True,
@@ -157,7 +176,9 @@ def build_app(config: HostedGatewayConfig) -> web.Application:
     )
     api_server = APIServerAdapter(api_config, gateway_trusted=True)
 
-    return create_gateway_app(pool, resolver, api_server)
+    return create_gateway_app(
+        pool, resolver, api_server, shared_secret=config.shared_secret,
+    )
 
 
 def main() -> int:
@@ -174,12 +195,12 @@ def main() -> int:
         return 2
 
     app = build_app(config)
+    auth_mode = "shared-secret" if config.shared_secret else f"JWT (jwks={config.jwks_url})"
     logger.info(
-        "hosted gateway listening on http://%s:%d (jwks=%s, audience=%s, workers=%d)",
+        "hosted gateway listening on http://%s:%d (auth=%s, workers=%d)",
         config.host,
         config.port,
-        config.jwks_url,
-        config.audience,
+        auth_mode,
         config.max_workers,
     )
     web.run_app(app, host=config.host, port=config.port, access_log=None)
