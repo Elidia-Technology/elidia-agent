@@ -3603,6 +3603,22 @@ class AIAgent:
             build_or_headers,
         )
 
+        if getattr(self, "provider", "") == "portal":
+            headers = {}
+            try:
+                from gateway.session_context import get_session_env
+                uid = get_session_env("ELIDIA_SESSION_USER_ID", "")
+                if uid:
+                    headers["X-Portal-User-Id"] = str(uid)
+            except ImportError:
+                pass
+            api_key = self._client_kwargs.get("api_key", "")
+            if api_key:
+                headers["X-Gateway-Token"] = api_key
+            if headers:
+                self._client_kwargs["default_headers"] = headers
+            return
+
         if base_url_host_matches(base_url, "openrouter.ai"):
             self._client_kwargs["default_headers"] = build_or_headers()
         elif base_url_host_matches(base_url, "integrate.api.nvidia.com"):

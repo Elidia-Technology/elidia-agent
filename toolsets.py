@@ -441,6 +441,23 @@ TOOLSETS = {
         ],
         "includes": []
     },
+
+    "elidia-web-portal": {
+        "description": "Portal web UI — research-capable agent without local system access (no terminal, file ops, code exec, browser, cron, home automation)",
+        "tools": [
+            "web_search", "web_extract",
+            "vision_analyze", "image_generate",
+            "research_state", "research_gate", "research_personas", "research_deck",
+            "research_sources",
+            "skills_list", "skill_view",
+            "todo", "memory",
+            "session_search",
+            "delegate_task",
+            "text_to_speech",
+            "clarify",
+        ],
+        "includes": []
+    },
     
     "elidia-cli": {
         "description": "Full interactive CLI toolset - all default tools plus cronjob management",
