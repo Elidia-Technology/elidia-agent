@@ -454,22 +454,22 @@ class AIAgent:
         )
 
     def _get_session_db_for_recall(self):
-        """Return a SessionDB for recall, lazily creating it if an entrypoint forgot.
+        """Return a session store for recall, lazily creating it if an entrypoint forgot.
 
         Most frontends pass ``session_db`` into ``AIAgent`` explicitly, but recall
         is important enough that a missing constructor argument should degrade by
-        opening the default state DB instead of making the advertised
+        opening the default store instead of making the advertised
         ``session_search`` tool unusable.
         """
         if self._session_db is not None:
             return self._session_db
         try:
-            from elidia_state import SessionDB
+            from store.factory import create_session_store
 
-            self._session_db = SessionDB()
+            self._session_db = create_session_store()
             return self._session_db
         except Exception as exc:
-            logger.debug("SessionDB unavailable for recall", exc_info=True)
+            logger.debug("Session store unavailable for recall", exc_info=True)
             return None
 
     def _ensure_db_session(self) -> None:
