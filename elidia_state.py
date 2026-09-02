@@ -31,7 +31,9 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
-DEFAULT_DB_PATH = get_elidia_home() / "state.db"
+def _default_db_path() -> Path:
+    """Resolve at call time so ``set_elidia_home_override()`` takes effect."""
+    return get_elidia_home() / "state.db"
 
 SCHEMA_VERSION = 14
 
@@ -397,7 +399,7 @@ class SessionDB:
     _CHECKPOINT_EVERY_N_WRITES = 50
 
     def __init__(self, db_path: Path = None, user_id: str | None = None):
-        self.db_path = db_path or DEFAULT_DB_PATH
+        self.db_path = db_path or _default_db_path()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
         self._lock = threading.Lock()
