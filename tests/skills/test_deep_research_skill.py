@@ -79,11 +79,15 @@ def test_skill_names_no_action_the_tool_does_not_implement(raw):
     """
     import tools.research_personas as rp
     import tools.research_tools as rt
+    import tools.research_sources as rs
+    import tools.research_deck as rd
 
     referenced = set(re.findall(r'action="(\w+)"', raw))
     valid = (
         set(rt.RESEARCH_STATE_SCHEMA["parameters"]["properties"]["action"]["enum"])
         | set(rp.RESEARCH_PERSONAS_SCHEMA["parameters"]["properties"]["action"]["enum"])
+        | set(rs.RESEARCH_SOURCES_SCHEMA["parameters"]["properties"]["action"]["enum"])
+        | set(rd.RESEARCH_DECK_SCHEMA["parameters"]["properties"]["action"]["enum"])
     )
     invented = referenced - valid
     assert not invented, f"skill references non-existent actions: {sorted(invented)}"

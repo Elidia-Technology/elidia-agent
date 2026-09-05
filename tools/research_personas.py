@@ -62,7 +62,7 @@ DOMAIN_PACKS: Dict[str, List[str]] = {
     "research_scientist": ["arxiv", "bioinformatics", "huggingface-hub", "research-paper-writing"],
     "business": ["searxng-search", "polymarket"],
     "trader": ["polymarket", "searxng-search"],
-    "engineering": ["gitnexus-explorer"],
+    "engineering": ["gitnexus-explorer", "arxiv"],
     "creative": [],
     "writer": ["research-paper-writing"],
     "student": ["arxiv"],
@@ -72,19 +72,31 @@ DOMAIN_PACKS: Dict[str, List[str]] = {
 # Where a persona's work is grounded beyond the open web. Descriptive, so the
 # model can weigh a lens against the question; it grants no access by itself.
 PACK_NOTES: Dict[str, str] = {
-    "legal": "Public records and case law: CourtListener, SEC EDGAR, OFAC sanctions, "
-             "OpenCorporates, ICIJ leaks. Platform legal corpora via aiutils_rag_search.",
-    "medical": "Academic literature via arXiv; bioinformatics and drug-discovery toolchains. "
-               "NOTE: PubMed and ClinicalTrials.gov are NOT reachable yet (AIUT-2996).",
-    "research_scientist": "arXiv, HuggingFace datasets, bioinformatics. "
-                          "NOTE: Crossref/OpenAlex citation graphs NOT reachable yet (AIUT-2996).",
-    "business": "Web research and market sources; platform corpora via aiutils_rag_search.",
-    "trader": "Market and prediction-market sources. Research synthesis only, never advisory.",
-    "engineering": "Repository exploration, plus the agent's own file, terminal and code-execution tools.",
-    "creative": "Open web.",
-    "writer": "Open web and academic writing structure.",
-    "student": "Open web and arXiv.",
-    "musician": "Open web.",
+    "legal": "US case law via CourtListener (8M+ opinions, federal and state courts), "
+             "federal regulations via Federal Register API, SEC EDGAR for corporate filings, "
+             "scholarly legal research via OpenAlex/Crossref. Use the 'legal' research_sources pack.",
+    "medical": "PubMed and Europe PMC (biomedical literature), ClinicalTrials.gov "
+               "(registered studies with status/phase), OpenFDA (drug labels, adverse events), "
+               "ChEMBL (drug-target interactions, compound data), UniProt (proteins), "
+               "RCSB PDB (3D structures). Use the 'biomedical', 'pharmacology', or "
+               "'molecular' research_sources packs depending on the question.",
+    "research_scientist": "Full scholarly graph via Crossref and OpenAlex (citations, DOIs, venues), "
+                          "PubMed/Europe PMC (life sciences), arXiv (preprints), US patents "
+                          "via PatentsView, and all domain-specific sources. Use the 'scholarly' "
+                          "research_sources pack as a starting point.",
+    "business": "SEC EDGAR (10-K, 10-Q, 8-K corporate filings), US patents via PatentsView, "
+                "scholarly business research via OpenAlex. Use the 'business' research_sources pack.",
+    "trader": "Market and prediction-market sources. SEC EDGAR for filings. "
+              "Research synthesis only, never advisory.",
+    "engineering": "US patents via PatentsView (all tech domains — electronics, semiconductors, "
+                   "mechanical, aerospace, drones, robotics, materials), scholarly engineering "
+                   "research via OpenAlex/Crossref, arXiv for preprints. Use the 'engineering' "
+                   "research_sources pack.",
+    "creative": "Open web and scholarly sources (OpenAlex/Crossref) for design research, "
+                "art history, and creative industry analysis.",
+    "writer": "Open web, scholarly sources, and academic writing structure.",
+    "student": "Open web, arXiv, and all scholarly sources (OpenAlex/Crossref).",
+    "musician": "Open web and scholarly sources for musicology and audio research.",
 }
 
 
