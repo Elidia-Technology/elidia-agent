@@ -443,7 +443,7 @@ TOOLSETS = {
     },
 
     "elidia-web-portal": {
-        "description": "Portal web UI — research-capable agent without local system access (no terminal, file ops, code exec, browser, cron, home automation)",
+        "description": "Portal web UI — research-capable agent with portal tool recommendation and knowledge (no terminal, file ops, code exec, browser, cron, home automation)",
         "tools": [
             "web_search", "web_extract",
             "vision_analyze", "image_generate",
@@ -455,6 +455,9 @@ TOOLSETS = {
             "delegate_task",
             "text_to_speech",
             "clarify",
+            # Portal-native tools — call the portal backend directly
+            # (no Developer API key needed, same machine)
+            "portal_tool_catalog", "portal_tool_open",
         ],
         "includes": []
     },
