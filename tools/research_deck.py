@@ -144,6 +144,46 @@ def compute_analytics(state: Dict[str, Any]) -> Dict[str, Any]:
         {"round": r, "claims": per_round.get(r, 0)} for r in range(rounds + 1)
     ]
 
+    # Confidence progression per round — lets a chart show how evidence
+    # quality improved (or not) as the loop iterated.
+    confidence_by_round: List[Dict[str, Any]] = []
+    for r in range(rounds + 1):
+        rc = [c for c in claims if int(c.get("round") or 0) == r]
+        if rc:
+            rh = sum(1 for c in rc if (c.get("confidence") or "").lower() == "high")
+            confidence_by_round.append({
+                "round": r,
+                "total": len(rc),
+                "high": rh,
+                "high_ratio": round(rh / len(rc), 3),
+            })
+
+    # Citation index — every source used, grouped and numbered, so the
+    # deck can render a proper references section and inline citations.
+    source_index: List[Dict[str, Any]] = []
+    source_nums: Dict[str, int] = {}
+    idx = 1
+    for c in claims:
+        src = (c.get("source") or "").strip()
+        if src and src not in source_nums:
+            source_nums[src] = idx
+            source_index.append({"num": idx, "source": src, "origin": _source_label(src)})
+            idx += 1
+
+    # Claims grouped by sub-question for structured rendering.
+    claims_by_sub: Dict[str, List[Dict[str, Any]]] = {}
+    for c in claims:
+        sq = (c.get("sub_question") or "").strip() or "(general)"
+        claims_by_sub.setdefault(sq, []).append({
+            "claim": c.get("claim"),
+            "source": c.get("source"),
+            "source_num": source_nums.get((c.get("source") or "").strip(), 0),
+            "confidence": c.get("confidence", "medium"),
+            "contested": c.get("contested", False),
+            "as_of": c.get("as_of"),
+            "basis": c.get("basis"),
+        })
+
     return {
         "run_id": state.get("run_id"),
         "question": state.get("question"),
@@ -163,6 +203,9 @@ def compute_analytics(state: Dict[str, Any]) -> Dict[str, Any]:
         "uncovered_sub_questions": [c["sub_question"] for c in coverage if c["uncovered"]],
         "unattributed_claims": unattributed,
         "claims_by_round": claims_by_round,
+        "confidence_by_round": confidence_by_round,
+        "claims_by_sub_question": claims_by_sub,
+        "citation_index": source_index,
         "contested": [
             {
                 "claim": c.get("claim"),
@@ -292,6 +335,154 @@ def _list_published(args: Dict[str, Any]) -> str:
     }, indent=2, default=str)
 
 
+DESIGN_GUIDANCE = (
+    "The deck is a SINGLE self-contained HTML5 document rendered in the "
+    "user's chat and printable as a PDF. Build it to the standard of a "
+    "premium SaaS analytics report.\n\n"
+
+    "STRUCTURE:\n"
+    "A complete HTML5 document — doctype, head, body. All CSS in a "
+    "style element, all JS inline. NO external resources except Chart.js "
+    "from CDN (cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js).\n"
+    "Gradient header with research question, persona, mode, date.\n"
+    "Executive Summary / KPI dashboard (claim count, source count, "
+    "confidence ratio, coverage score) as prominent metric cards.\n"
+    "Findings organised by sub-question, each claim showing its source "
+    "number [1], confidence badge, and the claim text.\n"
+    "Data visualisation section with Chart.js charts derived from the "
+    "analytics (confidence_mix = doughnut, source_distribution = "
+    "horizontal bar, coverage = grouped bar, claims_by_round = line).\n"
+    "Contested Claims and Resolutions section (if any).\n"
+    "Mode-specific sections (candidates for discovery, positions for "
+    "simulation, options for planning, falsifier for market).\n"
+    "Limitations section — always present, always a full section.\n"
+    "References / Citation Index — numbered list from citation_index.\n\n"
+
+    "VISUAL DESIGN:\n"
+    "Modern, clean card-based layout with subtle shadows.\n"
+    "System font stack: -apple-system, BlinkMacSystemFont, Segoe UI, "
+    "Roboto, sans-serif.\n"
+    "Accent colour derived from the persona domain. Left-coloured "
+    "borders on section cards.\n"
+    "Confidence badges: high=green, medium=amber, low=red, with "
+    "pill-shaped styling.\n"
+    "Responsive: works from 360px to 1920px. Tables scroll inside "
+    "overflow-x:auto containers.\n"
+    "Dark-mode support via prefers-color-scheme and data-theme.\n"
+    "Print CSS: page breaks between sections, charts scale, no "
+    "clipping.\n\n"
+
+    "CHARTS (use Chart.js, inline the data as JSON):\n"
+    "Doughnut: confidence_mix (high/medium/low shares).\n"
+    "Horizontal bar: source_distribution (claims per origin).\n"
+    "Grouped bar: coverage per sub-question (claims vs high-confidence).\n"
+    "Line: claims_by_round showing evidence accumulation.\n"
+    "Line (overlay): confidence_by_round showing quality progression.\n"
+    "Radar: if 3+ sub-questions, coverage breadth as a radar.\n"
+    "Additional mode-specific charts as chart_recommendations suggest.\n\n"
+
+    "CITATION FORMAT:\n"
+    "Inline: [N] after the claim text, where N is from citation_index.\n"
+    "References section: numbered list matching citation_index, each "
+    "showing the source URL/identifier and its origin label.\n"
+    "Every claim must have a visible source — this is non-negotiable."
+)
+
+
+def _chart_recommendations(
+    mode: str,
+    analytics: Dict[str, Any],
+    mode_material: Dict[str, Any],
+) -> List[Dict[str, str]]:
+    """Mode-aware chart recommendations based on what the run produced."""
+    logger.debug(f"Entered into _chart_recommendations: mode={mode}")
+    recs: List[Dict[str, str]] = []
+
+    totals = analytics.get("totals", {})
+
+    if totals.get("claims", 0) > 0:
+        recs.append({
+            "chart": "doughnut",
+            "data_key": "confidence_mix",
+            "label": "Evidence Confidence Distribution",
+            "rationale": "Shows how solid the evidence base is at a glance.",
+        })
+
+    if len(analytics.get("source_distribution", [])) > 1:
+        recs.append({
+            "chart": "horizontal_bar",
+            "data_key": "source_distribution",
+            "label": "Claims by Source",
+            "rationale": "Shows whether evidence is concentrated or diversified.",
+        })
+
+    if len(analytics.get("coverage", [])) > 1:
+        recs.append({
+            "chart": "grouped_bar",
+            "data_key": "coverage",
+            "label": "Coverage per Sub-Question",
+            "rationale": "Shows which parts of the question have strong vs weak evidence.",
+        })
+
+    if totals.get("rounds", 0) > 0:
+        recs.append({
+            "chart": "line",
+            "data_key": "claims_by_round",
+            "label": "Evidence Accumulation",
+            "rationale": "Shows how claims built up across rounds.",
+        })
+
+    if analytics.get("confidence_by_round"):
+        recs.append({
+            "chart": "line",
+            "data_key": "confidence_by_round",
+            "label": "Confidence Progression",
+            "rationale": "Shows whether later rounds improved evidence quality.",
+        })
+
+    if mode == "discovery" and analytics.get("candidates_ranked"):
+        recs.append({
+            "chart": "horizontal_bar",
+            "data_key": "candidates_ranked",
+            "label": "Candidate Ranking",
+            "rationale": "The primary output of a discovery run.",
+        })
+
+    if mode == "simulation" and mode_material.get("positions"):
+        recs.append({
+            "chart": "comparison_table",
+            "data_key": "positions",
+            "label": "Position Strength Comparison",
+            "rationale": "Side-by-side comparison of arguments and weaknesses.",
+        })
+
+    if mode == "planning" and mode_material.get("options"):
+        recs.append({
+            "chart": "comparison_table",
+            "data_key": "options",
+            "label": "Options: Cost, Risk, Trade-offs",
+            "rationale": "The decision matrix for a planning run.",
+        })
+
+    if mode == "market":
+        recs.append({
+            "chart": "timeline_table",
+            "data_key": "claims",
+            "label": "Dated Evidence Timeline",
+            "rationale": "Market claims must show when each figure was true.",
+        })
+
+    if totals.get("contested", 0) > 0:
+        recs.append({
+            "chart": "status_table",
+            "data_key": "contested",
+            "label": "Contested Claims & Resolutions",
+            "rationale": "Contradictions are findings — show them explicitly.",
+        })
+
+    return recs
+
+
 def _handle(args: Dict[str, Any], **_kw) -> str:
     from tools.registry import tool_error
     from tools.research_tools import _load, evaluate, mode_spec
@@ -350,6 +541,12 @@ def _handle(args: Dict[str, Any], **_kw) -> str:
     if raw.get("falsifier"):
         mode_material["falsifier"] = raw["falsifier"]
 
+    # Chart recommendations based on what the run actually produced. Each
+    # names a chart type and the analytics key it renders. The agent picks
+    # the ones that serve THIS run — a discovery report foregrounds
+    # candidate ranking, not source distribution.
+    chart_recs = _chart_recommendations(raw.get("mode", ""), analytics, mode_material)
+
     return json.dumps({
         "run_id": run_id,
         "mode": raw.get("mode"),
@@ -364,6 +561,8 @@ def _handle(args: Dict[str, Any], **_kw) -> str:
         "output_contract": spec.get("output_sections", []),
         "limitations": limitations,
         "constraints": DECK_CONSTRAINTS,
+        "chart_recommendations": chart_recs,
+        "design_guidance": DESIGN_GUIDANCE,
     }, indent=2, default=str)
 
 
