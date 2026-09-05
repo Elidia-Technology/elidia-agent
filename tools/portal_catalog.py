@@ -230,6 +230,89 @@ def _handle_open_tool(args, **kw):
     }, ensure_ascii=False, default=str)
 
 
+RAG_SEARCH_SCHEMA = {
+    "name": "portal_rag_search",
+    "description": (
+        "Search the AiUtils portal knowledge base (RAG) for relevant "
+        "documents and facts. Uses hybrid semantic + keyword search across "
+        "the user's ingested knowledge. Use this to ground your answers in "
+        "portal-specific knowledge when the user asks about topics covered "
+        "by the portal's AI tools, documentation, or domain knowledge."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "The search query (natural language).",
+            },
+            "top_k": {
+                "type": "integer",
+                "description": "Max results to return (default 5, max 20).",
+            },
+        },
+        "required": ["query"],
+    },
+}
+
+
+def _handle_rag_search(args, **kw):
+    logger.debug("Entered into _handle_rag_search: args=%s", args)
+    query = (args.get("query") or "").strip()
+    if not query:
+        return tool_error("query is required")
+
+    top_k = min(max(int(args.get("top_k") or 5), 1), 20)
+
+    gateway_token = os.environ.get("HOSTED_GATEWAY_SHARED_SECRET") or os.environ.get("GATEWAY_INTERNAL_TOKEN")
+    if not gateway_token:
+        return tool_error("No gateway token configured — cannot access portal RAG")
+
+    user_id = None
+    try:
+        from gateway.session_context import get_session_env
+        user_id = get_session_env("ELIDIA_SESSION_USER_ID", "")
+    except ImportError:
+        pass
+
+    import httpx
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            headers = {
+                "Content-Type": "application/json",
+                "X-Gateway-Token": gateway_token,
+            }
+            if user_id:
+                headers["X-Portal-User-Id"] = str(user_id)
+
+            resp = client.post(
+                f"{PORTAL_BACKEND_URL}/api/v1/agent-v2/v1/rag/search",
+                headers=headers,
+                json={"query": query, "top_k": top_k},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+    except Exception as exc:
+        logger.warning("Portal RAG search failed: %s", exc)
+        return tool_error(f"RAG search failed: {exc}")
+
+    results = data.get("results", [])
+    return json.dumps({
+        "query": query,
+        "results": [
+            {
+                "key": r.get("key", ""),
+                "value": r.get("value", ""),
+                "score": r.get("hybrid_score", 0.0),
+            }
+            for r in results
+        ],
+        "total": data.get("total", len(results)),
+        "note": "Use these knowledge base results to ground your response." if results else "No results found in the knowledge base.",
+    }, ensure_ascii=False, default=str)
+
+
 def _check_portal_available() -> bool:
     return True
 
@@ -250,4 +333,13 @@ registry.register(
     handler=_handle_open_tool,
     check_fn=_check_portal_available,
     emoji="\U0001f517",
+)
+
+registry.register(
+    name="portal_rag_search",
+    toolset="portal",
+    schema=RAG_SEARCH_SCHEMA,
+    handler=_handle_rag_search,
+    check_fn=_check_portal_available,
+    emoji="\U0001f50d",
 )
