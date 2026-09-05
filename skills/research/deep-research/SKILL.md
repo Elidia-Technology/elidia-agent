@@ -5,7 +5,7 @@ version: 1.0.0
 author: Elidia Agent
 license: MIT
 prerequisites:
-  tools: [research_state, research_gate, research_personas, research_deck]
+  tools: [research_state, research_gate, research_personas, research_deck, research_sources]
 platforms: [linux, macos, windows]
 metadata:
   elidia:
