@@ -168,7 +168,7 @@ def maybe_proxy_tool(
     )
 
     portal_args = _map_arguments(function_name, function_args)
-    url = f"{_PORTAL_BASE_URL}/api/v1/agent-v2/v1/tools/execute"
+    url = f"{_PORTAL_BASE_URL}/agent-v2/v1/tools/execute"
     payload = {
         "tool_name": portal_tool_name,
         "arguments": portal_args,

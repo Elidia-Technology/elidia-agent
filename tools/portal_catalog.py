@@ -287,7 +287,7 @@ def _handle_rag_search(args, **kw):
                 headers["X-Portal-User-Id"] = str(user_id)
 
             resp = client.post(
-                f"{PORTAL_BACKEND_URL}/api/v1/agent-v2/v1/rag/search",
+                f"{PORTAL_BACKEND_URL}/agent-v2/v1/rag/search",
                 headers=headers,
                 json={"query": query, "top_k": top_k},
             )
@@ -425,7 +425,7 @@ def _handle_deck_publish(args, **kw):
                 headers["X-Portal-User-Id"] = str(user_id)
 
             resp = client.post(
-                f"{PORTAL_BACKEND_URL}/api/v1/agent-v2/v1/deck",
+                f"{PORTAL_BACKEND_URL}/agent-v2/v1/deck",
                 headers=headers,
                 json={
                     "html": html,
