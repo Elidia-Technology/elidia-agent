@@ -485,30 +485,15 @@ def _chart_recommendations(
     return recs
 
 
-def _handle(args: Dict[str, Any], **_kw) -> str:
-    from tools.registry import tool_error
-    from tools.research_tools import _load, evaluate, mode_spec
+def _compute_report(state):
+    """Shared analytics + limitations assembly for ``analytics`` and ``build``.
 
-    # Default is the analytics call, which is what every existing caller does.
-    action = str(args.get("action") or "analytics").strip().lower()
-    if action == "publish":
-        return _publish(args)
-    if action == "list":
-        return _list_published(args)
-    if action != "analytics":
-        return tool_error(
-            f"unknown action {action!r}. Valid: analytics, publish, list")
-
-    run_id = str(args.get("run_id") or "").strip()
-    logger.debug(f"Entered into research_deck._handle: run_id={run_id}")
-    if not run_id:
-        return tool_error("run_id is required")
-
-    state = _load(run_id)
-    if state is None:
-        return tool_error(f"no research run {run_id!r} — use research_state action='list'")
-
+    Kept in one place so the deterministic builder and the guidance payload can
+    never disagree about what the run actually recorded.
+    """
     from dataclasses import asdict
+    from tools.research_tools import evaluate, mode_spec
+
     raw = asdict(state)
     gate = evaluate(state)
     spec = mode_spec(state.mode)
@@ -530,6 +515,120 @@ def _handle(args: Dict[str, Any], **_kw) -> str:
     for c in analytics["contested"]:
         if not c["resolved"]:
             limitations.append(f"Contradiction left unresolved: {c['claim']}")
+    return raw, gate, spec, analytics, limitations
+
+
+def _build_and_publish(state, run_id: str, raw: dict, analytics: dict,
+                       limitations: List[str]) -> str:
+    """Deterministically build the deck and publish it straight to the portal.
+
+    The HTML is generated here (not by the agent) and POSTed directly to the
+    portal deck endpoint, so the full document reaches the CDN without being
+    truncated or simplified by the model. Returns the download URL.
+    """
+    from tools.registry import tool_error
+    from tools.deck_builder import build_deck_html, _slug
+
+    question = (raw.get("question") or "").strip() or "Research report"
+    mode = (raw.get("mode") or "").strip() or "investigation"
+    persona = (raw.get("persona") or "").strip() or "general analyst"
+    filename = f"{_slug(question)}.html"
+
+    html = build_deck_html(
+        analytics=analytics,
+        limitations=limitations,
+        question=question,
+        mode=mode,
+        persona=persona,
+        run_id=run_id,
+    )
+
+    import os
+    import httpx
+
+    gateway_token = (
+        os.environ.get("GATEWAY_INTERNAL_TOKEN")
+        or os.environ.get("HOSTED_GATEWAY_SHARED_SECRET")
+    )
+    if not gateway_token:
+        return tool_error("No gateway token configured — cannot publish deck to portal")
+
+    user_id = None
+    try:
+        from gateway.session_context import get_session_env
+        user_id = get_session_env("ELIDIA_SESSION_USER_ID", "")
+    except ImportError:
+        pass
+
+    portal_backend_url = os.environ.get(
+        "PORTAL_API_BASE_URL", "http://127.0.0.1:8000"
+    ).rstrip("/")
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            headers = {"Content-Type": "application/json", "X-Gateway-Token": gateway_token}
+            if user_id:
+                headers["X-Portal-User-Id"] = str(user_id)
+            resp = client.post(
+                f"{portal_backend_url}/agent-v2/v1/deck",
+                headers=headers,
+                json={
+                    "html": html,
+                    "filename": filename,
+                    "run_id": run_id,
+                    "question": question,
+                    "mode": mode,
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+    except Exception as exc:
+        logger.warning("Deck build+publish failed: %s", exc)
+        return tool_error(f"Deck build+publish failed: {exc}")
+
+    url = data.get("url") or ""
+    return json.dumps({
+        "id": data.get("id"),
+        "url": url,
+        "download_url": url,
+        "filename": data.get("filename", filename),
+        "size_bytes": data.get("size_bytes"),
+        "claims": analytics.get("totals", {}).get("claims", 0),
+        "message": (
+            f"Professional HTML deck built and published. Download link: {url}"
+            if url else
+            "Deck built and published, but no URL was returned."
+        ),
+    }, ensure_ascii=False, default=str)
+
+
+def _handle(args: Dict[str, Any], **_kw) -> str:
+    from tools.registry import tool_error
+    from tools.research_tools import _load
+
+    # Default is the analytics call, which is what every existing caller does.
+    action = str(args.get("action") or "analytics").strip().lower()
+    if action == "publish":
+        return _publish(args)
+    if action == "list":
+        return _list_published(args)
+    if action not in ("analytics", "build"):
+        return tool_error(
+            f"unknown action {action!r}. Valid: analytics, build, publish, list")
+
+    run_id = str(args.get("run_id") or "").strip()
+    logger.debug(f"Entered into research_deck._handle: run_id={run_id}, action={action}")
+    if not run_id:
+        return tool_error("run_id is required")
+
+    state = _load(run_id)
+    if state is None:
+        return tool_error(f"no research run {run_id!r} — use research_state action='list'")
+
+    raw, gate, spec, analytics, limitations = _compute_report(state)
+
+    if action == "build":
+        return _build_and_publish(state, run_id, raw, analytics, limitations)
 
     # Mode-specific material, so the deck can render what the run actually
     # produced rather than the agent recalling it. Empty for modes that do not
@@ -586,8 +685,11 @@ RESEARCH_DECK_SCHEMA = {
         "solid is this?' rather than decorating the page.\n\n"
         "Then write a single self-contained HTML file with write_file and tell "
         "the user its path. On the portal (where write_file is not available), "
-        "compose the full HTML as one string and call portal_deck_publish with "
-        "it — that returns a downloadable link the user can open.\n\n"
+        "call this tool with action='build' — it deterministically renders the "
+        "full professional HTML deck from the analytics and publishes it "
+        "directly, returning a downloadable link the user can open. Do NOT "
+        "compose the HTML yourself and do NOT pass HTML to portal_deck_publish; "
+        "the model-composed markup is unreliable and gets truncated.\n\n"
         "action='publish' uploads that file so it outlives the session — "
         "reopenable from another machine or shared. The local file stays "
         "permanent and untouched either way. Tell the user what the response "
@@ -602,10 +704,12 @@ RESEARCH_DECK_SCHEMA = {
         "properties": {
             "action": {
                 "type": "string",
-                "enum": ["analytics", "publish", "list"],
+                "enum": ["analytics", "build", "publish", "list"],
                 "description": (
                     "analytics (default): numbers for composing the report · "
-                    "publish: upload a written deck · list: decks published before"
+                    "build: deterministically render + publish the full HTML deck "
+                    "(use this on the portal) · publish: upload a written deck · "
+                    "list: decks published before"
                 ),
             },
             "run_id": {
