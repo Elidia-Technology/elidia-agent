@@ -86,13 +86,14 @@ _RESEARCH_MODE_SYSTEM_PROMPT = (
     "`web_search`/`web_extract`/`research_sources` to gather evidence, and `research_gate` "
     "to confirm the evidence is sufficient before synthesising. Do not stop at a short "
     "text summary.\n"
-    "Finish by producing a single-page self-contained HTML deck (professional analytics "
-    "report: KPI cards, Chart.js charts, confidence badges, inline [N] citations, a "
-    "limitations section, and a references index) using the analytics from "
-    "`research_deck(run_id=...)`. Then publish it with "
-    "`portal_deck_publish(html=<full deck HTML>, filename=..., question=...)` and give "
-    "the user the returned download URL. If a sub-question could not be answered, say so "
-    "in the deck's limitations section — never fabricate evidence."
+    "Finish by calling `research_deck(action=\"build\", run_id=...)`. That call "
+    "deterministically renders a professional single-page HTML deck from the recorded "
+    "analytics (KPI cards, charts, confidence badges, inline [N] citations, a limitations "
+    "section, and a references index) and publishes it directly to the portal — it returns "
+    "the download URL. Give the user that URL. Do NOT compose the HTML yourself and do NOT "
+    "call portal_deck_publish with hand-written HTML: the model-composed markup is "
+    "unreliable and gets truncated. If a sub-question could not be answered, it is already "
+    "reflected in the deck's limitations section — never fabricate evidence."
 )
 
 
@@ -783,6 +784,24 @@ class APIServerAdapter(BasePlatformAdapter):
             pass
         return "elidia-agent"
 
+    @staticmethod
+    def _normalize_request_model(model: str) -> str:
+        """Normalize a caller-supplied model ref to portal ``vendor/model`` form.
+
+        The portal web client sends ``vendor::model`` (e.g.
+        ``deepseek::deepseek-v4-flash``); the portal model API expects
+        ``vendor/model``. ``"auto"`` / ``"elidia-agent-v2"`` mean "use the
+        gateway config default", so they normalize to ``""`` (caller falls back
+        to ``_resolve_gateway_model()``). Any other string is passed through so
+        a bare catalog name still resolves server-side.
+        """
+        m = (model or "").strip()
+        if not m or m in {"auto", "elidia-agent-v2"}:
+            return ""
+        if "::" in m:
+            return m.replace("::", "/")
+        return m
+
     def _cors_headers_for_origin(self, origin: str) -> Optional[Dict[str, str]]:
         """Return CORS headers for an allowed browser origin."""
         if not origin or not self._cors_origins:
@@ -1020,6 +1039,7 @@ class APIServerAdapter(BasePlatformAdapter):
         tool_start_callback=None,
         tool_complete_callback=None,
         gateway_session_key: Optional[str] = None,
+        model: Optional[str] = None,
     ) -> Any:
         """
         Create an AIAgent instance using the gateway's runtime config.
@@ -1049,7 +1069,9 @@ class APIServerAdapter(BasePlatformAdapter):
 
         runtime_kwargs = _resolve_runtime_agent_kwargs()
         reasoning_config = GatewayRunner._load_reasoning_config()
-        model = _resolve_gateway_model()
+        # Thread the caller-selected model (portal "vendor/model" format) through
+        # to the agent; fall back to config.yaml's default when not supplied.
+        model = model or _resolve_gateway_model()
 
         user_config = _load_gateway_config()
         enabled_toolsets = sorted(_get_platform_tools(user_config, "api_server"))
@@ -1862,6 +1884,9 @@ class APIServerAdapter(BasePlatformAdapter):
 
         completion_id = f"chatcmpl-{uuid.uuid4().hex[:29]}"
         model_name = body.get("model", self._model_name)
+        # The model the user actually selected (portal "vendor/model" form); "" means
+        # "use the gateway config default". Threaded through _run_agent → _create_agent.
+        request_model = self._normalize_request_model(body.get("model", ""))
         created = int(time.time())
 
         if stream:
@@ -1946,6 +1971,7 @@ class APIServerAdapter(BasePlatformAdapter):
                 tool_complete_callback=_on_tool_complete,
                 agent_ref=agent_ref,
                 gateway_session_key=gateway_session_key,
+                model=request_model or None,
             ))
             # Ensure SSE drain loops can terminate without relying on polling
             # agent_task.done(), which can race with queue timeout checks.
@@ -1965,6 +1991,7 @@ class APIServerAdapter(BasePlatformAdapter):
                 ephemeral_system_prompt=system_prompt,
                 session_id=session_id,
                 gateway_session_key=gateway_session_key,
+                model=request_model or None,
             )
 
         idempotency_key = request.headers.get("Idempotency-Key")
@@ -3513,6 +3540,7 @@ class APIServerAdapter(BasePlatformAdapter):
         tool_complete_callback=None,
         agent_ref: Optional[list] = None,
         gateway_session_key: Optional[str] = None,
+        model: Optional[str] = None,
     ) -> tuple:
         """
         Create an agent and run a conversation in a thread executor.
@@ -3538,6 +3566,7 @@ class APIServerAdapter(BasePlatformAdapter):
                 tool_start_callback=tool_start_callback,
                 tool_complete_callback=tool_complete_callback,
                 gateway_session_key=gateway_session_key,
+                model=model,
             )
             if agent_ref is not None:
                 agent_ref[0] = agent
