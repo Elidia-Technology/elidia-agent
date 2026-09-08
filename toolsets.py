@@ -458,6 +458,7 @@ TOOLSETS = {
             # Portal-native tools — call the portal backend directly
             # (no Developer API key needed, same machine)
             "portal_tool_catalog", "portal_tool_open", "portal_rag_search",
+            "portal_deck_publish",
         ],
         "includes": []
     },

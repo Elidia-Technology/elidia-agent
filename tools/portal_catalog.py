@@ -264,7 +264,7 @@ def _handle_rag_search(args, **kw):
 
     top_k = min(max(int(args.get("top_k") or 5), 1), 20)
 
-    gateway_token = os.environ.get("HOSTED_GATEWAY_SHARED_SECRET") or os.environ.get("GATEWAY_INTERNAL_TOKEN")
+    gateway_token = os.environ.get("GATEWAY_INTERNAL_TOKEN") or os.environ.get("HOSTED_GATEWAY_SHARED_SECRET")
     if not gateway_token:
         return tool_error("No gateway token configured — cannot access portal RAG")
 
@@ -342,4 +342,125 @@ registry.register(
     handler=_handle_rag_search,
     check_fn=_check_portal_available,
     emoji="\U0001f50d",
+)
+
+
+DECK_SCHEMA = {
+    "name": "portal_deck_publish",
+    "description": (
+        "Publish a completed research deck to the portal so the user gets a "
+        "downloadable link. Pass the FULL self-contained HTML document as the "
+        "``html`` argument — inline the CSS and JS, embed the data as JSON. "
+        "No external resources except Chart.js from CDN. Returns a stable "
+        "download URL the user can open or save.\n\n"
+        "Use this on the portal (no local write_file): compose the whole HTML "
+        "deck in one string and pass it here. This is free (deck storage is "
+        "not billed)."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "html": {
+                "type": "string",
+                "description": (
+                    "The complete self-contained HTML deck as a single string: "
+                    "doctype, <html>, <head> with inline <style>, <body> with "
+                    "all sections, charts, claims and references. Inline all "
+                    "CSS/JS and JSON data."
+                ),
+            },
+            "filename": {
+                "type": "string",
+                "description": "Deck filename, e.g. 'legal-analysis-deck.html'.",
+            },
+            "run_id": {
+                "type": "string",
+                "description": "The research run id, if one was recorded.",
+            },
+            "question": {
+                "type": "string",
+                "description": "The research question the deck answers.",
+            },
+            "mode": {
+                "type": "string",
+                "description": "The research mode (investigation/discovery/…).",
+            },
+        },
+        "required": ["html"],
+    },
+}
+
+
+def _handle_deck_publish(args, **kw):
+    logger.debug("Entered into _handle_deck_publish: args_keys=%s", list(args.keys()))
+    html = (args.get("html") or "").strip()
+    if not html:
+        return tool_error("html is required — pass the full self-contained HTML deck")
+
+    filename = (args.get("filename") or "research-deck.html").strip()
+    run_id = (args.get("run_id") or "").strip() or None
+    question = (args.get("question") or "").strip() or None
+    mode = (args.get("mode") or "").strip() or None
+
+    gateway_token = os.environ.get("GATEWAY_INTERNAL_TOKEN") or os.environ.get("HOSTED_GATEWAY_SHARED_SECRET")
+    if not gateway_token:
+        return tool_error("No gateway token configured — cannot publish deck to portal")
+
+    user_id = None
+    try:
+        from gateway.session_context import get_session_env
+        user_id = get_session_env("ELIDIA_SESSION_USER_ID", "")
+    except ImportError:
+        pass
+
+    import httpx
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            headers = {
+                "Content-Type": "application/json",
+                "X-Gateway-Token": gateway_token,
+            }
+            if user_id:
+                headers["X-Portal-User-Id"] = str(user_id)
+
+            resp = client.post(
+                f"{PORTAL_BACKEND_URL}/api/v1/agent-v2/v1/deck",
+                headers=headers,
+                json={
+                    "html": html,
+                    "filename": filename,
+                    "run_id": run_id,
+                    "question": question,
+                    "mode": mode,
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+    except Exception as exc:
+        logger.warning("Portal deck publish failed: %s", exc)
+        return tool_error(f"Deck publish failed: {exc}")
+
+    url = data.get("url") or ""
+    return json.dumps({
+        "id": data.get("id"),
+        "url": url,
+        "download_url": url,
+        "filename": data.get("filename", filename),
+        "size_bytes": data.get("size_bytes"),
+        "message": (
+            f"Deck published. Download link: {url}"
+            if url else
+            "Deck published, but no URL was returned."
+        ),
+    }, ensure_ascii=False, default=str)
+
+
+registry.register(
+    name="portal_deck_publish",
+    toolset="portal",
+    schema=DECK_SCHEMA,
+    handler=_handle_deck_publish,
+    check_fn=_check_portal_available,
+    emoji="\U0001f4c4",
 )

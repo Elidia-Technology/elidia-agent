@@ -58,7 +58,9 @@ DECK_CONSTRAINTS = [
     "charts that scale, tables that do not clip.",
 
     "Write it to the user's filesystem with write_file, then tell them the "
-    "path. Local storage is permanent and works offline.",
+    "path. Local storage is permanent and works offline. On the portal "
+    "(no write_file), call portal_deck_publish with the full HTML to get a "
+    "downloadable link, and show that link to the user.",
 ]
 
 
@@ -583,7 +585,9 @@ RESEARCH_DECK_SCHEMA = {
         "and different charts. Use these numbers so every chart answers 'how "
         "solid is this?' rather than decorating the page.\n\n"
         "Then write a single self-contained HTML file with write_file and tell "
-        "the user its path.\n\n"
+        "the user its path. On the portal (where write_file is not available), "
+        "compose the full HTML as one string and call portal_deck_publish with "
+        "it — that returns a downloadable link the user can open.\n\n"
         "action='publish' uploads that file so it outlives the session — "
         "reopenable from another machine or shared. The local file stays "
         "permanent and untouched either way. Tell the user what the response "
