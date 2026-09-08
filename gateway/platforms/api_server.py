@@ -70,6 +70,31 @@ CHAT_COMPLETIONS_SSE_KEEPALIVE_SECONDS = 30.0
 MAX_NORMALIZED_TEXT_LENGTH = 65_536  # 64 KB cap for normalized content parts
 MAX_CONTENT_LIST_SIZE = 1_000  # Max items when content is an array
 
+# Injected as the ephemeral system prompt when the portal sends X-Elidia-Mode:
+# research.  Without it, a research question is answered as a short chat reply
+# because nothing routes the agent to the deep-research skill — the "research
+# produces no HTML deck" symptom.  The instruction only points at tools and a
+# skill that already exist in the elidia-web-portal toolset; it adds no new
+# behaviour beyond forcing the loop to actually run and to publish a deck.
+_RESEARCH_MODE_SYSTEM_PROMPT = (
+    "# Research mode (autonomous deep research)\n"
+    "This is an autonomous deep-research task, not a chat answer. Load and follow "
+    "the `deep-research` skill end-to-end — start with `skill_view(name=\"deep-research\")` "
+    "and run its PLAN → GATHER → READ → CROSS-CHECK → SYNTHESIZE loop.\n"
+    "Use the research tools as the skill directs: `research_personas` to pick the expert "
+    "lens, `research_state(action=\"start\", ...)` to open the run, "
+    "`web_search`/`web_extract`/`research_sources` to gather evidence, and `research_gate` "
+    "to confirm the evidence is sufficient before synthesising. Do not stop at a short "
+    "text summary.\n"
+    "Finish by producing a single-page self-contained HTML deck (professional analytics "
+    "report: KPI cards, Chart.js charts, confidence badges, inline [N] citations, a "
+    "limitations section, and a references index) using the analytics from "
+    "`research_deck(run_id=...)`. Then publish it with "
+    "`portal_deck_publish(html=<full deck HTML>, filename=..., question=...)` and give "
+    "the user the returned download URL. If a sub-question could not be answered, say so "
+    "in the deck's limitations section — never fabricate evidence."
+)
+
 
 def _coerce_port(value: Any, default: int = DEFAULT_PORT) -> int:
     """Parse a listen port without letting malformed env/config values crash startup."""
@@ -1750,6 +1775,18 @@ class APIServerAdapter(BasePlatformAdapter):
                 except ValueError as exc:
                     return _multimodal_validation_error(exc, param=f"messages[{idx}].content")
                 conversation_messages.append({"role": role, "content": content})
+
+        # Portal "research" mode → force the autonomous deep-research loop ending
+        # in a published HTML deck.  The portal proxy sends X-Elidia-Mode
+        # (chat|research|code|creative); without this, a research question is
+        # answered as a short chat reply because nothing routes it to the
+        # deep-research skill.
+        mode = request.headers.get("X-Elidia-Mode", "").strip().lower()
+        if mode == "research":
+            system_prompt = (
+                f"{_RESEARCH_MODE_SYSTEM_PROMPT}\n\n{system_prompt}"
+                if system_prompt else _RESEARCH_MODE_SYSTEM_PROMPT
+            )
 
         # Extract the last user message as the primary input
         user_message: Any = ""
