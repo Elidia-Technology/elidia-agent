@@ -148,10 +148,17 @@ VIDEO_GENERATE_SCHEMA: Dict[str, Any] = {
             "model": {
                 "type": "string",
                 "description": (
-                    "Optional model override. If omitted, the user's "
-                    "configured ``video_gen.model`` (set via `elidia tools` "
-                    "→ Video Generation) is used. Models that the active "
-                    "provider does not know are rejected."
+                    "Explicit model endpoint_id from the `list_media_models` "
+                    "tool. Omit to let the portal auto-pick by quality tier."
+                ),
+            },
+            "quality": {
+                "type": "string",
+                "enum": ["economy", "standard", "premium"],
+                "description": (
+                    "Quality tier when no explicit model is chosen (economy = "
+                    "fast/cheap, standard = balanced, premium = highest "
+                    "quality). Ignored when `model` is set."
                 ),
             },
         },

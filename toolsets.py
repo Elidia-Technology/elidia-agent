@@ -141,7 +141,7 @@ TOOLSETS = {
     
     "image_gen": {
         "description": "Creative generation tools (images)",
-        "tools": ["image_generate"],
+        "tools": ["image_generate", "generate_3d", "list_media_models"],
         "includes": []
     },
 

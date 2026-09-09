@@ -24,6 +24,7 @@ _PROXIED_TOOLS = frozenset({
     "image_generate",
     "video_generate",
     "text_to_speech",
+    "generate_3d",
 })
 
 _PORTAL_BASE_URL = os.environ.get(
@@ -70,32 +71,49 @@ def _map_tool_name(gateway_name: str) -> Optional[str]:
         "image_generate": "generate_image",
         "video_generate": "generate_video",
         "text_to_speech": "generate_audio",
+        "generate_3d": "generate_3d",
     }
     return mapping.get(gateway_name)
 
 
 def _map_arguments(gateway_name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-    """Translate gateway tool arguments to portal tool arguments."""
+    """Translate gateway tool arguments to portal tool arguments.
+
+    An explicit ``model`` (the FAL ``endpoint_id`` the user picked from the
+    model-list tool) is forwarded verbatim so the portal bills the exact model
+    the user chose; when absent the portal auto-picks by quality tier.
+    """
     if gateway_name == "image_generate":
-        return {
+        mapped = {
             "prompt": args.get("prompt", ""),
             "aspect_ratio": args.get("aspect_ratio", "square"),
             "quality": args.get("quality", "standard"),
         }
     elif gateway_name == "video_generate":
-        return {
+        mapped = {
             "prompt": args.get("prompt", ""),
             "duration": args.get("duration", 5),
             "aspect_ratio": args.get("aspect_ratio", "16:9"),
             "quality": args.get("quality", "standard"),
         }
     elif gateway_name == "text_to_speech":
-        return {
+        mapped = {
             "prompt": args.get("text") or args.get("prompt", ""),
             "audio_type": args.get("audio_type", "speech"),
             "quality": args.get("quality", "standard"),
         }
-    return args
+    elif gateway_name == "generate_3d":
+        mapped = {
+            "prompt": args.get("prompt", ""),
+            "quality": args.get("quality", "standard"),
+        }
+    else:
+        return args
+
+    model = args.get("model")
+    if model:
+        mapped["model"] = model
+    return mapped
 
 
 def _format_result(gateway_name: str, portal_result: Dict[str, Any]) -> str:
@@ -122,6 +140,11 @@ def _format_result(gateway_name: str, portal_result: Dict[str, Any]) -> str:
         return json.dumps({
             "success": True,
             "audio": urls[0] if urls else None,
+        }, indent=2)
+    elif gateway_name == "generate_3d":
+        return json.dumps({
+            "success": True,
+            "model_3d": urls[0] if urls else None,
         }, indent=2)
 
     return json.dumps(portal_result, indent=2)
@@ -207,4 +230,49 @@ def maybe_proxy_tool(
             "Portal tool proxy error for %s: %s", function_name, exc,
             exc_info=True,
         )
+        return None
+
+
+def fetch_media_models() -> Optional[Dict[str, Any]]:
+    """Fetch the portal's active media-model catalog (``GET /media/models``).
+
+    Returns the parsed ``data`` mapping (``image``/``video``/``audio``/``3d``
+    → list of model entries) on success, or ``None`` when the portal is
+    unreachable or auth fails. Read-only and unbilled — the portal catalog
+    endpoint does not charge.
+    """
+    logger.debug("Entered into fetch_media_models")
+    if not _is_portal_mode():
+        return None
+
+    gateway_token = _get_gateway_token()
+    if not gateway_token:
+        logger.warning("Portal media models: no gateway token, skipping")
+        return None
+
+    url = f"{_PORTAL_BASE_URL}/agent-v2/v1/media/models"
+    headers = {
+        "Content-Type": "application/json",
+        "X-Gateway-Token": gateway_token,
+    }
+
+    import httpx
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            resp = client.get(url, headers=headers)
+
+        if resp.status_code != 200:
+            logger.error(
+                "Portal media models failed: HTTP %s — %s",
+                resp.status_code, resp.text[:300],
+            )
+            return None
+
+        body = resp.json()
+        data = body.get("data") if isinstance(body, dict) else None
+        return data if isinstance(data, dict) else None
+
+    except Exception as exc:
+        logger.error("Portal media models error: %s", exc, exc_info=True)
         return None
