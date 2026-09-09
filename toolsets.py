@@ -447,6 +447,7 @@ TOOLSETS = {
         "tools": [
             "web_search", "web_extract",
             "vision_analyze", "image_generate",
+            "generate_3d", "list_media_models",
             "research_state", "research_gate", "research_personas", "research_deck",
             "research_sources",
             "skills_list", "skill_view",
