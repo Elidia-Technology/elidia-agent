@@ -161,3 +161,76 @@ def test_fetch_media_models_returns_none_on_exception(monkeypatch):
     monkeypatch.setattr(httpx, "Client", _boom)
 
     assert px.fetch_media_models() is None
+
+
+# ── credits_used forwarding (AIUT-3292) ──────────────────────────────
+# The four media branches used to build their payload from `urls` only, so the
+# portal's `credits_used` was dropped and the agent could never tell the user
+# what a generation cost.
+
+
+@pytest.mark.parametrize(
+    "gateway_name,media_key",
+    [
+        ("image_generate", "image"),
+        ("video_generate", "video"),
+        ("text_to_speech", "audio"),
+        ("generate_3d", "model_3d"),
+    ],
+)
+def test_format_result_forwards_credits_used(gateway_name, media_key):
+    result = json.loads(
+        px._format_result(
+            gateway_name,
+            {
+                "status": "completed",
+                "urls": ["https://cdn/out.bin"],
+                "credits_used": 0.324,
+            },
+        )
+    )
+    assert result["success"] is True
+    assert result[media_key] == "https://cdn/out.bin"
+    assert result["credits_used"] == 0.324
+
+
+def test_format_result_preserves_five_decimal_credits():
+    """Sub-cent charges must survive the gateway hop, not be rounded away."""
+    result = json.loads(
+        px._format_result(
+            "image_generate",
+            {"status": "completed", "urls": ["https://cdn/a.png"], "credits_used": 0.00001},
+        )
+    )
+    assert result["credits_used"] == 0.00001
+
+
+@pytest.mark.parametrize(
+    "gateway_name,media_key",
+    [
+        ("image_generate", "image"),
+        ("video_generate", "video"),
+        ("text_to_speech", "audio"),
+        ("generate_3d", "model_3d"),
+    ],
+)
+def test_format_result_omits_credits_used_when_absent(gateway_name, media_key):
+    """No bare `null` should leak into the agent's context."""
+    result = json.loads(
+        px._format_result(
+            gateway_name, {"status": "completed", "urls": ["https://cdn/out.bin"]}
+        )
+    )
+    assert result["success"] is True
+    assert result[media_key] == "https://cdn/out.bin"
+    assert "credits_used" not in result
+
+
+def test_format_result_error_still_has_no_credits():
+    result = json.loads(
+        px._format_result(
+            "image_generate", {"status": "error", "error": "Insufficient credits"}
+        )
+    )
+    assert result["success"] is False
+    assert "credits_used" not in result

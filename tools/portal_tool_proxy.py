@@ -126,26 +126,28 @@ def _format_result(gateway_name: str, portal_result: Dict[str, Any]) -> str:
 
     urls = portal_result.get("urls", [])
 
+    def _media_payload(key: str) -> str:
+        """Media envelope the agent expects, carrying the portal's charge.
+
+        `credits_used` was previously dropped here, so the agent could never
+        tell the user what a generation cost (AIUT-3292). It is omitted rather
+        than sent as null when the portal did not report one, so no bare
+        `None` leaks into the agent's context.
+        """
+        payload = {"success": True, key: urls[0] if urls else None}
+        credits_used = portal_result.get("credits_used")
+        if credits_used is not None:
+            payload["credits_used"] = credits_used
+        return json.dumps(payload, indent=2)
+
     if gateway_name == "image_generate":
-        return json.dumps({
-            "success": True,
-            "image": urls[0] if urls else None,
-        }, indent=2)
+        return _media_payload("image")
     elif gateway_name == "video_generate":
-        return json.dumps({
-            "success": True,
-            "video": urls[0] if urls else None,
-        }, indent=2)
+        return _media_payload("video")
     elif gateway_name == "text_to_speech":
-        return json.dumps({
-            "success": True,
-            "audio": urls[0] if urls else None,
-        }, indent=2)
+        return _media_payload("audio")
     elif gateway_name == "generate_3d":
-        return json.dumps({
-            "success": True,
-            "model_3d": urls[0] if urls else None,
-        }, indent=2)
+        return _media_payload("model_3d")
 
     return json.dumps(portal_result, indent=2)
 
