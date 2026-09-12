@@ -78,6 +78,44 @@ def _load_openai_cls() -> type:
     return _OPENAI_CLS_CACHE
 
 
+# The portal's model API lives under this path prefix. Any client pointed at
+# it must identify the billing user, whichever of this module's 14 client
+# construction sites built it.
+_PORTAL_BASE_URL_MARKER = "/agent-v2/"
+
+
+def _inject_portal_headers(kwargs: dict) -> None:
+    """Add the portal's auth headers to a client aimed at the portal.
+
+    The portal resolves the billing user from ``X-Portal-User-Id`` and
+    authenticates with ``X-Gateway-Token``. Only the MAIN client set them, so
+    every tool using an auxiliary client got
+
+        400 user_id required (body field or X-Portal-User-Id header)
+
+    ``vision_analyze`` is the one users see: it resolves its own client through
+    ``resolve_vision_provider_client``, a different path again, so fixing the
+    provider-pool sites alone left it broken (AIUT-3310).
+
+    Injecting here covers every site at once. Existing headers always win, so a
+    caller that sets its own is never overridden, and non-portal clients are
+    untouched.
+    """
+    try:
+        base_url = str(kwargs.get("base_url") or "")
+        if _PORTAL_BASE_URL_MARKER not in base_url:
+            return
+        portal = _portal_default_headers(str(kwargs.get("api_key") or ""))
+        if not portal:
+            return
+        headers = dict(kwargs.get("default_headers") or {})
+        for key, value in portal.items():
+            headers.setdefault(key, value)
+        kwargs["default_headers"] = headers
+    except Exception as exc:  # pragma: no cover - must never block a client
+        logger.debug("Portal header injection skipped: %s", exc)
+
+
 class _OpenAIProxy:
     """Module-level proxy that looks like the ``openai.OpenAI`` class.
 
@@ -88,6 +126,7 @@ class _OpenAIProxy:
     __slots__ = ()
 
     def __call__(self, *args, **kwargs):
+        _inject_portal_headers(kwargs)
         return _load_openai_cls()(*args, **kwargs)
 
     def __instancecheck__(self, obj):
