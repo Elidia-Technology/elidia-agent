@@ -195,6 +195,25 @@ def main() -> int:
         return 2
 
     app = build_app(config)
+
+    # MCP tool discovery. The hosted gateway never did this — only the CLI
+    # gateway (gateway/run.py) and the interactive CLI did — so configuring
+    # `mcp_servers` in config.yaml had no effect on the web portal and its
+    # users simply had no MCP tools (AIUT-3313).
+    #
+    # Discovery runs in a daemon thread: discover_mcp_tools() blocks for up to
+    # 120s internally, and a slow or hung MCP server must never stop the
+    # gateway from serving. The helper is idempotent, and returns immediately
+    # when no servers are configured.
+    try:
+        from elidia_cli.mcp_startup import start_background_mcp_discovery
+
+        start_background_mcp_discovery(
+            logger=logger, thread_name="hosted-mcp-discovery",
+        )
+    except Exception:
+        logger.debug("Background MCP discovery could not start", exc_info=True)
+
     auth_mode = "shared-secret" if config.shared_secret else f"JWT (jwks={config.jwks_url})"
     logger.info(
         "hosted gateway listening on http://%s:%d (auth=%s, workers=%d)",
