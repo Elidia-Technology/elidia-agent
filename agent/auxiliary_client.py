@@ -3324,6 +3324,12 @@ def _to_async_client(sync_client, model: str, is_vision: bool = False):
                     async_kwargs["default_headers"] = dict(_ph_async.default_headers)
         except Exception:
             pass
+    # The async client is rebuilt from the sync client's key and base url, and
+    # reconstructs default_headers from scratch — so the portal headers put on
+    # the sync client are lost here. vision_analyze runs on the async client,
+    # which is why it kept getting "user_id required" long after the sync
+    # construction sites were fixed (AIUT-3310).
+    _inject_portal_headers(async_kwargs)
     return AsyncOpenAI(**async_kwargs), model
 
 

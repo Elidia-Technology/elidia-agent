@@ -116,3 +116,31 @@ class TestClientFunnelInjection:
         call = src[src.index("class _OpenAIProxy:"):]
         call = call[: call.index("def __instancecheck__")]
         assert "_inject_portal_headers(kwargs)" in call
+
+
+class TestAsyncClientKeepsPortalHeaders:
+    """The async client is rebuilt from the sync client's key and base url and
+    reconstructs `default_headers` from scratch, dropping anything the sync
+    client carried. `vision_analyze` runs on the async client, so it kept
+    failing after every sync-side fix.
+    """
+
+    def test_the_async_builder_injects_before_constructing(self):
+        from pathlib import Path
+
+        src = Path("agent/auxiliary_client.py").read_text()
+        tail = src[: src.index("return AsyncOpenAI(**async_kwargs), model")]
+        assert "_inject_portal_headers(async_kwargs)" in tail[-600:], (
+            "portal headers must be re-applied on the async client"
+        )
+
+    def test_injection_is_applied_to_async_kwargs_shape(self, monkeypatch):
+        import gateway.session_context as sc
+        from agent.auxiliary_client import _inject_portal_headers
+
+        monkeypatch.setattr(sc, "get_session_env", lambda key, default="": "4")
+        kwargs = {"api_key": "tok", "base_url": "http://127.0.0.1:8000/agent-v2/v1"}
+        _inject_portal_headers(kwargs)
+        assert kwargs["default_headers"] == {
+            "X-Portal-User-Id": "4", "X-Gateway-Token": "tok",
+        }
