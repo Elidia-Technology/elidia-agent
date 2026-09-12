@@ -234,3 +234,70 @@ def test_format_result_error_still_has_no_credits():
     )
     assert result["success"] is False
     assert "credits_used" not in result
+
+
+# ── Multi-asset results (AIUT-3307) ─────────────────────────────────
+#
+# `_media_payload` used to keep only `urls[0]`, so a generation that returned
+# four images could never show more than one to the user, no matter what the
+# UI did.
+
+
+def test_format_result_carries_every_url_when_there_are_several():
+    result = json.loads(
+        px._format_result(
+            "image_generate",
+            {
+                "status": "completed",
+                "urls": [
+                    "https://cdn/a.jpg",
+                    "https://cdn/b.jpg",
+                    "https://cdn/c.jpg",
+                    "https://cdn/d.jpg",
+                ],
+            },
+        )
+    )
+    assert result["image"] == "https://cdn/a.jpg", "single-url key stays first url"
+    assert result["urls"] == [
+        "https://cdn/a.jpg",
+        "https://cdn/b.jpg",
+        "https://cdn/c.jpg",
+        "https://cdn/d.jpg",
+    ]
+
+
+def test_format_result_omits_urls_list_for_a_single_asset():
+    """One asset needs no list; the existing single key already says it all."""
+    result = json.loads(
+        px._format_result("video_generate", {"status": "completed", "urls": ["https://cdn/v.mp4"]})
+    )
+    assert result["video"] == "https://cdn/v.mp4"
+    assert "urls" not in result
+
+
+def test_format_result_forwards_model_when_portal_reports_one():
+    result = json.loads(
+        px._format_result(
+            "image_generate",
+            {"status": "completed", "urls": ["https://cdn/a.jpg"], "model": "fal/flux-schnell"},
+        )
+    )
+    assert result["model"] == "fal/flux-schnell"
+
+
+def test_format_result_omits_model_when_portal_does_not_report_one():
+    result = json.loads(
+        px._format_result("image_generate", {"status": "completed", "urls": ["https://cdn/a.jpg"]})
+    )
+    assert "model" not in result
+
+
+@pytest.mark.parametrize("urls_value", [None, "https://cdn/single.jpg"])
+def test_format_result_survives_a_non_list_urls_field(urls_value):
+    """A null or bare-string `urls` must not turn a display bug into a crash."""
+    result = json.loads(
+        px._format_result("image_generate", {"status": "completed", "urls": urls_value})
+    )
+    assert result["success"] is True
+    assert result["image"] == (urls_value or None)

@@ -679,6 +679,80 @@ def _derive_chat_session_id(
     return f"api-{digest}"
 
 
+# Tools whose result is forwarded to SSE clients on the ``completed``
+# lifecycle event (AIUT-3307). Before this, the result was discarded, so a
+# browser had no way to learn the URL of a generated asset and could only show
+# whatever the model happened to write into its prose. The list is a whitelist
+# rather than "forward everything" because most tool results are large
+# (web pages, file contents) and none of the others drive a UI widget.
+_RESULT_FORWARDING_TOOLS = frozenset({
+    "image_generate",
+    "video_generate",
+    "text_to_speech",
+    "generate_3d",
+    "portal_tool_open",
+})
+
+# Keys copied out of a forwarded result. Anything else is dropped, so a tool
+# that grows a large or sensitive field later does not start leaking it onto
+# the wire by default.
+_RESULT_FORWARDED_KEYS = (
+    "success", "status", "error", "credits_used", "model",
+    "action", "url", "name", "description", "tool_slug", "credit_cost",
+)
+
+# Single-asset keys the media tools use, in the order they are searched when
+# no explicit ``urls`` list is present.
+_RESULT_MEDIA_URL_KEYS = ("image", "video", "audio", "model_3d")
+
+MAX_FORWARDED_RESULT_BYTES = 4096
+
+
+def _extract_tool_result_for_sse(
+    function_name: str,
+    function_result: Any,
+) -> Optional[Dict[str, Any]]:
+    """Build the compact result payload carried on ``elidia.tool.progress``.
+
+    Returns ``None`` when nothing should be forwarded — an unlisted tool, a
+    result that is not a JSON object, or one that survives filtering but is
+    still too large. Never raises: a malformed tool result must not be able to
+    break the SSE stream that carries the assistant's answer.
+    """
+    if function_name not in _RESULT_FORWARDING_TOOLS:
+        return None
+    try:
+        parsed = function_result
+        if isinstance(parsed, (str, bytes)):
+            parsed = json.loads(parsed)
+        if not isinstance(parsed, dict):
+            return None
+
+        out: Dict[str, Any] = {
+            k: parsed[k] for k in _RESULT_FORWARDED_KEYS if parsed.get(k) is not None
+        }
+
+        urls = parsed.get("urls")
+        if not isinstance(urls, list):
+            urls = [parsed[k] for k in _RESULT_MEDIA_URL_KEYS if parsed.get(k)]
+        urls = [u for u in urls if isinstance(u, str) and u.startswith("http")]
+        if urls:
+            out["urls"] = urls
+
+        if not out:
+            return None
+        if len(json.dumps(out)) > MAX_FORWARDED_RESULT_BYTES:
+            logger.warning(
+                "Tool result for %s exceeds %s bytes after filtering; not forwarded",
+                function_name, MAX_FORWARDED_RESULT_BYTES,
+            )
+            return None
+        return out
+    except Exception as exc:
+        logger.warning("Could not extract tool result for %s: %s", function_name, exc)
+        return None
+
+
 _CRON_AVAILABLE = False
 try:
     from cron.jobs import (
@@ -1946,11 +2020,18 @@ class APIServerAdapter(BasePlatformAdapter):
                 if not tool_call_id or tool_call_id not in _started_tool_call_ids:
                     return
                 _started_tool_call_ids.discard(tool_call_id)
-                _stream_q.put(("__tool_progress__", {
+                payload = {
                     "tool": function_name,
                     "toolCallId": tool_call_id,
                     "status": "completed",
-                }))
+                }
+                # Carry the asset URLs so a browser can render a real player
+                # or image panel instead of relying on the model to write a
+                # link into its prose (AIUT-3307).
+                result = _extract_tool_result_for_sse(function_name, function_result)
+                if result is not None:
+                    payload["result"] = result
+                _stream_q.put(("__tool_progress__", payload))
 
             # Start agent in background.  agent_ref is a mutable container
             # so the SSE writer can interrupt the agent on client disconnect.

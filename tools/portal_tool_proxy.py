@@ -89,6 +89,12 @@ def _map_arguments(gateway_name: str, args: Dict[str, Any]) -> Dict[str, Any]:
             "aspect_ratio": args.get("aspect_ratio", "square"),
             "quality": args.get("quality", "standard"),
         }
+        # Forwarded only when the agent asked for more than the default, so a
+        # portal that has not yet learned the parameter keeps its own default
+        # (AIUT-3307).
+        num_images = args.get("num_images")
+        if num_images:
+            mapped["num_images"] = num_images
     elif gateway_name == "video_generate":
         mapped = {
             "prompt": args.get("prompt", ""),
@@ -124,7 +130,11 @@ def _format_result(gateway_name: str, portal_result: Dict[str, Any]) -> str:
             "error": portal_result.get("error", "Tool execution failed"),
         }, indent=2)
 
-    urls = portal_result.get("urls", [])
+    # Normalised here because callers below take len(): the portal sends a
+    # list, but a null would have turned a display bug into a TypeError.
+    urls = portal_result.get("urls") or []
+    if not isinstance(urls, list):
+        urls = [urls]
 
     def _media_payload(key: str) -> str:
         """Media envelope the agent expects, carrying the portal's charge.
@@ -133,11 +143,22 @@ def _format_result(gateway_name: str, portal_result: Dict[str, Any]) -> str:
         tell the user what a generation cost (AIUT-3292). It is omitted rather
         than sent as null when the portal did not report one, so no bare
         `None` leaks into the agent's context.
+
+        `key` stays a single URL because that is what the agent's prompt and
+        every existing consumer read. The full `urls` list is carried
+        alongside it so a multi-image generation does not lose every result
+        after the first, which is what happened before (AIUT-3307). `model`
+        rides along so the UI can name what produced the asset.
         """
         payload = {"success": True, key: urls[0] if urls else None}
+        if len(urls) > 1:
+            payload["urls"] = list(urls)
         credits_used = portal_result.get("credits_used")
         if credits_used is not None:
             payload["credits_used"] = credits_used
+        model = portal_result.get("model")
+        if model:
+            payload["model"] = model
         return json.dumps(payload, indent=2)
 
     if gateway_name == "image_generate":

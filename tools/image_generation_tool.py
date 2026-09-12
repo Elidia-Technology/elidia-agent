@@ -915,6 +915,18 @@ IMAGE_GENERATE_SCHEMA = {
                 "type": "string",
                 "description": "Explicit model endpoint_id from the `list_media_models` tool. Omit to let the portal auto-pick by quality tier.",
             },
+            "num_images": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "default": 1,
+                "description": (
+                    "How many images to generate in one call (1-4). Use more than 1 "
+                    "only when the user asks for variations or several options; each "
+                    "image is charged separately. Some models produce fewer than "
+                    "requested, in which case the result says how many were made."
+                ),
+            },
         },
         "required": ["prompt"],
     },
