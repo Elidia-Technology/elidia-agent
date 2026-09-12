@@ -447,6 +447,12 @@ TOOLSETS = {
         "tools": [
             "web_search", "web_extract",
             "vision_analyze", "image_generate",
+            # video_generate belongs here with the other media tools: the portal
+            # endpoint, the proxy mapping (video_generate -> generate_video) and
+            # its billing all exist, but the tool was never listed in this
+            # toolset, so the web agent could price a video and never render one
+            # ("I don't have a video-generation tool exposed in this session").
+            "video_generate",
             "generate_3d", "list_media_models",
             "research_state", "research_gate", "research_personas", "research_deck",
             "research_sources",
