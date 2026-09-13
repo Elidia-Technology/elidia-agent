@@ -1,22 +1,5 @@
 manifest_version: 1
 
-# NOT SAFE FOR A MULTI-TENANT / HOSTED DEPLOYMENT - DISABLED IN PRODUCTION.
-#
-# markitdown-mcp resolves whatever URI it is handed, including file:// and
-# loopback addresses, and it runs on the gateway host. Verified 2026-09-13:
-#
-#   file:///etc/passwd                        -> returned the passwd contents
-#   http://127.0.0.1:8000/agent-v2/v1/health  -> returned the internal API response
-#
-# So a user can prompt the agent into reading local files (config/secrets/.env
-# among them) and reaching services bound to localhost. Disabled in the
-# deployed config.yaml. Do not re-enable without one of:
-#   * a URI allowlist restricting it to our own CDN origin, or
-#   * a sandbox with no filesystem and no loopback network access, or
-#   * a converter that accepts bytes rather than a URI.
-#
-# See AIUT-3314.
-
 name: markitdown
 description: Convert PDF, DOCX, XLSX, PPTX and HTML to Markdown so the agent can read attached documents.
 source: https://github.com/microsoft/markitdown
@@ -30,11 +13,19 @@ source: https://github.com/microsoft/markitdown
 # writing). It is included because the alternative is that attached documents
 # silently do not work, and because tools/mcp_tool.py circuit-breaks a failing
 # server rather than taking the agent down with it.
+# Runs gateway/mcp_servers/safe_markitdown.py, NOT the upstream
+# markitdown-mcp. Upstream resolves any URI it is handed and runs on the
+# gateway host: file:///etc/passwd returned passwd contents and
+# http://127.0.0.1:8000 reached the internal API (AIUT-3314). This wrapper
+# validates the URI before fetching — https only, CDN host only, and it
+# refuses hosts that resolve to loopback, private, link-local or reserved
+# addresses, so an allowlisted name cannot be rebound to something internal.
 transport:
   type: stdio
-  command: uvx
+  command: python3
   args:
-    - "markitdown-mcp"
+    - "-m"
+    - "gateway.mcp_servers.safe_markitdown"
 
 
 # Production pins pre-installed binaries instead of the one-shot launcher
