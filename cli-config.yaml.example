@@ -797,6 +797,20 @@ platform_toolsets:
 #     env:
 #       GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_..."
 #
+#   # rea — reverse-engineering agent (MIT, `npx rea-agents`).
+#   # OFF by default. This is a SENSITIVE capability: uncomment only if you are
+#   # prepared to analyze binaries you own or are explicitly authorized to
+#   # analyze, in compliance with applicable law (e.g. DMCA §1201, EU Copyright
+#   # Directive Art 6, India Copyright Act §52 / IT Act) and the target's
+#   # licence terms. Native analysis needs Ghidra (open-source) or a commercial
+#   # disassembler (Hopper / IDA / Kuna) on this machine. The `rea` optional
+#   # skill (optional-skills/security/rea/) enforces an authorization gate and
+#   # renders a conscious-use disclaimer before any analysis. Local-only.
+#   rea:
+#     command: npx
+#     args: ["-y", "rea-agents"]
+#     timeout: 300            # reverse engineering is slower than a typical call
+#
 # Sampling (server-initiated LLM requests) — enabled by default.
 # Per-server config under the 'sampling' key:
 #   analysis:
