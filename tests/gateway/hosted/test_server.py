@@ -146,6 +146,79 @@ class TestTenantMiddleware:
 
 
 # ═══════════════════════════════════════════════════════════════════════
+# Shared-secret middleware (portal-internal auth mode)
+# ═══════════════════════════════════════════════════════════════════════
+
+
+class TestSharedSecretMiddleware:
+    """Shared-secret mode: static token + X-Portal-User-Id header.
+
+    The tenant id is NOT bound to the token, so it must be a present, valid
+    positive integer — never a silent fallback bucket. AIUT-<n> tenant-impersonation fix.
+    """
+
+    SECRET = "portal-internal-secret"
+
+    def _app(self, mw):
+        async def handler(request):
+            from gateway.session_context import get_session_env
+            return web.json_response({"tenant": get_session_env("ELIDIA_SESSION_KEY")})
+
+        app = web.Application(middlewares=[mw])
+        app.router.add_get("/v1/models", handler)
+        return app
+
+    @pytest.mark.asyncio
+    async def test_valid_secret_and_user_id_sets_tenant(self):
+        mw = _build_tenant_middleware(None, shared_secret=self.SECRET)
+        from aiohttp.test_utils import TestServer, TestClient
+
+        async with TestClient(TestServer(self._app(mw))) as client:
+            resp = await client.get(
+                "/v1/models",
+                headers={"Authorization": f"Bearer {self.SECRET}", "X-Portal-User-Id": "42"},
+            )
+            assert resp.status == 200
+            assert (await resp.json())["tenant"] == "42"
+
+    @pytest.mark.asyncio
+    async def test_missing_user_id_is_401(self):
+        mw = _build_tenant_middleware(None, shared_secret=self.SECRET)
+        from aiohttp.test_utils import TestServer, TestClient
+
+        async with TestClient(TestServer(self._app(mw))) as client:
+            resp = await client.get(
+                "/v1/models", headers={"Authorization": f"Bearer {self.SECRET}"}
+            )
+            assert resp.status == 401
+
+    @pytest.mark.asyncio
+    async def test_malformed_user_id_is_401(self):
+        mw = _build_tenant_middleware(None, shared_secret=self.SECRET)
+        from aiohttp.test_utils import TestServer, TestClient
+
+        async with TestClient(TestServer(self._app(mw))) as client:
+            for bad in ("abc", "-1", "0", "١٢٣", "42.5", "1e3", ""):
+                resp = await client.get(
+                    "/v1/models",
+                    headers={"Authorization": f"Bearer {self.SECRET}", "X-Portal-User-Id": bad},
+                )
+                assert resp.status == 401, f"expected 401 for {bad!r}"
+
+    @pytest.mark.asyncio
+    async def test_bad_secret_is_401(self):
+        mw = _build_tenant_middleware(None, shared_secret=self.SECRET)
+        from aiohttp.test_utils import TestServer, TestClient
+
+        async with TestClient(TestServer(self._app(mw))) as client:
+            resp = await client.get(
+                "/v1/models",
+                headers={"Authorization": "Bearer wrong", "X-Portal-User-Id": "42"},
+            )
+            assert resp.status == 401
+
+
+# ═══════════════════════════════════════════════════════════════════════
 # Gateway app composition
 # ═══════════════════════════════════════════════════════════════════════
 
@@ -218,5 +291,91 @@ class TestHealthEndpoint:
                 assert resp.status == 200
                 body = await resp.json()
                 assert body.get("status") == "ok"
+        finally:
+            pool.shutdown()
+
+
+class TestHealthDetailedHostedGateway:
+    """F8 regression: /health/detailed must NOT disclose connected-bot topology
+    or PID to an unauthenticated caller in the deployed hosted gateway
+    (gateway_trusted=True).
+
+    The code-review gate found the earlier fix collapsed in this mode: because
+    ``_check_auth`` returns ``None`` unconditionally when ``_gateway_trusted``
+    and the tenant middleware passes ``/health*`` through without verification,
+    the redaction reduced to "an Authorization header is present" — any dummy
+    Bearer token satisfied it, so the topology+PID leak was still exploitable.
+    """
+
+    _RUNTIME = {
+        "gateway_state": "running",
+        "platforms": {"telegram": {"state": "connected"}},
+        "active_agents": 1,
+        "exit_reason": None,
+        "updated_at": "2026-04-14T00:00:00Z",
+    }
+
+    def _app(self, resolver):
+        pool = WorkerPool(WorkerPoolConfig(max_workers=1))
+        api_server = _make_api_server(gateway_trusted=True)
+        app = create_gateway_app(pool, resolver, api_server)
+        return pool, app
+
+    @pytest.mark.asyncio
+    async def test_no_token_is_redacted(self):
+        resolver = _mock_resolver(fail_with=JwtError("should not be reached"))
+        pool, app = self._app(resolver)
+        try:
+            with patch("gateway.status.read_runtime_status", return_value=self._RUNTIME):
+                from aiohttp.test_utils import TestServer, TestClient
+
+                async with TestClient(TestServer(app)) as client:
+                    resp = await client.get("/health/detailed")
+                    assert resp.status == 200
+                    data = await resp.json()
+                    assert "platforms" not in data
+                    assert "pid" not in data
+        finally:
+            pool.shutdown()
+
+    @pytest.mark.asyncio
+    async def test_attacker_bearer_token_is_redacted(self):
+        """The deployed leak: any dummy Bearer header satisfied the old gate."""
+        resolver = _mock_resolver(fail_with=JwtError("bad token"))
+        pool, app = self._app(resolver)
+        try:
+            with patch("gateway.status.read_runtime_status", return_value=self._RUNTIME):
+                from aiohttp.test_utils import TestServer, TestClient
+
+                async with TestClient(TestServer(app)) as client:
+                    resp = await client.get(
+                        "/health/detailed",
+                        headers={"Authorization": "Bearer attacker-garbage"},
+                    )
+                    assert resp.status == 200
+                    data = await resp.json()
+                    assert "platforms" not in data
+                    assert "pid" not in data
+        finally:
+            pool.shutdown()
+
+    @pytest.mark.asyncio
+    async def test_valid_token_discloses(self):
+        """A token the tenant middleware verifies does get the rich payload."""
+        resolver = _mock_resolver(tenant_map={"Bearer good-token": "tenant-42"})
+        pool, app = self._app(resolver)
+        try:
+            with patch("gateway.status.read_runtime_status", return_value=self._RUNTIME):
+                from aiohttp.test_utils import TestServer, TestClient
+
+                async with TestClient(TestServer(app)) as client:
+                    resp = await client.get(
+                        "/health/detailed",
+                        headers={"Authorization": "Bearer good-token"},
+                    )
+                    assert resp.status == 200
+                    data = await resp.json()
+                    assert data["platforms"] == {"telegram": {"state": "connected"}}
+                    assert "pid" in data
         finally:
             pool.shutdown()

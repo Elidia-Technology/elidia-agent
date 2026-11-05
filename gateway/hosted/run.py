@@ -52,6 +52,13 @@ DEFAULT_PORT = 47000
 DEFAULT_SCOPE = "agent_dashboard:access"
 DEFAULT_MAX_WORKERS = 8
 
+# Shared-secret mode authenticates by a static portal-internal token and then
+# derives the tenant from the X-Portal-User-Id header — which is NOT
+# cryptographically bound to the authenticated principal. That is only safe
+# when the gateway is reachable solely by the portal proxy over loopback; a
+# network bind would expose a tenant-impersonation hole, so we fail closed.
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
 
 @dataclass
 class HostedGatewayConfig:
@@ -113,6 +120,18 @@ def load_config(env: Optional[Mapping[str, str]] = None) -> HostedGatewayConfig:
 
     scope = (env.get("HOSTED_GATEWAY_SCOPE") or DEFAULT_SCOPE).strip() or DEFAULT_SCOPE
     host = (env.get("HOSTED_GATEWAY_HOST") or DEFAULT_HOST).strip() or DEFAULT_HOST
+
+    # Shared-secret mode must be loopback-only (see _LOOPBACK_HOSTS). The tenant
+    # id is read from a client header that is not bound to the token, so binding
+    # to a network interface would let anyone with the secret impersonate any
+    # tenant. Refuse to start rather than silently exposing that hole.
+    if shared_secret and host not in _LOOPBACK_HOSTS:
+        raise ConfigError(
+            "HOSTED_GATEWAY_SHARED_SECRET requires a loopback bind "
+            f"(HOSTED_GATEWAY_HOST in {sorted(_LOOPBACK_HOSTS)}); got {host!r}. "
+            "Refusing to start: shared-secret auth would expose tenant "
+            "impersonation to the network."
+        )
 
     return HostedGatewayConfig(
         jwks_url=(env.get("HOSTED_GATEWAY_JWKS_URL") or "").strip(),
