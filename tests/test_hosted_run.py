@@ -1,7 +1,5 @@
 """Tests for the hosted gateway run entry point (config resolution + app build)."""
 
-from pathlib import Path
-
 import pytest
 
 from gateway.hosted.run import (
@@ -47,9 +45,12 @@ def test_applies_defaults():
     assert cfg.scope == DEFAULT_SCOPE
     assert cfg.host == "127.0.0.1"
     assert cfg.port == DEFAULT_PORT
-    assert cfg.tenants_dir == Path("/tmp/hosted-tenants")
-    assert cfg.backend_port_range == (48000, 49000)
+    assert cfg.max_workers == 8
     assert cfg.model_name == ""
+    assert cfg.cors_origins == ""
+    assert cfg.provision_url == ""
+    assert cfg.provision_token == ""
+    assert cfg.shared_secret == ""
 
 
 def test_overrides():
@@ -58,15 +59,14 @@ def test_overrides():
             HOSTED_GATEWAY_ISSUER="https://identity.example",
             HOSTED_GATEWAY_SCOPE="other:scope",
             HOSTED_GATEWAY_PORT="47123",
-            HOSTED_GATEWAY_BACKEND_PORT_MIN="50000",
-            HOSTED_GATEWAY_BACKEND_PORT_MAX="50100",
+            HOSTED_GATEWAY_MAX_WORKERS="4",
             API_SERVER_MODEL_NAME="some-model",
         )
     )
     assert cfg.issuer == "https://identity.example"
     assert cfg.scope == "other:scope"
     assert cfg.port == 47123
-    assert cfg.backend_port_range == (50000, 50100)
+    assert cfg.max_workers == 4
     assert cfg.model_name == "some-model"
 
 
@@ -76,36 +76,35 @@ def test_rejects_non_integer_port():
     assert "HOSTED_GATEWAY_PORT" in str(exc.value)
 
 
-def test_rejects_inverted_port_range():
-    with pytest.raises(ConfigError):
+def test_shared_secret_rejects_non_loopback_bind():
+    """Shared-secret auth must fail closed on a network bind (tenant-impersonation guard)."""
+    with pytest.raises(ConfigError) as exc:
         load_config(
             _env(
-                HOSTED_GATEWAY_BACKEND_PORT_MIN="60000",
-                HOSTED_GATEWAY_BACKEND_PORT_MAX="50000",
+                HOSTED_GATEWAY_SHARED_SECRET="portal-secret",
+                HOSTED_GATEWAY_HOST="0.0.0.0",
             )
         )
+    msg = str(exc.value)
+    assert "loopback" in msg.lower()
+    assert "0.0.0.0" in msg
 
 
-def test_rejects_out_of_range_port():
-    with pytest.raises(ConfigError):
-        load_config(
-            _env(
-                HOSTED_GATEWAY_BACKEND_PORT_MIN="1",
-                HOSTED_GATEWAY_BACKEND_PORT_MAX="70000",
-            )
-        )
-
-
-def test_build_app_registers_proxy_route(tmp_path):
-    cfg = HostedGatewayConfig(
-        jwks_url=JWKS,
-        audience="aud",
-        tenants_dir=tmp_path / "tenants",
+def test_shared_secret_allowed_on_loopback():
+    cfg = load_config(
+        _env(HOSTED_GATEWAY_SHARED_SECRET="portal-secret", HOSTED_GATEWAY_HOST="127.0.0.1")
     )
+    assert cfg.shared_secret == "portal-secret"
+    assert cfg.host == "127.0.0.1"
+
+
+def test_build_app_registers_proxy_route():
+    cfg = HostedGatewayConfig(jwks_url=JWKS, audience="aud")
     app = build_app(cfg)
-    routes = list(app.router.routes())
-    assert len(routes) == 1
-    assert routes[0].method == "*"
+    route_paths = {r.resource.canonical for r in app.router.routes() if getattr(r, "resource", None)}
+    assert "/health" in route_paths
+    assert "/v1/models" in route_paths
+    assert "/v1/chat/completions" in route_paths
 
 
 def test_provision_pair_parses_when_both_set():

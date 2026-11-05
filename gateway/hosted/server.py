@@ -51,40 +51,78 @@ def _build_tenant_middleware(resolver: Optional[TenantResolver], shared_secret: 
 
     _PUBLIC_PREFIXES = ("/health",)
 
-    @web.middleware
-    async def tenant_middleware(request: web.Request, handler):
-        logger.debug("Entered into tenant_middleware: %s %s", request.method, request.path)
+    def _resolve_tenant(request: web.Request, auth_header: str):
+        """Verify request credentials.
 
-        if any(request.path.startswith(p) for p in _PUBLIC_PREFIXES):
-            return await handler(request)
-
-        auth_header = request.headers.get("Authorization", "")
-
+        Returns ``(tenant_id, None)`` on success or ``(None, error_response)``
+        on failure. Shared by public (health) and gated routes so both
+        authenticate identically and cannot drift apart.
+        """
         if shared_secret and not resolver:
             token = ""
             parts = auth_header.split()
             if len(parts) == 2 and parts[0].lower() == "bearer":
                 token = parts[1].strip()
             if not token or token != shared_secret:
-                return web.json_response(
+                return None, web.json_response(
                     {"error": {"message": "invalid shared secret", "type": "unauthorized"}},
                     status=401,
                 )
-            tenant_id = request.headers.get("X-Portal-User-Id", "portal")
+            # The shared secret is static across all tenants, so the tenant id
+            # must come from the portal-authenticated proxy, which sets it
+            # server-side (overwriting any client-supplied value). It is not
+            # bound to the token, so require it to be present and a positive
+            # integer rather than silently falling back to a shared "portal"
+            # bucket (which would mix unrelated users' usage/credits) or
+            # accepting a malformed value as a tenant id.
+            tenant_id = (request.headers.get("X-Portal-User-Id") or "").strip()
+            if not (tenant_id.isascii() and tenant_id.isdigit()) or int(tenant_id) <= 0:
+                return None, web.json_response(
+                    {"error": {
+                        "message": "X-Portal-User-Id header required and must be a positive integer",
+                        "type": "unauthorized",
+                    }},
+                    status=401,
+                )
+            return tenant_id, None
         elif resolver:
             try:
-                tenant_id = resolver.resolve(auth_header)
+                return resolver.resolve(auth_header), None
             except JwtError as exc:
-                return web.json_response(
+                return None, web.json_response(
                     {"error": {"message": str(exc), "type": "unauthorized"}},
                     status=401,
                 )
         else:
-            return web.json_response(
+            return None, web.json_response(
                 {"error": {"message": "no authentication configured", "type": "server_error"}},
                 status=500,
             )
 
+    @web.middleware
+    async def tenant_middleware(request: web.Request, handler):
+        logger.debug("Entered into tenant_middleware: %s %s", request.method, request.path)
+
+        auth_header = request.headers.get("Authorization", "")
+        is_public = any(request.path.startswith(p) for p in _PUBLIC_PREFIXES)
+
+        tenant_id, err = _resolve_tenant(request, auth_header)
+
+        if tenant_id is None:
+            # Unverified. Public liveness routes (/health*) still serve so
+            # probes get a response, but sensitive disclosure is withheld
+            # (the handler gates on the verified marker). Gated routes 401.
+            if is_public:
+                return await handler(request)
+            return err
+
+        # Verified — mark the request so sensitive endpoints (e.g. the rich
+        # /health/detailed payload) can disclose topology/PID to a caller that
+        # genuinely authenticated. This is what makes the F8 redaction a real
+        # security gate: it is False for every request that did not pass a
+        # verified token, including the public /health* prefix, so a dummy
+        # Bearer header no longer unlocks the sensitive fields.
+        request["elidia_verified"] = True
         tokens = set_session_vars(session_key=tenant_id, user_id=tenant_id)
         try:
             return await handler(request)

@@ -1241,6 +1241,24 @@ def test_discord_toolsets_in_configurable_toolsets():
     assert "discord_admin" in keys
 
 
+def test_aiutils_toolset_is_configurable():
+    """aiutils must be toggleable via `elidia tools` (CONFIGURABLE_TOOLSETS),
+    else a user can never enable the Developer API toolset."""
+    from elidia_cli.tools_config import (
+        CONFIGURABLE_TOOLSETS, TOOLSET_ENV_REQUIREMENTS, _get_platform_tools,
+        _DEFAULT_OFF_TOOLSETS,
+    )
+    keys = {ts_key for ts_key, _, _ in CONFIGURABLE_TOOLSETS}
+    assert "aiutils" in keys
+    assert "aiutils" in _DEFAULT_OFF_TOOLSETS
+    assert "aiutils" in TOOLSET_ENV_REQUIREMENTS
+    # Explicit opt-in must survive _get_platform_tools resolution.
+    config = {"platform_toolsets": {"cli": ["web", "terminal", "aiutils"]}}
+    enabled = _get_platform_tools(config, "cli")
+    assert "aiutils" in enabled
+    assert "web" in enabled and "terminal" in enabled
+
+
 def test_discord_toolsets_in_default_off():
     assert "discord" in _DEFAULT_OFF_TOOLSETS
     assert "discord_admin" in _DEFAULT_OFF_TOOLSETS

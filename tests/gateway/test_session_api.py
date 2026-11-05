@@ -366,3 +366,80 @@ async def test_session_header_rejected_without_api_key(adapter, session_db):
         assert resp.status == 403
         data = await resp.json()
         assert "X-Elidia-Session-Key requires API key" in data["error"]["message"]
+
+
+@pytest.mark.asyncio
+async def test_session_chat_hard_fail_returns_502(auth_adapter, session_db):
+    """A failed agent run with no usable text must be a 502, not a false 200.
+
+    Mirrors the /v1/chat/completions hard-fail contract. AIUT-<n> F3 fix.
+    """
+    session_id = session_db.create_session("hardfail-session", "api_server")
+    mock_run = AsyncMock(return_value=(
+        {"failed": True, "error": "model exhausted", "session_id": session_id, "final_response": ""},
+        {"total_tokens": 0},
+    ))
+    app = _create_session_app(auth_adapter)
+    with patch.object(auth_adapter, "_run_agent", mock_run):
+        async with TestClient(TestServer(app)) as cli:
+            resp = await cli.post(
+                f"/api/sessions/{session_id}/chat",
+                json={"message": "hi"},
+                headers={"Authorization": "Bearer sk-test"},
+            )
+            assert resp.status == 502, await resp.text()
+            payload = await resp.json()
+
+    assert payload["failed"] is True
+    assert payload["partial"] is False
+    assert payload["error"] == "model exhausted"
+    assert resp.headers["X-Elidia-Completed"] == "false"
+
+
+@pytest.mark.asyncio
+async def test_session_chat_surfaces_failure_markers(auth_adapter, session_db):
+    """A partial/failed run with some text stays 200 but must report its state."""
+    session_id = session_db.create_session("partial-session", "api_server")
+    mock_run = AsyncMock(return_value=(
+        {"final_response": "partial text", "partial": True, "error": "truncated", "session_id": session_id},
+        {"total_tokens": 5},
+    ))
+    app = _create_session_app(auth_adapter)
+    with patch.object(auth_adapter, "_run_agent", mock_run):
+        async with TestClient(TestServer(app)) as cli:
+            resp = await cli.post(
+                f"/api/sessions/{session_id}/chat",
+                json={"message": "hi"},
+                headers={"Authorization": "Bearer sk-test"},
+            )
+            assert resp.status == 200, await resp.text()
+            payload = await resp.json()
+
+    assert payload["message"]["content"] == "partial text"
+    assert payload["partial"] is True
+    assert payload["failed"] is False
+    assert payload["completed"] is True
+
+
+@pytest.mark.asyncio
+async def test_session_chat_stream_marks_failed_run(adapter, session_db):
+    """assistant.completed / run.completed must not claim success on a failed run."""
+    session_id = session_db.create_session("stream-fail-session", "api_server")
+
+    async def fake_run(**kwargs):
+        return {"failed": True, "error": "agent crashed", "session_id": session_id, "final_response": ""}, {"total_tokens": 0}
+
+    app = _create_session_app(adapter)
+    with patch.object(adapter, "_run_agent", side_effect=fake_run):
+        async with TestClient(TestServer(app)) as cli:
+            resp = await cli.post(f"/api/sessions/{session_id}/chat/stream", json={"message": "hi"})
+            assert resp.status == 200
+            body = await resp.text()
+
+    assert "event: assistant.completed" in body
+    assert "event: run.completed" in body
+    assert '"failed": true' in body
+    # The reference contract defaults `completed` from the result dict and treats
+    # `failed` as the primary failure signal, so a failed dict without an explicit
+    # `completed` key yields completed=true alongside failed=true.
+    assert "agent crashed" in body
