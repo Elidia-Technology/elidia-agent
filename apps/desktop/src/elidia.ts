@@ -35,6 +35,7 @@ import type {
   ProfilesResponse,
   SessionMessagesResponse,
   SessionSearchResponse,
+  SkillHubResult,
   SkillInfo,
   StatusResponse,
   ToolsetConfig,
@@ -97,6 +98,7 @@ export type {
   SessionRuntimeInfo,
   SessionSearchResponse,
   SessionSearchResult,
+  SkillHubResult,
   SkillInfo,
   StatusResponse,
   ToolsetConfig,
@@ -341,6 +343,36 @@ export function toggleSkill(name: string, enabled: boolean): Promise<{ ok: boole
     path: '/api/skills/toggle',
     method: 'PUT',
     body: { name, enabled }
+  })
+}
+
+/**
+ * Search the skills hub. Network-bound and multi-source, so it is a deliberate
+ * action rather than something to fire on every keystroke.
+ */
+export function searchSkillsHub(query: string, source = 'all', limit = 20): Promise<{ results: SkillHubResult[] }> {
+  return window.elidiaDesktop.api<{ results: SkillHubResult[] }>({
+    path: `/api/skills/hub/search?q=${encodeURIComponent(query)}&source=${encodeURIComponent(source)}&limit=${Math.max(1, limit)}`
+  })
+}
+
+/**
+ * Install a hub skill in the background. The returned action is polled through
+ * `getActionStatus('skills-install')`; the new skill only appears in the list
+ * once that action exits 0.
+ */
+export function installSkillFromHub(identifier: string): Promise<ActionResponse> {
+  return window.elidiaDesktop.api<ActionResponse>({
+    path: '/api/skills/hub/install',
+    method: 'POST',
+    body: { identifier }
+  })
+}
+
+export function updateSkillsFromHub(): Promise<ActionResponse> {
+  return window.elidiaDesktop.api<ActionResponse>({
+    path: '/api/skills/hub/update',
+    method: 'POST'
   })
 }
 

@@ -1,15 +1,24 @@
 import type * as React from 'react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { PageLoader } from '@/components/page-loader'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Switch } from '@/components/ui/switch'
 import { TextTab, TextTabMeta } from '@/components/ui/text-tab'
-import { getSkills, getToolsets, toggleSkill, toggleToolset } from '@/elidia'
+import {
+  getActionStatus,
+  getSkills,
+  getToolsets,
+  installSkillFromHub,
+  searchSkillsHub,
+  toggleSkill,
+  toggleToolset,
+  updateSkillsFromHub
+} from '@/elidia'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
-import type { SkillInfo, ToolsetInfo } from '@/types/elidia'
+import type { SkillHubResult, SkillInfo, ToolsetInfo } from '@/types/elidia'
 
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
 import { PageSearchShell } from '../page-search-shell'
@@ -17,18 +26,31 @@ import { asText, includesQuery, prettyName, toolNames } from '../settings/helper
 import { ToolsetConfigPanel } from '../settings/toolset-config-panel'
 import type { SetStatusbarItemGroup } from '../shell/statusbar-controls'
 
-const SKILLS_MODES = ['skills', 'toolsets'] as const
+const SKILLS_MODES = ['skills', 'toolsets', 'discover'] as const
 type SkillsMode = (typeof SKILLS_MODES)[number]
 
 function categoryFor(skill: SkillInfo): string {
   return asText(skill.category) || 'general'
 }
 
-function filteredSkills(skills: SkillInfo[], query: string, category: string | null): SkillInfo[] {
+function needsSetup(skill: SkillInfo): boolean {
+  return skill.requirements?.status === 'setup_needed'
+}
+
+function filteredSkills(
+  skills: SkillInfo[],
+  query: string,
+  category: string | null,
+  setupOnly: boolean
+): SkillInfo[] {
   const q = query.trim().toLowerCase()
 
   return skills
     .filter(skill => {
+      if (setupOnly && !needsSetup(skill)) {
+        return false
+      }
+
       if (category && categoryFor(skill) !== category) {
         return false
       }
@@ -37,7 +59,13 @@ function filteredSkills(skills: SkillInfo[], query: string, category: string | n
         return true
       }
 
-      return includesQuery(skill.name, q) || includesQuery(skill.description, q) || includesQuery(skill.category, q)
+      return (
+        includesQuery(skill.name, q) ||
+        includesQuery(skill.description, q) ||
+        includesQuery(skill.category, q) ||
+        (skill.tags ?? []).some(tag => includesQuery(tag, q)) ||
+        (skill.recommended_by ?? []).some(persona => includesQuery(persona.title, q))
+      )
     })
     .sort((a, b) => asText(a.name).localeCompare(asText(b.name)))
 }
@@ -61,6 +89,25 @@ function filteredToolsets(toolsets: ToolsetInfo[], query: string): ToolsetInfo[]
     .sort((a, b) => asText(a.label || a.name).localeCompare(asText(b.label || b.name)))
 }
 
+const ACTION_POLL_INTERVAL_MS = 1200
+
+/** Poll a background action until it exits. Resolves with its final status. */
+async function waitForAction(name: string, isCancelled: () => boolean): Promise<{ exit_code: number | null; lines: string[] }> {
+  for (;;) {
+    const status = await getActionStatus(name, 80)
+
+    if (!status.running) {
+      return { exit_code: status.exit_code, lines: status.lines }
+    }
+
+    if (isCancelled()) {
+      throw new Error('Cancelled')
+    }
+
+    await new Promise(resolve => setTimeout(resolve, ACTION_POLL_INTERVAL_MS))
+  }
+}
+
 interface SkillsViewProps extends React.ComponentProps<'section'> {
   setStatusbarItemGroup?: SetStatusbarItemGroup
 }
@@ -72,10 +119,23 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
   const [skills, setSkills] = useState<SkillInfo[] | null>(null)
   const [toolsets, setToolsets] = useState<ToolsetInfo[] | null>(null)
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
+  const [setupOnly, setSetupOnly] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [savingSkill, setSavingSkill] = useState<string | null>(null)
   const [savingToolset, setSavingToolset] = useState<string | null>(null)
   const [expandedToolset, setExpandedToolset] = useState<string | null>(null)
+
+  const [hubResults, setHubResults] = useState<SkillHubResult[] | null>(null)
+  const [hubBusy, setHubBusy] = useState<'searching' | 'installing' | 'updating' | null>(null)
+  const [hubMessage, setHubMessage] = useState<string | null>(null)
+  const [hubLog, setHubLog] = useState<string[] | null>(null)
+  const cancelledRef = useRef(false)
+
+  useEffect(() => {
+    return () => {
+      cancelledRef.current = true
+    }
+  }, [])
 
   const refreshCapabilities = useCallback(async () => {
     setRefreshing(true)
@@ -119,8 +179,8 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
   }, [skills])
 
   const visibleSkills = useMemo(
-    () => (skills ? filteredSkills(skills, query, mode === 'skills' ? activeCategory : null) : []),
-    [activeCategory, mode, query, skills]
+    () => (skills ? filteredSkills(skills, query, mode === 'skills' ? activeCategory : null, setupOnly) : []),
+    [activeCategory, mode, query, setupOnly, skills]
   )
 
   const visibleToolsets = useMemo(() => (toolsets ? filteredToolsets(toolsets, query) : []), [query, toolsets])
@@ -137,6 +197,7 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
   }, [visibleSkills])
 
   const totalSkills = skills?.length || 0
+  const setupCount = skills?.filter(needsSetup).length || 0
   const enabledToolsets = toolsets?.filter(toolset => toolset.enabled).length || 0
 
   async function handleToggleSkill(skill: SkillInfo, enabled: boolean) {
@@ -177,6 +238,61 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
     }
   }
 
+  async function handleHubSearch() {
+    const q = query.trim()
+
+    if (q.length < 2) {
+      return
+    }
+
+    setHubBusy('searching')
+    setHubMessage(null)
+    setHubLog(null)
+
+    try {
+      const { results } = await searchSkillsHub(q)
+      setHubResults(results)
+      setHubMessage(results.length === 0 ? `No hub skills match "${q}".` : null)
+    } catch (err) {
+      setHubResults(null)
+      setHubMessage(err instanceof Error ? err.message : 'Hub search failed')
+    } finally {
+      setHubBusy(null)
+    }
+  }
+
+  async function runHubAction(name: 'skills-install' | 'skills-update', start: () => Promise<unknown>, success: string) {
+    setHubBusy(name === 'skills-install' ? 'installing' : 'updating')
+    setHubMessage(null)
+    setHubLog(null)
+
+    try {
+      await start()
+      const result = await waitForAction(name, () => cancelledRef.current)
+
+      if (result.exit_code === 0) {
+        setHubMessage(success)
+        notify({ kind: 'success', title: 'Skills hub', message: success })
+        await refreshCapabilities()
+      } else {
+        setHubMessage(`${success.replace(/\.$/, '')} failed (exit ${result.exit_code ?? 'unknown'}).`)
+        setHubLog(result.lines)
+      }
+    } catch (err) {
+      if (cancelledRef.current) {
+        return
+      }
+
+      notifyError(err, 'Skills hub action failed')
+      setHubMessage(err instanceof Error ? err.message : 'Skills hub action failed')
+    } finally {
+      setHubBusy(null)
+    }
+  }
+
+  const hubBusyAny = hubBusy !== null
+  const canSearchHub = query.trim().length >= 2 && !hubBusyAny
+
   return (
     <PageSearchShell
       {...props}
@@ -189,12 +305,24 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
             <TextTab active={mode === 'toolsets'} onClick={() => setMode('toolsets')}>
               Toolsets
             </TextTab>
+            <TextTab active={mode === 'discover'} onClick={() => setMode('discover')}>
+              Discover
+            </TextTab>
           </div>
           {mode === 'skills' && categories.length > 0 && (
             <div className="flex flex-wrap justify-center gap-x-2 gap-y-1">
               <TextTab active={activeCategory === null} onClick={() => setActiveCategory(null)}>
                 All <TextTabMeta>{totalSkills}</TextTabMeta>
               </TextTab>
+              {setupCount > 0 && (
+                <TextTab
+                  active={setupOnly}
+                  aria-label="Show only skills that need setup"
+                  onClick={() => setSetupOnly(current => !current)}
+                >
+                  Needs setup <TextTabMeta>{setupCount}</TextTabMeta>
+                </TextTab>
+              )}
               {categories.map(category => (
                 <TextTab
                   active={activeCategory === category.key}
@@ -206,10 +334,32 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
               ))}
             </div>
           )}
+          {mode === 'discover' && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <Button disabled={!canSearchHub} onClick={() => void handleHubSearch()} size="xs" type="button" variant="outline">
+                {hubBusy === 'searching' ? 'Searching…' : 'Search hub'}
+              </Button>
+              <Button
+                disabled={hubBusyAny}
+                onClick={() => void runHubAction('skills-update', updateSkillsFromHub, 'Installed skills updated.')}
+                size="xs"
+                type="button"
+                variant="ghost"
+              >
+                {hubBusy === 'updating' ? 'Updating…' : 'Update installed'}
+              </Button>
+            </div>
+          )}
         </>
       }
       onSearchChange={setQuery}
-      searchPlaceholder={mode === 'skills' ? 'Search skills...' : 'Search toolsets...'}
+      searchPlaceholder={
+        mode === 'skills'
+          ? 'Search skills, tags, personas...'
+          : mode === 'toolsets'
+            ? 'Search toolsets...'
+            : 'Search the skills hub (press Search hub)...'
+      }
       searchTrailingAction={
         <Button
           aria-label={refreshing ? 'Refreshing skills' : 'Refresh skills'}
@@ -241,22 +391,12 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
                   </div>
                   <div className="divide-y divide-(--ui-stroke-quaternary)">
                     {list.map(skill => (
-                      <div
-                        className="grid gap-3 px-0 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                      <SkillRow
                         key={skill.name}
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-medium">{skill.name}</div>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {asText(skill.description) || 'No description.'}
-                          </p>
-                        </div>
-                        <Switch
-                          checked={skill.enabled}
-                          disabled={savingSkill === skill.name}
-                          onCheckedChange={checked => void handleToggleSkill(skill, checked)}
-                        />
-                      </div>
+                        onToggle={enabled => void handleToggleSkill(skill, enabled)}
+                        saving={savingSkill === skill.name}
+                        skill={skill}
+                      />
                     ))}
                   </div>
                 </div>
@@ -264,7 +404,7 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
             </div>
           )}
         </div>
-      ) : (
+      ) : mode === 'toolsets' ? (
         <div className="h-full overflow-y-auto px-4 py-3">
           {visibleToolsets.length === 0 ? (
             <EmptyState description="Try a broader search query." title="No toolsets found" />
@@ -326,8 +466,164 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
             </div>
           )}
         </div>
+      ) : (
+        <DiscoverPanel
+          busy={hubBusy}
+          log={hubLog}
+          message={hubMessage}
+          onInstall={result =>
+            void runHubAction(
+              'skills-install',
+              () => installSkillFromHub(result.identifier),
+              `${result.name} installed. Enable it in Skills.`
+            )
+          }
+          results={hubResults}
+          searched={hubResults !== null || hubMessage !== null}
+        />
       )}
     </PageSearchShell>
+  )
+}
+
+interface SkillRowProps {
+  onToggle: (enabled: boolean) => void
+  saving: boolean
+  skill: SkillInfo
+}
+
+function SkillRow({ onToggle, saving, skill }: SkillRowProps) {
+  const [expanded, setExpanded] = useState(false)
+  const requirements = skill.requirements
+  const missing = requirements?.missing ?? []
+  const recommendations = skill.recommended_by ?? []
+
+  return (
+    <div className="grid gap-3 px-0 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="truncate text-sm font-medium">{skill.name}</span>
+          {skill.version && (
+            <span className="font-mono text-[0.65rem] text-(--ui-text-tertiary)">v{skill.version}</span>
+          )}
+          {missing.length > 0 && (
+            <button
+              aria-expanded={expanded}
+              className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              onClick={() => setExpanded(current => !current)}
+              type="button"
+            >
+              <span className="inline-flex items-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[0.64rem] text-amber-600 dark:text-amber-400">
+                Needs setup · {missing.length}
+              </span>
+            </button>
+          )}
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">{asText(skill.description) || 'No description.'}</p>
+        {recommendations.length > 0 && (
+          <p className="mt-1 text-[0.65rem] text-(--ui-text-tertiary)">
+            Recommended for {recommendations.map(persona => persona.title).join(', ')}
+          </p>
+        )}
+        {expanded && requirements && (
+          <div className="mt-2 space-y-1 rounded-lg border border-(--ui-stroke-quaternary) bg-(--ui-bg-quinary) px-2.5 py-2">
+            <div className="text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+              Required before this skill can run
+            </div>
+            {requirements.missing.map(item => (
+              <div className="text-xs" key={`${item.kind}:${item.name}`}>
+                <span className="font-mono text-(--ui-text-secondary)">
+                  {item.kind === 'env_var' ? `$${item.name}` : item.name}
+                </span>
+                <span className="text-muted-foreground">
+                  {' '}
+                  —{' '}
+                  {item.kind === 'env_var'
+                    ? 'environment variable not set'
+                    : item.kind === 'command'
+                      ? 'command not found on PATH'
+                      : 'credential file not found'}
+                  {item.help ? ` · ${item.help}` : ''}
+                </span>
+              </div>
+            ))}
+            <div className="pt-1 text-[0.65rem] text-(--ui-text-tertiary)">
+              Keys live in Settings → Keys. This list shows names only — values never leave the backend.
+            </div>
+          </div>
+        )}
+      </div>
+      <Switch aria-label={`Toggle ${skill.name} skill`} checked={skill.enabled} disabled={saving} onCheckedChange={onToggle} />
+    </div>
+  )
+}
+
+interface DiscoverPanelProps {
+  busy: 'searching' | 'installing' | 'updating' | null
+  log: string[] | null
+  message: string | null
+  onInstall: (result: SkillHubResult) => void
+  results: SkillHubResult[] | null
+  searched: boolean
+}
+
+function DiscoverPanel({ busy, log, message, onInstall, results, searched }: DiscoverPanelProps) {
+  return (
+    <div className="h-full overflow-y-auto px-4 py-3">
+      {message && <div className="mb-3 text-xs text-muted-foreground">{message}</div>}
+      {log && log.length > 0 && (
+        <pre className="mb-3 max-h-56 overflow-auto rounded-lg bg-(--ui-bg-quinary) px-2.5 py-2 font-mono text-[0.68rem] text-(--ui-text-tertiary)">
+          {log.join('\n')}
+        </pre>
+      )}
+      {!searched ? (
+        <EmptyState
+          description="Type at least two characters and press Search hub to look through the configured skill sources."
+          title="Discover skills"
+        />
+      ) : !results || results.length === 0 ? (
+        message ? null : <EmptyState description="Try different words." title="Nothing found" />
+      ) : (
+        <div className="divide-y divide-(--ui-stroke-quaternary)">
+          {results.map(result => (
+            <div className="grid gap-3 px-0 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={result.identifier}>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="truncate text-sm font-medium">{result.name}</span>
+                  <span className="text-[0.64rem] text-(--ui-text-tertiary)">
+                    {result.source}
+                    {result.trust_level ? ` · ${result.trust_level}` : ''}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{result.description || 'No description.'}</p>
+                {result.tags.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {result.tags.slice(0, 6).map(tag => (
+                      <span
+                        className="rounded-md bg-(--ui-bg-quinary) px-1.5 py-0.5 text-[0.62rem] text-(--ui-text-tertiary)"
+                        key={tag}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <Button
+                aria-label={`Install ${result.name}`}
+                disabled={busy !== null}
+                onClick={() => onInstall(result)}
+                size="xs"
+                type="button"
+                variant="outline"
+              >
+                {busy === 'installing' ? 'Installing…' : 'Install'}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

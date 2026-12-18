@@ -1754,42 +1754,37 @@ class TestNewEndpoints:
             assert "name" in skills[0]
             assert "enabled" in skills[0]
 
-    def test_skills_list_includes_disabled_skills(self, monkeypatch):
+    def test_skills_list_includes_disabled_skills(self, monkeypatch, tmp_path):
         import tools.skills_tool as skills_tool
-        import elidia_cli.skills_config as skills_config
         import elidia_cli.web_server as web_server
 
-        def _fake_find_all_skills(*, skip_disabled=False):
-            if skip_disabled:
-                return [
-                    {"name": "active-skill", "description": "active", "category": "demo"},
-                    {"name": "disabled-skill", "description": "disabled", "category": "demo"},
-                ]
-            return [
-                {"name": "active-skill", "description": "active", "category": "demo"},
-            ]
+        skills_root = tmp_path / "skills"
+        for name in ("active-skill", "disabled-skill"):
+            skill_dir = skills_root / "demo" / name
+            skill_dir.mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: {name}\n---\n\nBody\n",
+                encoding="utf-8",
+            )
 
-        monkeypatch.setattr(skills_tool, "_find_all_skills", _fake_find_all_skills)
-        monkeypatch.setattr(skills_config, "get_disabled_skills", lambda config: {"disabled-skill"})
-        monkeypatch.setattr(web_server, "load_config", lambda: {"skills": {"disabled": ["disabled-skill"]}})
+        monkeypatch.setattr(skills_tool, "SKILLS_DIR", skills_root)
+        monkeypatch.setattr("agent.skill_utils.get_external_skills_dirs", lambda: [])
+        monkeypatch.setattr(
+            web_server,
+            "load_config",
+            lambda: {"skills": {"disabled": ["disabled-skill"]}},
+        )
 
         resp = self.client.get("/api/skills")
 
         assert resp.status_code == 200
-        assert resp.json() == [
-            {
-                "name": "active-skill",
-                "description": "active",
-                "category": "demo",
-                "enabled": True,
-            },
-            {
-                "name": "disabled-skill",
-                "description": "disabled",
-                "category": "demo",
-                "enabled": False,
-            },
+        rows = resp.json()
+        assert [(row["name"], row["enabled"]) for row in rows] == [
+            ("active-skill", True),
+            ("disabled-skill", False),
         ]
+        # The listing must stay honest about what the skill needs to run.
+        assert rows[0]["requirements"]["status"] == "ready"
 
     def test_toolsets_list(self):
         resp = self.client.get("/api/tools/toolsets")

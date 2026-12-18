@@ -6485,14 +6485,17 @@ async def get_personas():
 
 @app.get("/api/skills")
 async def get_skills():
-    from tools.skills_tool import _find_all_skills
-    from elidia_cli.skills_config import get_disabled_skills
-    config = load_config()
-    disabled = get_disabled_skills(config)
-    skills = _find_all_skills(skip_disabled=True)
-    for s in skills:
-        s["enabled"] = s["name"] not in disabled
-    return skills
+    """Installed skills, with prerequisites and persona recommendations.
+
+    The plain listing (name/description/category/enabled) is unchanged; the
+    added ``requirements`` block says whether a skill's declared env vars,
+    commands and credential files actually exist, so the UI can show
+    "needs setup" instead of promising a skill that cannot run.
+    """
+    _log.debug("Entered into get_skills")
+    from elidia_cli.skill_catalogue import build_skill_catalogue
+
+    return build_skill_catalogue(load_config())
 
 
 @app.put("/api/skills/toggle")

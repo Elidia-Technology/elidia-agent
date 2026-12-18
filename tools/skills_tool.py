@@ -547,24 +547,16 @@ def _is_skill_disabled(name: str, platform: str = None) -> bool:
         return False
 
 
-def _find_all_skills(*, skip_disabled: bool = False) -> List[Dict[str, Any]]:
-    """Recursively find all skills in ~/.elidia/skills/ and external dirs.
+def _iter_skill_manifests():
+    """Yield ``(skill_md, frontmatter, body)`` for every installed skill.
 
-    Args:
-        skip_disabled: If True, return ALL skills regardless of disabled
-            state (used by ``elidia skills`` config UI). Default False
-            filters out disabled skills.
-
-    Returns:
-        List of skill metadata dicts (name, description, category).
+    The single definition of skill scan order: the local skills directory
+    first, then each configured external directory, so a local skill shadows
+    an external one of the same name.  Parsing, platform filtering and the
+    excluded-directory rule live here so every reader of the skills tree
+    (``_find_all_skills``, the desktop catalogue) sees the same skills.
     """
     from agent.skill_utils import get_external_skills_dirs, iter_skill_index_files
-
-    skills = []
-    seen_names: set = set()
-
-    # Load disabled set once (not per-skill)
-    disabled = set() if skip_disabled else _get_disabled_skill_names()
 
     # Scan local dir first, then external dirs (local takes precedence)
     dirs_to_scan = []
@@ -577,41 +569,9 @@ def _find_all_skills(*, skip_disabled: bool = False) -> List[Dict[str, Any]]:
             if any(part in _EXCLUDED_SKILL_DIRS for part in skill_md.parts):
                 continue
 
-            skill_dir = skill_md.parent
-
             try:
                 content = skill_md.read_text(encoding="utf-8")[:4000]
                 frontmatter, body = _parse_frontmatter(content)
-
-                if not skill_matches_platform(frontmatter):
-                    continue
-
-                name = frontmatter.get("name", skill_dir.name)[:MAX_NAME_LENGTH]
-                if name in seen_names:
-                    continue
-                if name in disabled:
-                    continue
-
-                description = frontmatter.get("description", "")
-                if not description:
-                    for line in body.strip().split("\n"):
-                        line = line.strip()
-                        if line and not line.startswith("#"):
-                            description = line
-                            break
-
-                if len(description) > MAX_DESCRIPTION_LENGTH:
-                    description = description[:MAX_DESCRIPTION_LENGTH - 3] + "..."
-
-                category = _get_category_from_path(skill_md)
-
-                seen_names.add(name)
-                skills.append({
-                    "name": name,
-                    "description": description,
-                    "category": category,
-                })
-
             except (UnicodeDecodeError, PermissionError) as e:
                 logger.debug("Failed to read skill file %s: %s", skill_md, e)
                 continue
@@ -620,6 +580,63 @@ def _find_all_skills(*, skip_disabled: bool = False) -> List[Dict[str, Any]]:
                     "Skipping skill at %s: failed to parse: %s", skill_md, e, exc_info=True
                 )
                 continue
+
+            if not skill_matches_platform(frontmatter):
+                continue
+
+            yield skill_md, frontmatter, body
+
+
+def _skill_name_from_manifest(skill_md: Path, frontmatter: Dict[str, Any]) -> str:
+    """Resolve a skill's name exactly as ``_find_all_skills`` reports it."""
+    return frontmatter.get("name", skill_md.parent.name)[:MAX_NAME_LENGTH]
+
+
+def _skill_description(frontmatter: Dict[str, Any], body: str) -> str:
+    """Description with the body-line fallback and the length cap applied."""
+    description = frontmatter.get("description", "")
+    if not description:
+        for line in body.strip().split("\n"):
+            line = line.strip()
+            if line and not line.startswith("#"):
+                description = line
+                break
+
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        description = description[:MAX_DESCRIPTION_LENGTH - 3] + "..."
+    return description
+
+
+def _find_all_skills(*, skip_disabled: bool = False) -> List[Dict[str, Any]]:
+    """Recursively find all skills in ~/.elidia/skills/ and external dirs.
+
+    Args:
+        skip_disabled: If True, return ALL skills regardless of disabled
+            state (used by ``elidia skills`` config UI). Default False
+            filters out disabled skills.
+
+    Returns:
+        List of skill metadata dicts (name, description, category).
+    """
+    skills = []
+    seen_names: set = set()
+
+    # Load disabled set once (not per-skill)
+    disabled = set() if skip_disabled else _get_disabled_skill_names()
+
+    for skill_md, frontmatter, body in _iter_skill_manifests():
+        name = _skill_name_from_manifest(skill_md, frontmatter)
+        if name in seen_names:
+            continue
+        if name in disabled:
+            continue
+
+        seen_names.add(name)
+        skills.append({
+            "name": name,
+            "description": _skill_description(frontmatter, body),
+            "category": _get_category_from_path(skill_md),
+        })
 
     return skills
 

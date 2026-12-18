@@ -469,11 +469,58 @@ export interface ProfilesResponse {
   profiles: ProfileInfo[]
 }
 
+/** One prerequisite item and whether this machine satisfies it. */
+export interface SkillRequirementItem {
+  help: string
+  name: string
+  present: boolean
+}
+
+export interface SkillCredentialFileRequirement {
+  description: string
+  path: string
+  present: boolean
+}
+
+/**
+ * A skill's declared prerequisites. `status` is the server's verdict — the UI
+ * must not compute readiness itself, because only the backend knows where the
+ * profile `.env` and credential files live.
+ */
+export interface SkillRequirements {
+  commands: SkillRequirementItem[]
+  credential_files: SkillCredentialFileRequirement[]
+  env_vars: (SkillRequirementItem & { optional: boolean })[]
+  missing: { help: string; kind: 'env_var' | 'command' | 'credential_file'; name: string }[]
+  status: 'ready' | 'setup_needed'
+}
+
+export interface SkillRecommendation {
+  name: string
+  title: string
+}
+
 export interface SkillInfo {
   category: string
   description: string
   enabled: boolean
   name: string
+  recommended_by?: SkillRecommendation[]
+  requirements?: SkillRequirements
+  source?: 'local' | 'external'
+  tags?: string[]
+  version?: string
+}
+
+/** One result from the skills hub (remote catalogue search). */
+export interface SkillHubResult {
+  description: string
+  identifier: string
+  name: string
+  repo: string | null
+  source: string
+  tags: string[]
+  trust_level: string
 }
 
 /** One row of the persona catalogue. Never carries a system prompt. */
