@@ -3,7 +3,19 @@ import { useEffect, useRef, useState } from 'react'
 
 import { getElidiaConfigDefaults, getElidiaConfigRecord, saveElidiaConfig } from '@/elidia'
 import { triggerHaptic } from '@/lib/haptics'
-import { Archive, FolderOpen, Globe, Info, KeyRound, Package, SlidersHorizontal, Terminal, Users, Wrench } from '@/lib/icons'
+import {
+  Activity,
+  Archive,
+  FolderOpen,
+  Globe,
+  Info,
+  KeyRound,
+  Package,
+  SlidersHorizontal,
+  Terminal,
+  Users,
+  Wrench
+} from '@/lib/icons'
 import { notifyError } from '@/store/notifications'
 
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
@@ -22,6 +34,7 @@ import { HotFolderSettings } from './hot-folder-settings'
 import { KeysSettings } from './keys-settings'
 import { MarketplaceSettings } from './marketplace-settings'
 import { McpSettings } from './mcp-settings'
+import { OrchestrationSettings } from './orchestration-settings'
 import { PersonasSettings } from './personas-settings'
 import { SessionsSettings } from './sessions-settings'
 import type { SettingsPageProps, SettingsQueryKey, SettingsView as SettingsViewId } from './types'
@@ -33,6 +46,7 @@ const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   'keys',
   'marketplace',
   'mcp',
+  'orchestration',
   'personas',
   'documents',
   'sessions',
@@ -52,6 +66,7 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
     keys: '',
     marketplace: '',
     mcp: '',
+    orchestration: '',
     personas: '',
     sessions: ''
   })
@@ -169,6 +184,12 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             onClick={() => setActiveView('mcp')}
           />
           <OverlayNavItem
+            active={activeView === 'orchestration'}
+            icon={Activity}
+            label="Run plan"
+            onClick={() => setActiveView('orchestration')}
+          />
+          <OverlayNavItem
             active={activeView === 'personas'}
             icon={Users}
             label="Personas"
@@ -250,6 +271,8 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             />
           ) : activeView === 'mcp' ? (
             <McpSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.mcp} />
+          ) : activeView === 'orchestration' ? (
+            <OrchestrationSettings query={queries.orchestration} />
           ) : activeView === 'personas' ? (
             <PersonasSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.personas} />
           ) : activeView === 'documents' ? (

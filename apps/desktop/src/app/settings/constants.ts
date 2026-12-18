@@ -364,7 +364,17 @@ export const MODE_OPTIONS: ModeOption[] = [
 ]
 
 export const SEARCH_PLACEHOLDER: Record<
-  'about' | 'config' | 'development' | 'documents' | 'gateway' | 'keys' | 'marketplace' | 'mcp' | 'personas' | 'sessions',
+  | 'about'
+  | 'config'
+  | 'development'
+  | 'documents'
+  | 'gateway'
+  | 'keys'
+  | 'marketplace'
+  | 'mcp'
+  | 'orchestration'
+  | 'personas'
+  | 'sessions',
   string
 > = {
   about: 'About Elidia Desktop',
@@ -375,6 +385,7 @@ export const SEARCH_PLACEHOLDER: Record<
   keys: 'Search API keys...',
   marketplace: 'Search personas, skills, MCP...',
   mcp: 'Search MCP servers...',
+  orchestration: 'Search persona, skills, tools, provider...',
   personas: 'Search personas, inputs, outputs...',
   sessions: 'Search archived sessions...'
 }

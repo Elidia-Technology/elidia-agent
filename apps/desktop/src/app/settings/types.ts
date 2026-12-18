@@ -12,6 +12,7 @@ export type SettingsView =
   | 'keys'
   | 'marketplace'
   | 'mcp'
+  | 'orchestration'
   | 'personas'
   | 'sessions'
   | `config:${string}`
@@ -24,6 +25,7 @@ export type SettingsQueryKey =
   | 'keys'
   | 'marketplace'
   | 'mcp'
+  | 'orchestration'
   | 'personas'
   | 'sessions'
 export type EnvPatch = Partial<Pick<EnvVarInfo, 'is_set' | 'redacted_value'>>

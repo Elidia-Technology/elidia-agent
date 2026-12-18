@@ -642,6 +642,77 @@ export interface MarketplaceInstallResponse {
   pid?: number
 }
 
+/**
+ * The plan a run will execute: persona, skills, MCP servers and provider,
+ * resolved by the same code the agent is built from. Never carries a prompt
+ * or an API key — the backend strips both before sending.
+ */
+export interface OrchestrationPersona {
+  applied: boolean
+  category: string
+  requested: string
+  resolved: string
+  source: 'builtin' | 'config_prompt' | 'none' | 'tone' | 'user'
+  title: string
+}
+
+export interface OrchestrationPreloadedSkill {
+  identifier: string
+  status: 'loaded' | 'missing'
+}
+
+export interface OrchestrationPersonaSkill {
+  enabled: boolean
+  installed: boolean
+  missing_count: number
+  name: string
+  status: string
+}
+
+export interface OrchestrationSkills {
+  disabled_count: number
+  installed_count: number
+  persona_recommended: OrchestrationPersonaSkill[]
+  preloaded: OrchestrationPreloadedSkill[]
+  ready_count: number
+  setup_needed_count: number
+}
+
+export interface OrchestrationMcp {
+  configured: number
+  disabled: string[]
+  enabled: string[]
+  /** `null` means every toolset the platform enables; a list is a restriction. */
+  toolsets: null | string[]
+}
+
+export interface OrchestrationProvider {
+  api_mode: string
+  aux: { model: string; provider: string; task: string }
+  base_url_host: string
+  credential_present: boolean
+  /** The exception type only, when credentials could not be resolved. */
+  error?: string
+  model: string
+  provider: string
+  requested_provider: string
+  source: string
+}
+
+export interface OrchestrationWarning {
+  code: string
+  message: string
+}
+
+export interface OrchestrationPlan {
+  generated_at: string
+  mcp: OrchestrationMcp
+  persona: OrchestrationPersona
+  provider: OrchestrationProvider
+  skills: OrchestrationSkills
+  warnings: OrchestrationWarning[]
+}
+
 
 /** One row of the persona catalogue. Never carries a system prompt. */
 export interface PersonaCatalogueEntry {

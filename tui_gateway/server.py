@@ -912,53 +912,15 @@ def resolve_skin() -> dict:
 
 
 def _resolve_model() -> str:
-    env = (
-        os.environ.get("ELIDIA_MODEL", "")
-        or os.environ.get("ELIDIA_INFERENCE_MODEL", "")
-    ).strip()
-    if env:
-        return env
-    m = _load_cfg().get("model", "")
-    if isinstance(m, dict):
-        return str(m.get("default", "") or "").strip()
-    if isinstance(m, str) and m:
-        return m.strip()
-    return "anthropic/claude-sonnet-4"
+    from elidia_cli.orchestration import resolve_model
+
+    return resolve_model(_load_cfg())
 
 
 def _resolve_startup_runtime() -> tuple[str, str | None]:
-    model = _resolve_model()
-    explicit_provider = os.environ.get("ELIDIA_TUI_PROVIDER", "").strip()
-    if explicit_provider:
-        return model, explicit_provider
+    from elidia_cli.orchestration import resolve_startup_runtime
 
-    explicit_model = (
-        os.environ.get("ELIDIA_MODEL", "")
-        or os.environ.get("ELIDIA_INFERENCE_MODEL", "")
-    ).strip()
-    if not explicit_model:
-        return model, None
-
-    try:
-        from elidia_cli.models import detect_static_provider_for_model
-
-        cfg = _load_cfg().get("model") or {}
-        current_provider = (
-            (
-                str(cfg.get("provider") or "").strip().lower()
-                if isinstance(cfg, dict)
-                else ""
-            )
-            or os.environ.get("ELIDIA_INFERENCE_PROVIDER", "").strip().lower()
-            or "auto"
-        )
-        detected = detect_static_provider_for_model(explicit_model, current_provider)
-        if detected:
-            provider, detected_model = detected
-            return detected_model, provider
-    except Exception:
-        pass
-    return model, None
+    return resolve_startup_runtime(_load_cfg())
 
 
 def _write_config_key(key_path: str, value):
@@ -1070,130 +1032,14 @@ def _load_tool_progress_mode() -> str:
 
 
 def _load_enabled_toolsets() -> list[str] | None:
-    explicit = [
-        item.strip()
-        for item in os.environ.get("ELIDIA_TUI_TOOLSETS", "").split(",")
-        if item.strip()
-    ]
-    cfg = None
-    fallback_notice = None
+    """Toolsets for the agent; resolved by ``elidia_cli.orchestration``.
 
-    try:
-        from toolsets import validate_toolset
-    except Exception:
-        validate_toolset = None
+    One implementation now serves both this gateway and the run-plan API, so
+    what a plan shows and what the agent is built with cannot drift.
+    """
+    from elidia_cli.orchestration import resolve_toolsets
 
-    if explicit and validate_toolset is not None:
-        built_in = [name for name in explicit if validate_toolset(name)]
-        unresolved = [name for name in explicit if name not in built_in]
-
-        if unresolved:
-            try:
-                from elidia_cli.plugins import discover_plugins
-
-                discover_plugins()
-                plugin_valid = [name for name in unresolved if validate_toolset(name)]
-            except Exception:
-                plugin_valid = []
-
-            if plugin_valid:
-                built_in.extend(plugin_valid)
-                unresolved = [name for name in unresolved if name not in plugin_valid]
-
-        if any(name in {"all", "*"} for name in built_in):
-            ignored = [name for name in explicit if name not in {"all", "*"}]
-            if ignored:
-                print(
-                    "[tui] ELIDIA_TUI_TOOLSETS=all enables every toolset; "
-                    f"ignoring additional entries: {', '.join(ignored)}",
-                    file=sys.stderr,
-                    flush=True,
-                )
-            return None
-
-        if not unresolved:
-            return built_in
-
-        mcp_names: set[str] = set()
-        mcp_disabled: set[str] = set()
-        try:
-            from elidia_cli.config import read_raw_config
-            from elidia_cli.tools_config import _parse_enabled_flag
-
-            raw_cfg = read_raw_config()
-            mcp_servers = (
-                raw_cfg.get("mcp_servers")
-                if isinstance(raw_cfg.get("mcp_servers"), dict)
-                else {}
-            )
-            for name, server_cfg in mcp_servers.items():
-                if not isinstance(server_cfg, dict):
-                    continue
-                if _parse_enabled_flag(server_cfg.get("enabled", True), default=True):
-                    mcp_names.add(str(name))
-                else:
-                    mcp_disabled.add(str(name))
-        except Exception:
-            mcp_names = set()
-            mcp_disabled = set()
-
-        mcp_valid = [name for name in unresolved if name in mcp_names]
-        disabled = [name for name in unresolved if name in mcp_disabled]
-        unknown = [
-            name
-            for name in unresolved
-            if name not in mcp_names and name not in mcp_disabled
-        ]
-        valid = built_in + mcp_valid
-
-        if unknown:
-            print(
-                f"[tui] ignoring unknown ELIDIA_TUI_TOOLSETS entries: {', '.join(unknown)}",
-                file=sys.stderr,
-                flush=True,
-            )
-        if disabled:
-            print(
-                "[tui] ignoring disabled MCP servers in ELIDIA_TUI_TOOLSETS "
-                "(set enabled: true in config.yaml to use): "
-                f"{', '.join(disabled)}",
-                file=sys.stderr,
-                flush=True,
-            )
-
-        if valid:
-            return valid
-
-        fallback_notice = (
-            "[tui] no valid ELIDIA_TUI_TOOLSETS entries; using configured CLI toolsets"
-        )
-
-    try:
-        from elidia_cli.config import load_config
-        from elidia_cli.tools_config import _get_platform_tools
-
-        cfg = cfg if cfg is not None else load_config()
-
-        # Runtime toolset resolution must include default MCP servers so the
-        # agent can actually call them. Passing ``False`` here is the
-        # config-editing variant — used when we need to persist a toolset
-        # list without baking in implicit MCP defaults. Using the wrong
-        # variant at agent creation time makes MCP tools silently missing
-        # from the TUI. See PR #3252 for the original design split.
-        enabled = sorted(
-            _get_platform_tools(cfg, "cli", include_default_mcp_servers=True)
-        )
-        if fallback_notice is not None:
-            print(fallback_notice, file=sys.stderr, flush=True)
-        return enabled or None
-    except Exception:
-        if fallback_notice is not None:
-            print(
-                "[tui] no valid ELIDIA_TUI_TOOLSETS entries and configured CLI toolsets could not be loaded; enabling all toolsets",
-                file=sys.stderr,
-                flush=True,
-            )
-        return None
+    return resolve_toolsets(None, notify=True)
 
 
 def _session_tool_progress_mode(sid: str) -> str:
@@ -2049,14 +1895,9 @@ def _wire_callbacks(sid: str):
 
 
 def _render_personality_prompt(value) -> str:
-    if isinstance(value, dict):
-        parts = [value.get("system_prompt", "")]
-        if value.get("tone"):
-            parts.append(f'Tone: {value["tone"]}')
-        if value.get("style"):
-            parts.append(f'Style: {value["style"]}')
-        return "\n".join(p for p in parts if p)
-    return str(value)
+    from elidia_cli.orchestration import render_persona_prompt
+
+    return render_persona_prompt(value)
 
 
 def _available_personalities(cfg: dict | None = None) -> dict:
@@ -2123,13 +1964,9 @@ def _validate_personality(value: str, cfg: dict | None = None) -> tuple[str, str
 
 def _prompt_text(value) -> str:
     """Normalize config prompt values from YAML before handing them to AIAgent."""
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value.strip()
-    if isinstance(value, list):
-        return "\n".join(str(item).strip() for item in value if str(item).strip())
-    return str(value).strip()
+    from elidia_cli.orchestration import prompt_text
+
+    return prompt_text(value)
 
 
 def _apply_personality_to_session(
@@ -2190,15 +2027,9 @@ def _cfg_max_turns(cfg: dict, default: int) -> int:
 
 
 def _parse_tui_skills_env() -> list[str]:
-    raw = os.environ.get("ELIDIA_TUI_SKILLS", "")
-    skills: list[str] = []
-    seen: set[str] = set()
-    for part in raw.replace("\n", ",").split(","):
-        item = part.strip()
-        if item and item not in seen:
-            seen.add(item)
-            skills.append(item)
-    return skills
+    from elidia_cli.orchestration import parse_preloaded_skill_env
+
+    return parse_preloaded_skill_env()
 
 
 def _background_agent_kwargs(agent, task_id: str) -> dict:
@@ -2409,38 +2240,32 @@ def _make_agent(sid: str, key: str, session_id: str | None = None):
         pass
 
     cfg = _load_cfg()
-    agent_cfg = cfg.get("agent") or {}
-    system_prompt = _prompt_text(agent_cfg.get("system_prompt", ""))
-    if not system_prompt:
-        # ``display.personality`` used to be a label only: choosing a persona in
-        # Settings wrote it, but the agent read just ``agent.system_prompt``, so
-        # nothing changed. Resolve the named persona here so every client that
-        # writes ``display.personality`` (the config dropdown included) actually
-        # applies it. ``config.set key=personality`` still writes both keys.
-        selected = str((cfg.get("display") or {}).get("personality", "") or "").strip().lower()
-        if selected and selected not in {"none", "default", "neutral"}:
-            selected_spec = _available_personalities(cfg).get(selected)
-            if selected_spec is not None:
-                system_prompt = _render_personality_prompt(selected_spec)
-    startup_skills = _parse_tui_skills_env()
-    if startup_skills:
-        from agent.skill_commands import build_preloaded_skills_prompt
-
-        skills_prompt, _loaded_skills, missing_skills = build_preloaded_skills_prompt(
-            startup_skills,
-            task_id=session_id or key,
-        )
-        if missing_skills:
-            raise ValueError(f"Unknown skill(s): {', '.join(missing_skills)}")
-        if skills_prompt:
-            system_prompt = "\n\n".join(
-                part for part in (system_prompt, skills_prompt) if part
-            ).strip()
     model, requested_provider = _resolve_startup_runtime()
     runtime = resolve_runtime_provider(
         requested=requested_provider,
         target_model=model or None,
     )
+    # One plan decides persona, preloaded skills, toolsets and the provider
+    # description for this run, and the agent is built from it — the plan the
+    # UI shows cannot describe something this agent does not do. See
+    # ``elidia_cli/orchestration.py`` for why the four resolutions moved there.
+    from elidia_cli import orchestration
+
+    plan = orchestration.resolve_plan(
+        cfg,
+        runtime=runtime,
+        startup_skills=_parse_tui_skills_env(),
+        task_id=session_id or key,
+        notify_toolsets=True,
+    )
+    missing_skills = [
+        row["identifier"] for row in plan["skills"]["preloaded"] if row["status"] == "missing"
+    ]
+    if missing_skills:
+        raise ValueError(f"Unknown skill(s): {', '.join(missing_skills)}")
+    system_prompt = "\n\n".join(
+        part for part in (plan["persona"]["prompt"], plan["skills"]["prompt"]) if part
+    ).strip()
     return AIAgent(
         model=model,
         max_iterations=_cfg_max_turns(cfg, 90),
@@ -2459,7 +2284,7 @@ def _make_agent(sid: str, key: str, session_id: str | None = None):
         verbose_logging=False,
         reasoning_config=_load_reasoning_config(),
         service_tier=_load_service_tier(),
-        enabled_toolsets=_load_enabled_toolsets(),
+        enabled_toolsets=plan["mcp"]["toolsets"],
         platform="tui",
         session_id=session_id or key,
         session_db=_get_db(),

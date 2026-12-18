@@ -33,6 +33,7 @@ import type {
   OAuthProvidersResponse,
   OAuthStartResponse,
   OAuthSubmitResponse,
+  OrchestrationPlan,
   PaginatedSessions,
   PersonaCatalogueResponse,
   ProfileCreatePayload,
@@ -431,6 +432,17 @@ export function scanHotFolder(): Promise<HotFolderScanResponse> {
 export function getMarketplace(): Promise<MarketplaceCatalogue> {
   return window.elidiaDesktop.api<MarketplaceCatalogue>({
     path: '/api/marketplace'
+  })
+}
+
+/**
+ * The plan the next run executes — persona, skills, MCP servers and the
+ * provider endpoint — resolved by the same module the agent is built from.
+ * Carries no prompt text and no key.
+ */
+export function getOrchestrationPlan(): Promise<OrchestrationPlan> {
+  return window.elidiaDesktop.api<OrchestrationPlan>({
+    path: '/api/orchestration'
   })
 }
 

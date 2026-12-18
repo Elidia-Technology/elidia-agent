@@ -1940,6 +1940,48 @@ class TestNewEndpoints:
         assert resp.json()["ok"] is True
         assert seen["identifier"] == "pdf"
 
+    def test_orchestration_requires_the_session_token(self):
+        from starlette.testclient import TestClient
+
+        from elidia_cli.web_server import app
+
+        unauth_client = TestClient(app)
+
+        assert unauth_client.get("/api/orchestration").status_code == 401
+
+    def test_orchestration_plan_matches_the_run_and_hides_secrets(self, monkeypatch):
+        import elidia_cli.runtime_provider as runtime_provider
+
+        monkeypatch.setattr(
+            runtime_provider,
+            "resolve_runtime_provider",
+            lambda **kwargs: {
+                "provider": "sensenova",
+                "base_url": "https://token.sensenova.ai/v1",
+                "api_key": "sk-should-never-be-sent",
+                "model": "sensenova-6.9-flash",
+                "api_mode": "chat",
+                "source": "config",
+            },
+        )
+
+        resp = self.client.get("/api/orchestration")
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert set(data) >= {"generated_at", "persona", "skills", "mcp", "provider", "warnings"}
+        assert data["persona"]["source"] in {"config_prompt", "user", "builtin", "tone", "none"}
+        assert isinstance(data["skills"]["preloaded"], list)
+        assert data["provider"]["provider"] == "sensenova"
+        assert data["provider"]["base_url_host"] == "token.sensenova.ai"
+        assert data["provider"]["credential_present"] is True
+        # The plan is what the run executes; the public copy must not carry the
+        # resolved key, the raw runtime or the persona prompt text.
+        assert "_runtime" not in data
+        assert "sk-should-never-be-sent" not in resp.text
+        assert "prompt" not in data["persona"]
+        assert "prompt" not in data["skills"]
+
     def test_toolsets_list(self):
         resp = self.client.get("/api/tools/toolsets")
         assert resp.status_code == 200

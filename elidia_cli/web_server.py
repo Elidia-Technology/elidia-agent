@@ -6066,6 +6066,28 @@ async def install_from_marketplace(request: Request, body: MarketplaceInstallReq
 
 
 # ---------------------------------------------------------------------------
+# Unified run plan — what the next agent run will actually use.
+#
+# Persona, preloaded skills, MCP servers/toolsets and provider/model were
+# resolved in four places; ``elidia_cli.orchestration`` resolves them once and
+# the gateway now builds its agent from that plan. This endpoint exposes the
+# same plan so the desktop can show the truth instead of re-deriving it.
+# ``public_plan`` strips prompts, runtime credentials and any raw base URL —
+# only the hostname is reported.
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/orchestration")
+async def get_orchestration_plan(request: Request):
+    _log.debug("Entered into get_orchestration_plan")
+    _require_token(request)
+    from elidia_cli import orchestration
+
+    plan = await asyncio.to_thread(orchestration.resolve_plan)
+    return orchestration.public_plan(plan)
+
+
+# ---------------------------------------------------------------------------
 # Profile management endpoints (minimal — list/create/rename/delete + SOUL.md)
 # ---------------------------------------------------------------------------
 
