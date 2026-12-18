@@ -30,6 +30,22 @@ _EXAMPLE_PLUGIN_FIXTURE = (
 )
 
 
+def _pin_state_db(monkeypatch):
+    """Pin ``SessionDB`` to the isolated ELIDIA_HOME for this test.
+
+    ``elidia_state`` no longer exposes a ``DEFAULT_DB_PATH`` constant — the
+    path is resolved at call time by ``_default_db_path()`` so an ELIDIA_HOME
+    override takes effect. Patch that function instead; patching a constant
+    that no longer exists aborted every fixture in this module.
+    """
+    import elidia_state
+    from elidia_constants import get_elidia_home
+
+    monkeypatch.setattr(
+        elidia_state, "_default_db_path", lambda: get_elidia_home() / "state.db"
+    )
+
+
 @pytest.fixture
 def _install_example_plugin(_isolate_elidia_home):
     """Drop the example-dashboard fixture into the per-test ELIDIA_HOME
@@ -230,7 +246,7 @@ class TestWebServerEndpoints:
         from elidia_constants import get_elidia_home
         from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db")
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
@@ -770,6 +786,26 @@ class TestWebServerEndpoints:
         assert resp.status_code == 200
         defaults = resp.json()
         assert "model" in defaults
+
+    def test_get_personas_exposes_the_catalogue_without_prompts(self):
+        resp = self.client.get("/api/personas")
+        assert resp.status_code == 200
+        data = resp.json()
+
+        names = {row["name"] for row in data["personas"]}
+        assert {"accountant", "seo_specialist", "sales"} <= names
+
+        for row in data["personas"]:
+            # The UI selects by name; it never needs (or gets) the prompt.
+            assert "system_prompt" not in row
+            assert row["title"]
+            assert row["category"]
+            # Skills are a recommendation, so availability is reported
+            # separately and must agree with the recommendation list.
+            assert set(row["skills_available"]) | set(row["skills_missing"]) == set(row["skills"])
+
+        assert data["categories"]
+        assert "selected" in data
 
     def test_get_env_vars(self):
         resp = self.client.get("/api/env")
@@ -1341,7 +1377,7 @@ class TestNewEndpoints:
         from elidia_constants import get_elidia_home
         from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db")
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
@@ -2881,9 +2917,7 @@ class TestBulkDeleteSessionsEndpoint:
         from elidia_constants import get_elidia_home
         from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
-        monkeypatch.setattr(
-            elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db"
-        )
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.auth_client = TestClient(app)
@@ -3007,9 +3041,7 @@ class TestDeleteEmptySessionsEndpoint:
 
         # Pin the SessionDB to the isolated ELIDIA_HOME so each test
         # starts with a clean state.db.
-        monkeypatch.setattr(
-            elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db"
-        )
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.auth_client = TestClient(app)
@@ -3141,7 +3173,7 @@ class TestPluginAPIAuth:
         from elidia_constants import get_elidia_home
         from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db")
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.auth_client = TestClient(app)

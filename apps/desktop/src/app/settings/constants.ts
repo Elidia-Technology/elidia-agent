@@ -148,7 +148,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   model: 'Used for new chats unless you pick a different model in the composer.',
   model_context_length: "Leave at 0 to use the selected model's detected context window.",
   fallback_providers: 'Backup provider:model entries to try if the default model fails.',
-  'display.personality': 'Default assistant style for new sessions.',
+  'display.personality': 'Set from the Personas tab — one place owns persona selection.',
   timezone: 'Used when Elidia needs local time context. Blank uses the system timezone.',
   'display.show_reasoning': 'Show reasoning sections when the backend provides them.',
   'agent.image_input_mode': 'Controls how image attachments are sent to the model.',
@@ -183,7 +183,7 @@ export const SECTIONS: DesktopConfigSection[] = [
     id: 'chat',
     label: 'Chat',
     icon: MessageCircle,
-    keys: ['display.personality', 'timezone', 'display.show_reasoning', 'agent.image_input_mode']
+    keys: ['timezone', 'display.show_reasoning', 'agent.image_input_mode']
   },
   {
     id: 'appearance',
@@ -300,7 +300,7 @@ export const MODE_OPTIONS: ModeOption[] = [
 ]
 
 export const SEARCH_PLACEHOLDER: Record<
-  'about' | 'config' | 'development' | 'gateway' | 'keys' | 'mcp' | 'sessions',
+  'about' | 'config' | 'development' | 'gateway' | 'keys' | 'mcp' | 'personas' | 'sessions',
   string
 > = {
   about: 'About Elidia Desktop',
@@ -309,5 +309,6 @@ export const SEARCH_PLACEHOLDER: Record<
   gateway: 'Gateway connection...',
   keys: 'Search API keys...',
   mcp: 'Search MCP servers...',
+  personas: 'Search personas, inputs, outputs...',
   sessions: 'Search archived sessions...'
 }

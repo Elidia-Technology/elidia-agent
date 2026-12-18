@@ -1,25 +1,46 @@
-"""Tests for built-in personality presets (B11).
+"""Tests for the built-in persona catalogue (B11).
 
 /personality shipped with an empty preset map, so it listed nothing until a user
-hand-wrote config. These cover the two things that matter: the built-ins are
-well-formed for the consumer in cli.py, and a user's own persona is never
-silently replaced by a shipped one.
+hand-wrote config. These cover the things that matter: the built-ins are
+well-formed for the consumer in cli.py, the professional catalogue exposes
+honest input/output metadata without leaking prompts, and a user's own persona
+is never silently replaced by a shipped one.
 """
 
 import pytest
 
-from elidia_cli.personas import BUILTIN_PERSONALITIES, merge_personalities
+from elidia_cli.personas import (
+    BUILTIN_PERSONALITIES,
+    catalogue_categories,
+    merge_personalities,
+    persona_catalogue,
+)
+
+# The ten ported from backend/app/elidia/domain_personas.py. They must stay
+# present: a persona that exists on the Portal but not in the CLI is a
+# cross-surface inconsistency.
+PORTAL_PERSONAS = {
+    "legal", "medical", "creative", "business", "student",
+    "engineering", "research_scientist", "writer", "trader", "musician",
+}
+
+# The professional set the v3 directive asked for. Names are the stable API —
+# clients select a persona by name, so renaming one breaks them.
+PROFESSIONAL_PERSONAS = {
+    "accountant", "sales", "marketing_manager", "seo_specialist",
+    "hr_manager", "customer_support", "project_manager", "data_analyst",
+    "product_manager", "operations_manager",
+}
 
 
 class TestBuiltins:
-    def test_ships_the_portal_persona_set(self):
+    def test_keeps_the_portal_persona_set(self):
         """Same names as backend/app/elidia/domain_personas.py, so a persona
         behaves consistently across Portal and CLI."""
-        expected = {
-            "legal", "medical", "creative", "business", "student",
-            "engineering", "research_scientist", "writer", "trader", "musician",
-        }
-        assert set(BUILTIN_PERSONALITIES) == expected
+        assert PORTAL_PERSONAS <= set(BUILTIN_PERSONALITIES)
+
+    def test_ships_the_professional_catalogue(self):
+        assert PROFESSIONAL_PERSONAS <= set(BUILTIN_PERSONALITIES)
 
     @pytest.mark.parametrize("name", sorted(BUILTIN_PERSONALITIES))
     def test_each_has_the_fields_cli_reads(self, name):
@@ -82,6 +103,50 @@ class TestMerge:
         before = dict(BUILTIN_PERSONALITIES)
         merge_personalities({"legal": "override", "new": "x"})
         assert BUILTIN_PERSONALITIES == before
+
+
+class TestCatalogue:
+    """The UI-facing view: metadata only, never the prompt."""
+
+    def test_every_persona_declares_inputs_and_outputs(self):
+        """A professional persona without stated inputs or deliverables is just
+        a tone preset; the catalogue promises more than that."""
+        for name, persona in BUILTIN_PERSONALITIES.items():
+            assert persona["inputs"], f"{name} declares no inputs"
+            assert persona["outputs"], f"{name} declares no outputs"
+            assert persona["title"].strip(), f"{name} has no title"
+            assert persona["category"].strip(), f"{name} has no category"
+
+    def test_catalogue_never_exposes_the_system_prompt(self):
+        for entry in persona_catalogue():
+            assert "system_prompt" not in entry
+
+    def test_catalogue_covers_every_builtin(self):
+        names = {entry["name"] for entry in persona_catalogue()}
+        assert names == set(BUILTIN_PERSONALITIES)
+
+    def test_user_personas_appear_as_custom(self):
+        catalogue = persona_catalogue({"pirate": "Arr."})
+        row = next(entry for entry in catalogue if entry["name"] == "pirate")
+        assert row["builtin"] is False
+        assert row["category"] == "custom"
+
+    def test_user_override_of_a_builtin_does_not_duplicate_its_row(self):
+        """Selecting the name resolves to the user's prompt; the catalogue must
+        list it once *and* describe the prompt that actually applies."""
+        catalogue = persona_catalogue({"legal": "my own legal persona"})
+        rows = [entry for entry in catalogue if entry["name"] == "legal"]
+        assert len(rows) == 1
+        assert rows[0]["builtin"] is False
+        assert rows[0]["category"] == "custom"
+
+    def test_categories_are_ordered_and_non_empty(self):
+        catalogue = persona_catalogue()
+        categories = [entry["id"] for entry in catalogue_categories(catalogue)]
+        assert categories
+        assert len(categories) == len(set(categories))
+        present = {entry["category"] for entry in catalogue}
+        assert set(categories) == present
 
 
 class TestSelectionStaysWithTheUser:

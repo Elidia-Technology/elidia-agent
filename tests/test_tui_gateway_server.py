@@ -2236,6 +2236,27 @@ def test_config_set_personality_rejects_unknown_name(monkeypatch):
     assert "Unknown personality" in resp["error"]["message"]
 
 
+def test_builtin_persona_is_available_with_an_empty_user_config(monkeypatch):
+    """Regression: ``_available_personalities`` read only
+    ``agent.personalities`` — which ships as ``{}`` — so every built-in persona
+    was rejected as "Unknown personality" on the desktop and in the gateway
+    even though ``cli.py`` applied it. The registry is now the merged one."""
+    fake_cli = types.SimpleNamespace(
+        load_cli_config=lambda: {"agent": {"personalities": {}}}
+    )
+    monkeypatch.setitem(sys.modules, "cli", fake_cli)
+
+    available = server._available_personalities()
+
+    assert "accountant" in available
+    assert "legal" in available
+
+    name, prompt = server._validate_personality("accountant")
+
+    assert name == "accountant"
+    assert "double entry" in prompt.lower()
+
+
 def test_config_set_personality_preserves_history_and_returns_info(monkeypatch):
     agent = types.SimpleNamespace(
         ephemeral_system_prompt=None, _cached_system_prompt="old"

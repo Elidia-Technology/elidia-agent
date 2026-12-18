@@ -6445,6 +6445,44 @@ class SkillToggle(BaseModel):
     enabled: bool
 
 
+@app.get("/api/personas")
+async def get_personas():
+    """Persona catalogue for the desktop/web UI.
+
+    Built-in professional personas overlaid with the user's own
+    ``agent.personalities`` entries. System prompts are deliberately excluded —
+    the UI selects a persona by name and the gateway resolves the prompt, so the
+    catalogue cannot be used to read a custom prompt back out.
+
+    ``skills`` on each row is a *recommendation*. ``skills_available`` and
+    ``skills_missing`` report what is actually installed, so the UI never
+    implies a capability the install does not have.
+    """
+    from elidia_cli.personas import catalogue_categories, persona_catalogue
+
+    config = load_config()
+    user_personalities = (config.get("agent") or {}).get("personalities") or {}
+    personas = persona_catalogue(user_personalities)
+
+    try:
+        from tools.skills_tool import _find_all_skills
+
+        installed = {skill.get("name") for skill in _find_all_skills(skip_disabled=True)}
+    except Exception:
+        installed = set()
+
+    for entry in personas:
+        wanted = entry.get("skills") or []
+        entry["skills_available"] = [name for name in wanted if name in installed]
+        entry["skills_missing"] = [name for name in wanted if name not in installed]
+
+    return {
+        "personas": personas,
+        "categories": catalogue_categories(personas),
+        "selected": str((config.get("display") or {}).get("personality") or ""),
+    }
+
+
 @app.get("/api/skills")
 async def get_skills():
     from tools.skills_tool import _find_all_skills

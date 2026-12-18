@@ -1561,19 +1561,21 @@ def _probe_config_health(cfg: dict) -> str:
             f"empty sections silently drop nested settings."
         )
     display_cfg = cfg.get("display")
-    agent_cfg = cfg.get("agent")
     if isinstance(display_cfg, dict):
         personality = str(display_cfg.get("personality", "") or "").strip().lower()
-        if (
-            personality
-            and personality not in {"default", "none", "neutral"}
-            and isinstance(agent_cfg, dict)
-            and agent_cfg.get("personalities") is None
-        ):
-            warnings.append(
-                "`display.personality` is set but `agent.personalities` is empty/null; "
-                "personality overlay will be skipped."
-            )
+        if personality and personality not in {"default", "none", "neutral"}:
+            # Built-ins are always available, so a known name is not a problem
+            # even when ``agent.personalities`` is empty. Only an unknown name
+            # leaves the overlay silently unapplied.
+            try:
+                known = personality in _available_personalities(cfg)
+            except Exception:
+                known = True
+            if not known:
+                warnings.append(
+                    f"`display.personality` is set to `{personality}`, which is not a "
+                    f"known persona; the overlay will be skipped."
+                )
     return " ".join(warnings).strip()
 
 
@@ -2058,18 +2060,45 @@ def _render_personality_prompt(value) -> str:
 
 
 def _available_personalities(cfg: dict | None = None) -> dict:
+    """Personas the gateway can apply: built-ins overlaid with user config.
+
+    Reading ``agent.personalities`` alone was a real defect: the config ships an
+    empty map, so every built-in persona (legal, accountant, seo_specialist …)
+    was rejected as "Unknown personality" on the desktop and in the gateway even
+    though the CLI applied it. ``merge_personalities`` is the same overlay
+    ``cli.py`` uses, so all three surfaces now agree on what exists.
+    """
+    try:
+        from elidia_cli.personas import merge_personalities
+    except Exception:
+        merge_personalities = None  # noqa: N806 — fall back to raw config below
+
+    raw: dict = {}
     try:
         from cli import load_cli_config
 
-        return (load_cli_config().get("agent") or {}).get("personalities", {}) or {}
+        raw = (load_cli_config().get("agent") or {}).get("personalities", {}) or {}
     except Exception:
         try:
             from elidia_cli.config import load_config as _load_full_cfg
 
-            return (_load_full_cfg().get("agent") or {}).get("personalities", {}) or {}
+            raw = (_load_full_cfg().get("agent") or {}).get("personalities", {}) or {}
         except Exception:
             cfg = cfg or _load_cfg()
-            return (cfg.get("agent") or {}).get("personalities", {}) or {}
+            raw = (cfg.get("agent") or {}).get("personalities", {}) or {}
+
+    if merge_personalities is None:
+        return raw
+
+    if cfg:
+        # A config handed in by the caller wins over the on-disk resolution —
+        # otherwise the parameter would be accepted and silently ignored.
+        file_map = (cfg.get("agent") or {}).get("personalities") or {}
+        if isinstance(file_map, dict):
+            raw = {**raw, **file_map}
+
+    return merge_personalities(raw)
+
 
 
 def _validate_personality(value: str, cfg: dict | None = None) -> tuple[str, str]:
@@ -2382,6 +2411,17 @@ def _make_agent(sid: str, key: str, session_id: str | None = None):
     cfg = _load_cfg()
     agent_cfg = cfg.get("agent") or {}
     system_prompt = _prompt_text(agent_cfg.get("system_prompt", ""))
+    if not system_prompt:
+        # ``display.personality`` used to be a label only: choosing a persona in
+        # Settings wrote it, but the agent read just ``agent.system_prompt``, so
+        # nothing changed. Resolve the named persona here so every client that
+        # writes ``display.personality`` (the config dropdown included) actually
+        # applies it. ``config.set key=personality`` still writes both keys.
+        selected = str((cfg.get("display") or {}).get("personality", "") or "").strip().lower()
+        if selected and selected not in {"none", "default", "neutral"}:
+            selected_spec = _available_personalities(cfg).get(selected)
+            if selected_spec is not None:
+                system_prompt = _render_personality_prompt(selected_spec)
     startup_skills = _parse_tui_skills_env()
     if startup_skills:
         from agent.skill_commands import build_preloaded_skills_prompt

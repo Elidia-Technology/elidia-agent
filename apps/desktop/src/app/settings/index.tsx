@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { getElidiaConfigDefaults, getElidiaConfigRecord, saveElidiaConfig } from '@/elidia'
 import { triggerHaptic } from '@/lib/haptics'
-import { Archive, Globe, Info, KeyRound, Terminal, Wrench } from '@/lib/icons'
+import { Archive, Globe, Info, KeyRound, Terminal, Users, Wrench } from '@/lib/icons'
 import { notifyError } from '@/store/notifications'
 
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
@@ -20,6 +20,7 @@ import { DevelopmentSettings } from './development-settings'
 import { GatewaySettings } from './gateway-settings'
 import { KeysSettings } from './keys-settings'
 import { McpSettings } from './mcp-settings'
+import { PersonasSettings } from './personas-settings'
 import { SessionsSettings } from './sessions-settings'
 import type { SettingsPageProps, SettingsQueryKey, SettingsView as SettingsViewId } from './types'
 
@@ -28,6 +29,7 @@ const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   'gateway',
   'keys',
   'mcp',
+  'personas',
   'sessions',
   'development',
   'about'
@@ -43,6 +45,7 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
     gateway: '',
     keys: '',
     mcp: '',
+    personas: '',
     sessions: ''
   })
 
@@ -147,6 +150,12 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             onClick={() => setActiveView('mcp')}
           />
           <OverlayNavItem
+            active={activeView === 'personas'}
+            icon={Users}
+            label="Personas"
+            onClick={() => setActiveView('personas')}
+          />
+          <OverlayNavItem
             active={activeView === 'sessions'}
             icon={Archive}
             label="Archived Chats"
@@ -210,6 +219,8 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             <KeysSettings query={queries.keys} />
           ) : activeView === 'mcp' ? (
             <McpSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.mcp} />
+          ) : activeView === 'personas' ? (
+            <PersonasSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.personas} />
           ) : activeView === 'development' ? (
             <DevelopmentSettings query={queries.development} />
           ) : (

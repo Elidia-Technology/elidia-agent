@@ -28,6 +28,7 @@ import type {
   OAuthStartResponse,
   OAuthSubmitResponse,
   PaginatedSessions,
+  PersonaCatalogueResponse,
   ProfileCreatePayload,
   ProfileSetupCommand,
   ProfileSoul,
@@ -79,6 +80,9 @@ export type {
   ModelOptionProvider,
   ModelOptionsResponse,
   PaginatedSessions,
+  PersonaCatalogueEntry,
+  PersonaCatalogueResponse,
+  PersonaCategory,
   ProfileCreatePayload,
   ProfileInfo,
   ProfileSetupCommand,
@@ -317,6 +321,18 @@ export function cancelOAuthSession(sessionId: string): Promise<{ ok: boolean }> 
 export function getSkills(): Promise<SkillInfo[]> {
   return window.elidiaDesktop.api<SkillInfo[]>({
     path: '/api/skills'
+  })
+}
+
+/**
+ * The persona catalogue: built-in professional personas plus the user's own
+ * entries, with per-persona recommended skills split into installed/missing.
+ * Rows never carry a system prompt — selecting a persona sends its name to the
+ * gateway, which owns the prompt.
+ */
+export function getPersonas(): Promise<PersonaCatalogueResponse> {
+  return window.elidiaDesktop.api<PersonaCatalogueResponse>({
+    path: '/api/personas'
   })
 }
 

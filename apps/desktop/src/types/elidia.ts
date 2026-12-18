@@ -476,6 +476,35 @@ export interface SkillInfo {
   name: string
 }
 
+/** One row of the persona catalogue. Never carries a system prompt. */
+export interface PersonaCatalogueEntry {
+  builtin: boolean
+  category: string
+  description: string
+  inputs: string[]
+  name: string
+  outputs: string[]
+  skills: string[]
+  /** Recommended skills that are installed on this machine. */
+  skills_available: string[]
+  /** Recommended skills that are not installed; the UI must not imply them. */
+  skills_missing: string[]
+  style: string
+  title: string
+  tone: string
+}
+
+export interface PersonaCategory {
+  id: string
+  label: string
+}
+
+export interface PersonaCatalogueResponse {
+  categories: PersonaCategory[]
+  personas: PersonaCatalogueEntry[]
+  selected: string
+}
+
 export interface ToolsetInfo {
   configured: boolean
   description: string
