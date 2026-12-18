@@ -1475,13 +1475,33 @@ def _get_usage(agent) -> dict:
     }
     comp = getattr(agent, "context_compressor", None)
     if comp:
-        ctx_used = getattr(comp, "last_prompt_tokens", 0) or usage["total"] or 0
-        ctx_max = getattr(comp, "context_length", 0) or 0
-        if ctx_max:
-            usage["context_used"] = ctx_used
-            usage["context_max"] = ctx_max
-            usage["context_percent"] = max(0, min(100, round(ctx_used / ctx_max * 100)))
-        usage["compressions"] = getattr(comp, "compression_count", 0) or 0
+        # Delegate to the compressor's own snapshot.  It distinguishes the
+        # provider-reported prompt size from the rough preflight estimate and
+        # never falls back to the cumulative session total — that fallback
+        # pinned the desktop context bar at 100% for the rest of a session.
+        snapshot = None
+        getter = getattr(comp, "context_snapshot", None)
+        if callable(getter):
+            try:
+                snapshot = getter()
+            except Exception:
+                snapshot = None
+        if snapshot is None:
+            # Minimal fallback for a custom/plugin compressor without the
+            # helper.  Still no cumulative-total fallback.
+            ctx_max = getattr(comp, "context_length", 0) or 0
+            ctx_used = getattr(comp, "last_real_prompt_tokens", 0) or 0
+            if ctx_used <= 0:
+                ctx_used = max(0, getattr(comp, "last_prompt_tokens", 0) or 0)
+            snapshot = {
+                "context_used": ctx_used,
+                "context_max": ctx_max or None,
+                "context_percent": (
+                    max(0, min(100, round(ctx_used / ctx_max * 100))) if ctx_max else None
+                ),
+                "compressions": getattr(comp, "compression_count", 0) or 0,
+            }
+        usage.update(snapshot)
     try:
         from agent.usage_pricing import CanonicalUsage, estimate_usage_cost
 

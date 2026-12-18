@@ -326,11 +326,18 @@ export interface SessionRuntimeInfo {
 
 export interface UsageStats {
   calls: number
+  compressions?: number
+  context_estimated?: boolean
   context_max?: number
   context_percent?: number
+  /** Token count where auto-compression fires. */
+  context_threshold?: number
+  context_threshold_percent?: number
   context_used?: number
   cost_usd?: number
   input: number
+  /** Wall-clock seconds (unix epoch) of the last successful compression. */
+  last_compression_at?: number | null
   output: number
   total: number
 }

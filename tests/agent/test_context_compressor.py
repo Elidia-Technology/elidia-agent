@@ -2147,3 +2147,84 @@ class TestTruncateToolCallArgsJson:
         parsed = _json.loads(shrunk)
         assert parsed["path"] == "~/.elidia/skills/shopping/browser-setup-notes.md"
         assert parsed["content"].endswith("...[truncated]")
+
+
+class TestContextSnapshot:
+    """Status surfaces must report the *current request*, never the session total."""
+
+    def test_prefers_provider_reported_prompt(self, compressor):
+        compressor.last_prompt_tokens = 40_000  # rough preflight estimate
+        compressor.last_real_prompt_tokens = 12_000  # provider measured
+        snap = compressor.context_snapshot()
+        assert snap["context_used"] == 12_000
+        assert snap["context_estimated"] is False
+        assert snap["context_max"] == 100_000
+        assert snap["context_percent"] == 12
+        assert snap["context_threshold"] == 85_000
+        assert snap["context_threshold_percent"] == 85
+
+    def test_marks_rough_estimate_when_no_provider_count(self, compressor):
+        compressor.last_prompt_tokens = 40_000
+        compressor.last_real_prompt_tokens = 0
+        snap = compressor.context_snapshot()
+        assert snap["context_used"] == 40_000
+        assert snap["context_estimated"] is True
+
+    def test_unknown_after_compression_never_reports_stale_value(self, compressor):
+        # conversation_compression.py parks the sentinel and leaves the real
+        # count at its pre-compression value; both would lie.
+        compressor.last_prompt_tokens = -1
+        compressor.last_real_prompt_tokens = 95_000
+        compressor.awaiting_real_usage_after_compression = True
+        snap = compressor.context_snapshot()
+        assert snap["context_used"] == 0
+        assert snap["context_percent"] == 0
+        assert snap["context_estimated"] is False
+
+    def test_sentinel_without_awaiting_flag_clamps_to_zero(self, compressor):
+        compressor.last_prompt_tokens = -1
+        compressor.last_real_prompt_tokens = 0
+        snap = compressor.context_snapshot()
+        assert snap["context_used"] == 0
+        assert snap["context_percent"] == 0
+
+    def test_reports_compression_metadata(self, compressor):
+        compressor.compression_count = 3
+        compressor.last_compression_at = 1234.5
+        snap = compressor.context_snapshot()
+        assert snap["compressions"] == 3
+        assert snap["last_compression_at"] == 1234.5
+
+    def test_no_context_length_yields_none_percent(self, compressor):
+        compressor.context_length = 0
+        snap = compressor.context_snapshot()
+        assert snap["context_max"] is None
+        assert snap["context_percent"] is None
+
+
+class TestPostCompressionPreflightDeferral:
+    """Auto-compression must not thrash right after it just ran."""
+
+    def test_defers_one_cycle_after_compression_despite_stale_real_count(self, compressor):
+        # Stale pre-compression provider count would otherwise force a
+        # second compression on the very next preflight.
+        compressor.last_real_prompt_tokens = 95_000
+        compressor.last_prompt_tokens = -1
+        compressor.awaiting_real_usage_after_compression = True
+
+        assert compressor.should_defer_preflight_to_real_usage(90_000) is True
+        # Only one deferral: a provider outage must not disable compression.
+        assert compressor.should_defer_preflight_to_real_usage(90_000) is False
+
+    def test_deferral_resets_after_next_compression(self, compressor):
+        compressor.last_real_prompt_tokens = 95_000
+        compressor.awaiting_real_usage_after_compression = True
+        assert compressor.should_defer_preflight_to_real_usage(90_000) is True
+        assert compressor._post_compression_deferrals == 1
+        compressor._post_compression_deferrals = 0  # compress() does this
+        assert compressor.should_defer_preflight_to_real_usage(90_000) is True
+
+    def test_below_threshold_never_defers(self, compressor):
+        compressor.awaiting_real_usage_after_compression = True
+        assert compressor.should_defer_preflight_to_real_usage(10_000) is False
+        assert compressor._post_compression_deferrals == 0
