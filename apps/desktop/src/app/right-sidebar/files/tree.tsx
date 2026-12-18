@@ -18,9 +18,15 @@ interface ProjectTreeProps {
   onActivateFolder: (path: string) => void
   onLoadChildren: (id: string) => void | Promise<void>
   onNodeOpenChange: (id: string, open: boolean) => void
+  /** Opens the file in the user's external editor (Settings → Development). */
+  onOpenFile?: (path: string) => void
   onPreviewFile?: (path: string) => void
   openState: Record<string, boolean>
 }
+
+// A double-click fires two clicks before `onDoubleClick`; opening the editor
+// twice for the same file is pointless, so repeat opens are coalesced.
+const OPEN_FILE_COALESCE_MS = 500
 
 export function ProjectTree({
   collapseNonce,
@@ -30,11 +36,13 @@ export function ProjectTree({
   onActivateFolder,
   onLoadChildren,
   onNodeOpenChange,
+  onOpenFile,
   onPreviewFile,
   openState
 }: ProjectTreeProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const treeRef = useRef<TreeApi<TreeNode> | null>(null)
+  const lastOpenRef = useRef<{ at: number; path: string }>({ at: 0, path: '' })
   const [size, setSize] = useState({ height: 0, width: 0 })
 
   const syncTreeSize = useCallback(() => {
@@ -83,6 +91,25 @@ export function ProjectTree({
     [onPreviewFile]
   )
 
+  const handleOpenFile = useCallback(
+    (path: string) => {
+      if (!onOpenFile) {
+        return
+      }
+
+      const now = Date.now()
+      const previous = lastOpenRef.current
+
+      if (previous.path === path && now - previous.at < OPEN_FILE_COALESCE_MS) {
+        return
+      }
+
+      lastOpenRef.current = { at: now, path }
+      onOpenFile(path)
+    },
+    [onOpenFile]
+  )
+
   return (
     <div className="min-h-0 flex-1 overflow-hidden" ref={containerRef}>
       {size.height > 0 && size.width > 0 ? (
@@ -109,6 +136,7 @@ export function ProjectTree({
               {...props}
               onAttachFile={onActivateFile}
               onAttachFolder={onActivateFolder}
+              onOpenFile={handleOpenFile}
               onPreviewFile={onPreviewFile}
             />
           )}
@@ -128,16 +156,18 @@ function TreeSizingState() {
   )
 }
 
-function ProjectTreeRow({
+export function ProjectTreeRow({
   dragHandle,
   node,
   onAttachFile,
   onAttachFolder,
+  onOpenFile,
   onPreviewFile,
   style
 }: NodeRendererProps<TreeNode> & {
   onAttachFile: (path: string) => void
   onAttachFolder: (path: string) => void
+  onOpenFile?: (path: string) => void
   onPreviewFile?: (path: string) => void
 }) {
   if (!node.data) {
@@ -174,6 +204,7 @@ function ProjectTreeRow({
           node.toggle()
         } else {
           node.select()
+          onOpenFile?.(node.data.id)
         }
       }}
       onDoubleClick={event => {

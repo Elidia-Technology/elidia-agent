@@ -299,9 +299,13 @@ export const MODE_OPTIONS: ModeOption[] = [
   { id: 'system', label: 'System', description: 'Follow OS appearance', icon: Monitor }
 ]
 
-export const SEARCH_PLACEHOLDER: Record<'about' | 'config' | 'gateway' | 'keys' | 'mcp' | 'sessions', string> = {
+export const SEARCH_PLACEHOLDER: Record<
+  'about' | 'config' | 'development' | 'gateway' | 'keys' | 'mcp' | 'sessions',
+  string
+> = {
   about: 'About Elidia Desktop',
   config: 'Search settings...',
+  development: 'Search editors...',
   gateway: 'Gateway connection...',
   keys: 'Search API keys...',
   mcp: 'Search MCP servers...',

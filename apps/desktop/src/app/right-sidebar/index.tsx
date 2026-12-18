@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useCallback } from 'react'
 
 import { ErrorBoundary } from '@/components/error-boundary'
 import { Button } from '@/components/ui/button'
@@ -91,6 +91,35 @@ export function RightSidebarPane({ onActivateFile, onActivateFolder, onChangeCwd
     }
   }
 
+  // Hands the clicked file to the user's editor (Settings → Development). The
+  // main process decides whether the feature is enabled and which editor to
+  // launch; `disabled` is a normal outcome and must not raise an alert.
+  const openInEditor = useCallback(
+    async (path: string) => {
+      const bridge = window.elidiaDesktop?.editor
+
+      if (!bridge) {
+        return
+      }
+
+      try {
+        const result = await bridge.open({ cwd: currentCwd || null, file: path })
+
+        if (result.ok || result.reason === 'disabled') {
+          return
+        }
+
+        notifyError(
+          new Error(result.error || 'Could not open the file in an editor'),
+          result.reason === 'no-editor' ? 'No code editor' : 'Could not open the file'
+        )
+      } catch (error) {
+        notifyError(error, 'Could not open the file in an editor')
+      }
+    },
+    [currentCwd]
+  )
+
   const tabs = terminalTakeover ? RIGHT_SIDEBAR_TABS.filter(tab => tab.id !== 'terminal') : RIGHT_SIDEBAR_TABS
 
   return (
@@ -118,6 +147,7 @@ export function RightSidebarPane({ onActivateFile, onActivateFolder, onChangeCwd
           onCollapseAll={collapseAll}
           onLoadChildren={loadChildren}
           onNodeOpenChange={setNodeOpen}
+          onOpenFile={openInEditor}
           onPreviewFile={previewFile}
           onRefresh={() => void refreshRoot()}
           openState={openState}
@@ -198,6 +228,7 @@ function FilesystemTab({
   onCollapseAll,
   onLoadChildren,
   onNodeOpenChange,
+  onOpenFile,
   onPreviewFile,
   onRefresh,
   openState
@@ -256,6 +287,7 @@ function FilesystemTab({
         onActivateFolder={onActivateFolder}
         onLoadChildren={onLoadChildren}
         onNodeOpenChange={onNodeOpenChange}
+        onOpenFile={onOpenFile}
         onPreviewFile={onPreviewFile}
         openState={openState}
       />
@@ -277,6 +309,7 @@ interface FileTreeBodyProps {
   onActivateFolder: (path: string) => void
   onLoadChildren: (id: string) => void | Promise<void>
   onNodeOpenChange: (id: string, open: boolean) => void
+  onOpenFile?: (path: string) => void
   onPreviewFile?: (path: string) => void
   openState: ReturnType<typeof useProjectTree>['openState']
 }
@@ -291,6 +324,7 @@ function FileTreeBody({
   onActivateFolder,
   onLoadChildren,
   onNodeOpenChange,
+  onOpenFile,
   onPreviewFile,
   openState
 }: FileTreeBodyProps) {
@@ -335,6 +369,7 @@ function FileTreeBody({
         onActivateFolder={onActivateFolder}
         onLoadChildren={onLoadChildren}
         onNodeOpenChange={onNodeOpenChange}
+        onOpenFile={onOpenFile}
         onPreviewFile={onPreviewFile}
         openState={openState}
       />

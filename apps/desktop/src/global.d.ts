@@ -32,6 +32,14 @@ declare global {
         pickDefaultProjectDir: () => Promise<{ canceled: boolean; dir: null | string }>
         setDefaultProjectDir: (dir: null | string) => Promise<{ dir: null | string }>
       }
+      editor: {
+        get: () => Promise<DesktopEditorState>
+        set: (payload: DesktopEditorSettingInput) => Promise<DesktopEditorState>
+        pick: () => Promise<{ canceled: boolean; path: null | string }>
+        reset: () => Promise<DesktopEditorState>
+        test: (payload?: DesktopEditorSettingInput) => Promise<DesktopEditorTestResult>
+        open: (payload: { cwd?: null | string; file: string; force?: boolean }) => Promise<DesktopEditorOpenResult>
+      }
       revealLogs: () => Promise<{ ok: boolean; path: string; error?: string }>
       getRecentLogs: () => Promise<{ path: string; lines: string[] }>
       readDir: (path: string) => Promise<ElidiaReadDirResult>
@@ -321,4 +329,48 @@ export interface ElidiaSelectPathsOptions {
 export interface BackendExit {
   code: number | null
   signal: string | null
+}
+
+// External code editor (Settings → Development, and the right-side file tree).
+// `auto` picks the first editor that is actually installed on this machine.
+export type DesktopEditorId = 'auto' | 'cursor' | 'custom' | 'sublime' | 'vscode' | 'vscodium'
+
+export interface DesktopEditorSetting {
+  id: DesktopEditorId
+  /** Absolute executable path; only meaningful for `custom`. */
+  command: null | string
+  /** Open the file in the editor when it is clicked in the file tree. */
+  openOnClick: boolean
+}
+
+export type DesktopEditorSettingInput = Partial<DesktopEditorSetting>
+
+export interface DesktopEditorCandidate {
+  id: Exclude<DesktopEditorId, 'auto'>
+  label: string
+  command: null | string
+  found: boolean
+  source: 'install' | 'path' | null
+}
+
+export interface DesktopEditorState {
+  editors: DesktopEditorCandidate[]
+  setting: DesktopEditorSetting
+}
+
+export interface DesktopEditorTestResult {
+  editor?: { command: string; id: string; label: string }
+  error?: null | string
+  exitCode?: number
+  /** `exists` — custom editors are only checked for an executable bit. */
+  mode?: 'exists'
+  ok: boolean
+  output?: string
+}
+
+export interface DesktopEditorOpenResult {
+  editor?: { command: string; id: string; label: string }
+  error?: string
+  ok: boolean
+  reason?: 'disabled' | 'invalid-target' | 'launch-failed' | 'missing-file' | 'no-editor'
 }
