@@ -309,6 +309,9 @@ export interface SessionRuntimeInfo {
   config_warning?: string
   credential_warning?: string
   cwd?: string
+  /** True when the session chose this cwd; false when it is the gateway's
+   *  launch directory. Implicit cwds must never replace the user's workspace. */
+  cwd_explicit?: boolean
   desktop_contract?: number
   fast?: boolean
   model?: string

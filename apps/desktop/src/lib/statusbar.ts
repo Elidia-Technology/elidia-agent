@@ -56,7 +56,12 @@ export function contextBar(percent: number | undefined, width = 10): string {
 
 export function usageContextLabel(usage: UsageStats): string {
   if (usage.context_max) {
-    return `${formatK(usage.context_used ?? 0)}/${formatK(usage.context_max)}`
+    // A leading "~" means the number is Elidia's rough estimate, not a
+    // provider-reported prompt count.  Showing both as identical made the
+    // over-counting estimate look authoritative.
+    const approx = usage.context_estimated ? '~' : ''
+
+    return `${approx}${formatK(usage.context_used ?? 0)}/${formatK(usage.context_max)}`
   }
 
   return usage.total > 0 ? `${formatK(usage.total)} tok` : ''
@@ -68,8 +73,56 @@ export function contextBarLabel(usage: UsageStats): string {
   }
 
   const pct = Math.max(0, Math.min(100, Math.round(usage.context_percent ?? 0)))
+  const approx = usage.context_estimated ? '~' : ''
 
-  return `[${contextBar(usage.context_percent)}] ${pct}%`
+  const thresholdPct =
+    typeof usage.context_threshold_percent === 'number' && usage.context_threshold_percent > 0
+      ? ` · auto ${Math.round(usage.context_threshold_percent)}%`
+      : ''
+
+  return `[${contextBar(usage.context_percent)}] ${approx}${pct}%${thresholdPct}`
+}
+
+/**
+ * Human-readable summary for the context item's tooltip.
+ *
+ * Status surfaces must not imply "0%" means "empty" right after a
+ * compression: the window is genuinely unknown until the next response
+ * reports its prompt size.
+ */
+export function contextTooltip(usage: UsageStats): string {
+  if (!usage.context_max) {
+    return 'Context usage — model window unknown'
+  }
+
+  const parts = [
+    `Context: ${formatK(usage.context_used ?? 0)} of ${formatK(usage.context_max)} tokens`,
+    usage.context_estimated ? 'estimated from the last preflight (not provider-reported)' : 'provider-reported'
+  ]
+
+  if (typeof usage.context_threshold === 'number' && usage.context_threshold > 0) {
+    const thresholdPct =
+      typeof usage.context_threshold_percent === 'number'
+        ? ` (${Math.round(usage.context_threshold_percent)}%)`
+        : ''
+
+    parts.push(`auto-compression at ${formatK(usage.context_threshold)}${thresholdPct}`)
+  }
+
+  if (usage.compressions && usage.compressions > 0) {
+    const when =
+      typeof usage.last_compression_at === 'number' && usage.last_compression_at > 0
+        ? `, last ${new Date(usage.last_compression_at * 1000).toLocaleTimeString()}`
+        : ''
+
+    parts.push(`${usage.compressions} compression${usage.compressions === 1 ? '' : 's'}${when}`)
+  }
+
+  if (usage.context_used === 0 && usage.compressions && usage.compressions > 0) {
+    parts.push('window is being re-measured after compression')
+  }
+
+  return parts.join(' · ')
 }
 
 export function LiveDuration({ since }: { since: number | null | undefined }) {

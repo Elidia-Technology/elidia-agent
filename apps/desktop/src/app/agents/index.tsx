@@ -4,11 +4,15 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useElapsedSeconds } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { BrailleSpinner } from '@/components/ui/braille-spinner'
+import { Button } from '@/components/ui/button'
 import { FadeText } from '@/components/ui/fade-text'
-import { AlertCircle, CheckCircle2, Sparkles } from '@/lib/icons'
+import { sessionTitle } from '@/lib/chat-runtime'
+import { AlertCircle, CheckCircle2, ChevronDown, Sparkles, Square, Terminal } from '@/lib/icons'
 import { useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
-import { $activeSessionId } from '@/store/session'
+import { $desktopActionTasks, buildRailTasks, type RailTask, type RailTaskStatus } from '@/store/activity'
+import { $previewServerRestart } from '@/store/preview'
+import { $activeSessionId, $sessions, $workingSessionIds } from '@/store/session'
 import {
   $subagentsBySession,
   buildSubagentTree,
@@ -33,6 +37,24 @@ function statusGlyph(status: SubagentStatus): ReactNode {
   }
 
   if (status === 'failed' || status === 'interrupted') {
+    return <AlertCircle aria-label="Failed" className="size-3.5 shrink-0 text-destructive" />
+  }
+
+  return <CheckCircle2 aria-label="Done" className="size-3.5 shrink-0 text-emerald-600/85 dark:text-emerald-400/85" />
+}
+
+function railStatusGlyph(status: RailTaskStatus): ReactNode {
+  if (status === 'running') {
+    return (
+      <BrailleSpinner
+        ariaLabel="Running"
+        className="size-3.5 shrink-0 text-[0.95rem] text-muted-foreground/80"
+        spinner="breathe"
+      />
+    )
+  }
+
+  if (status === 'error') {
     return <AlertCircle aria-label="Failed" className="size-3.5 shrink-0 text-destructive" />
   }
 
@@ -70,20 +92,117 @@ function streamGlyph(entry: SubagentStreamEntry): ReactNode {
   return <span aria-hidden className="mt-0.5 size-1 shrink-0 rounded-full bg-muted-foreground/55" />
 }
 
-interface AgentsViewProps {
-  onClose: () => void
+const fmtAge = (updatedAt: number, nowMs: number) => {
+  const s = Math.max(0, Math.round((nowMs - updatedAt) / 1000))
+
+  if (s < 2) {
+    return 'now'
+  }
+
+  if (s < 60) {
+    return `${s}s ago`
+  }
+
+  const m = Math.floor(s / 60)
+
+  if (m < 60) {
+    return `${m}m ago`
+  }
+
+  return `${Math.floor(m / 60)}h ago`
 }
 
-export function AgentsView({ onClose }: AgentsViewProps) {
+const shortenPath = (path: string) => {
+  const home = path.match(/^(\/Users\/[^/]+|\/home\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)(.*)$/)
+
+  return home ? `~${home[2]}` : path
+}
+
+const pathBasename = (path: string) => path.replace(/[/\\]+$/, '').split(/[/\\]/).pop() || path
+
+const flatten = (nodes: readonly SubagentNode[]): SubagentNode[] =>
+  nodes.flatMap(node => [node, ...flatten(node.children)])
+
+interface AgentsViewProps {
+  onClose: () => void
+  /** Stop a running turn. Only wired when the gateway supports interrupts. */
+  onInterruptSession?: (sessionId: string) => void
+  /** Jump to the session that owns a running task. */
+  onOpenSession: (sessionId: string) => void
+}
+
+export function AgentsView({ onClose, onInterruptSession, onOpenSession }: AgentsViewProps) {
   const activeSessionId = useStore($activeSessionId)
+  const sessions = useStore($sessions)
+  const workingSessionIds = useStore($workingSessionIds)
+  const actionTasks = useStore($desktopActionTasks)
+  const previewRestart = useStore($previewServerRestart)
   const subagentsBySession = useStore($subagentsBySession)
 
-  const activeSubagents = useMemo(
-    () => (activeSessionId ? (subagentsBySession[activeSessionId] ?? []) : []),
-    [activeSessionId, subagentsBySession]
+  // Single source for "what is this statusbar badge counting" — sessions with a
+  // running turn, the preview server restart, and desktop background actions.
+  const railTasks = useMemo(
+    () => buildRailTasks(workingSessionIds, sessions, previewRestart, actionTasks),
+    [actionTasks, previewRestart, sessions, workingSessionIds]
   )
 
-  const tree = useMemo(() => buildSubagentTree(activeSubagents), [activeSubagents])
+  const sessionTasks = useMemo(() => railTasks.filter(task => task.sessionId), [railTasks])
+  const backgroundTasks = useMemo(() => railTasks.filter(task => !task.sessionId), [railTasks])
+
+  const sessionsById = useMemo(() => new Map(sessions.map(session => [session.id, session])), [sessions])
+
+  // Subagents are keyed by runtime session id; show every session that has a
+  // live tree, not only the one currently in view.
+  const subagentGroups = useMemo(() => {
+    const ids = [...new Set([...(activeSessionId ? [activeSessionId] : []), ...workingSessionIds])]
+
+    return ids
+      .map(id => {
+        const items = subagentsBySession[id] ?? []
+        const session = sessionsById.get(id)
+
+        return {
+          id,
+          items,
+          tree: buildSubagentTree(items),
+          title: session ? sessionTitle(session) : 'Session'
+        }
+      })
+      .filter(group => group.items.length > 0)
+  }, [activeSessionId, sessionsById, subagentsBySession, workingSessionIds])
+
+  const subagentsRunning = subagentGroups.reduce(
+    (sum, group) =>
+      sum +
+      flatten(group.tree).filter(node => node.status === 'running' || node.status === 'queued').length,
+    0
+  )
+
+  const running = railTasks.filter(task => task.status === 'running').length
+  const failed = railTasks.filter(task => task.status === 'error').length
+
+  // Relative timestamps need a clock while anything is in flight; finished
+  // rows are static, so the ticker stops when everything is idle.
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (running === 0 || typeof window === 'undefined') {
+      return
+    }
+
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000)
+
+    return () => window.clearInterval(id)
+  }, [running])
+
+  const summary = [
+    running > 0 ? `${running} running` : '',
+    subagentsRunning > 0 ? `${subagentsRunning} subagent${subagentsRunning === 1 ? '' : 's'}` : '',
+    failed > 0 ? `${failed} failed` : '',
+    railTasks.length > 0 ? `${railTasks.length} task${railTasks.length === 1 ? '' : 's'} tracked` : ''
+  ].filter(Boolean)
+
+  const empty = railTasks.length === 0 && subagentGroups.length === 0
 
   return (
     <OverlayView
@@ -93,11 +212,179 @@ export function AgentsView({ onClose }: AgentsViewProps) {
       rootClassName="mx-auto max-w-3xl"
     >
       <header className="mb-3 shrink-0">
-        <h2 className="text-sm font-semibold text-foreground">Spawn tree</h2>
-        <p className="text-xs text-muted-foreground/80">Live subagent activity for the current turn.</p>
+        <h2 className="text-sm font-semibold text-foreground">Agent activity</h2>
+        <p className="text-xs text-muted-foreground/80">
+          {summary.length > 0
+            ? summary.join(' · ')
+            : 'Everything Elidia is doing right now: agent turns, background tasks and subagents.'}
+        </p>
       </header>
-      <SubagentTree tree={tree} />
+
+      {empty ? (
+        <div className="grid place-items-center gap-3 py-12 text-center">
+          <Sparkles className="size-6 text-muted-foreground/60" />
+          <p className="text-sm font-medium text-foreground/90">Nothing is running</p>
+          <p className="max-w-md text-xs leading-relaxed text-muted-foreground/75">
+            Sessions with a running turn, preview restarts, background commands and subagents appear here while they
+            work.
+          </p>
+        </div>
+      ) : (
+        <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1">
+          <div className="flex min-w-0 flex-col gap-6">
+            {sessionTasks.length > 0 ? (
+              <section className="grid min-w-0 gap-2">
+                <SectionHeading count={sessionTasks.length} label="Running sessions" />
+                <div className="grid min-w-0 gap-2">
+                  {sessionTasks.map(task => (
+                    <RailTaskRow
+                      key={task.id}
+                      nowMs={nowMs}
+                      onInterruptSession={onInterruptSession}
+                      onOpenSession={onOpenSession}
+                      task={task}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {backgroundTasks.length > 0 ? (
+              <section className="grid min-w-0 gap-2">
+                <SectionHeading count={backgroundTasks.length} label="Background tasks" />
+                <div className="grid min-w-0 gap-2">
+                  {backgroundTasks.map(task => (
+                    <RailTaskRow
+                      key={task.id}
+                      nowMs={nowMs}
+                      onInterruptSession={onInterruptSession}
+                      onOpenSession={onOpenSession}
+                      task={task}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {subagentGroups.map(group => (
+              <section className="grid min-w-0 gap-2" key={group.id}>
+                <SectionHeading
+                  count={flatten(group.tree).length}
+                  label={subagentGroups.length > 1 ? `Subagents · ${group.title}` : 'Subagents'}
+                />
+                <SubagentTree tree={group.tree} />
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
     </OverlayView>
+  )
+}
+
+function SectionHeading({ count, label }: { count: number; label: string }) {
+  return (
+    <p className="text-[0.66rem] font-medium uppercase tracking-wider text-muted-foreground/70">
+      {label} <span className="text-muted-foreground/50">·</span> {count}
+    </p>
+  )
+}
+
+function RailTaskRow({
+  nowMs,
+  onInterruptSession,
+  onOpenSession,
+  task
+}: {
+  nowMs: number
+  onInterruptSession?: (sessionId: string) => void
+  onOpenSession: (sessionId: string) => void
+  task: RailTask
+}) {
+  const [logsOpen, setLogsOpen] = useState(false)
+  const enterRef = useEnterAnimation(true, `rail-task:${task.id}`)
+  const running = task.status === 'running'
+  const sessionId = task.sessionId
+
+  const subtitle = [
+    sessionId ? task.model : '',
+    task.cwd ? `${pathBasename(task.cwd)} (${shortenPath(task.cwd)})` : '',
+    running ? 'running' : task.detail,
+    `updated ${fmtAge(task.updatedAt, nowMs)}`
+  ].filter(Boolean)
+
+  const lines = task.lines ?? []
+
+  return (
+    <article
+      className="grid min-w-0 gap-2 rounded-lg border border-(--ui-stroke-secondary) px-3 py-2.5"
+      data-slot="rail-task"
+      ref={enterRef}
+    >
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className="mt-0.5 flex h-[1.1rem] shrink-0 items-center">{railStatusGlyph(task.status)}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="wrap-anywhere text-[0.82rem] font-medium leading-[1.1rem] text-foreground/90">{task.label}</p>
+          {subtitle.length > 0 ? (
+            <FadeText className="text-[0.66rem] leading-[1.05rem] text-muted-foreground/65" title={task.cwd}>
+              {subtitle.join(' · ')}
+            </FadeText>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {sessionId ? (
+            <Button
+              className="text-[0.68rem] text-muted-foreground/80 hover:text-foreground"
+              onClick={() => onOpenSession(sessionId)}
+              size="xs"
+              type="button"
+              variant="ghost"
+            >
+              Open
+            </Button>
+          ) : null}
+          {sessionId && running && onInterruptSession ? (
+            <Button
+              className="text-[0.68rem] text-destructive hover:text-destructive"
+              onClick={() => onInterruptSession(sessionId)}
+              size="xs"
+              title="Interrupt this turn"
+              type="button"
+              variant="ghost"
+            >
+              <Square className="size-2.5" />
+              Stop
+            </Button>
+          ) : null}
+          {lines.length > 0 ? (
+            <Button
+              aria-expanded={logsOpen}
+              className="text-muted-foreground/70 hover:text-foreground"
+              onClick={() => setLogsOpen(open => !open)}
+              size="icon-xs"
+              title={logsOpen ? 'Hide output' : 'Show output'}
+              type="button"
+              variant="ghost"
+            >
+              <ChevronDown className={cn('size-3 transition-transform', logsOpen && 'rotate-180')} />
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {logsOpen && lines.length > 0 ? (
+        <pre className="max-h-48 overflow-auto rounded-md border bg-muted/50 px-2.5 py-2 font-mono text-[0.66rem] leading-relaxed whitespace-pre-wrap wrap-anywhere text-muted-foreground/85">
+          {lines.join('\n')}
+        </pre>
+      ) : null}
+
+      {!sessionId && task.detail && running ? (
+        <div className="flex min-w-0 items-center gap-1.5 pl-6 text-[0.66rem] text-muted-foreground/65">
+          <Terminal className="size-3 shrink-0" />
+          <span className="wrap-anywhere">{task.detail}</span>
+        </div>
+      ) : null}
+    </article>
   )
 }
 
@@ -123,29 +410,6 @@ const fmtTokens = (value?: number) => {
 
   return value >= 1000 ? `${(value / 1000).toFixed(1)}k tok` : `${value} tok`
 }
-
-const fmtAge = (updatedAt: number, nowMs: number) => {
-  const s = Math.max(0, Math.round((nowMs - updatedAt) / 1000))
-
-  if (s < 2) {
-    return 'now'
-  }
-
-  if (s < 60) {
-    return `${s}s ago`
-  }
-
-  const m = Math.floor(s / 60)
-
-  if (m < 60) {
-    return `${m}m ago`
-  }
-
-  return `${Math.floor(m / 60)}h ago`
-}
-
-const flatten = (nodes: readonly SubagentNode[]): SubagentNode[] =>
-  nodes.flatMap(node => [node, ...flatten(node.children)])
 
 interface RootGroup {
   id: string
@@ -208,7 +472,7 @@ function SubagentTree({ tree }: { tree: SubagentNode[] }) {
 
   if (tree.length === 0) {
     return (
-      <div className="grid place-items-center gap-3 py-12 text-center">
+      <div className="grid place-items-center gap-3 py-8 text-center">
         <Sparkles className="size-6 text-muted-foreground/60" />
         <p className="text-sm font-medium text-foreground/90">No live subagents</p>
         <p className="max-w-md text-xs leading-relaxed text-muted-foreground/75">
@@ -229,14 +493,12 @@ function SubagentTree({ tree }: { tree: SubagentNode[] }) {
   ].filter(Boolean)
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-col gap-3">
       <p className="shrink-0 text-[0.7rem] text-muted-foreground/70">{summary.join(' · ')}</p>
-      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1">
-        <div className="flex min-w-0 flex-col gap-6">
-          {groups.map(group => (
-            <DelegationGroup group={group} key={group.id} nowMs={nowMs} />
-          ))}
-        </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        {groups.map(group => (
+          <DelegationGroup group={group} key={group.id} nowMs={nowMs} />
+        ))}
       </div>
     </div>
   )

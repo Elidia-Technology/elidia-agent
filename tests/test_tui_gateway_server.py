@@ -2901,6 +2901,93 @@ def test_session_info_includes_mcp_servers(monkeypatch):
     assert info["mcp_servers"] == fake_status
 
 
+def test_session_info_distinguishes_explicit_cwd_from_launch_dir():
+    explicit = {"session_key": "k", "explicit_cwd": True, "cwd": "/tmp/work"}
+    info = server._session_info(types.SimpleNamespace(tools=[], model=""), explicit)
+    assert info["cwd"] == "/tmp/work"
+    assert info["cwd_explicit"] is True
+
+    # No explicit choice: the effective cwd is still reported for terminal
+    # semantics, but the flag tells clients it is the gateway's launch dir and
+    # must not be adopted as the user's workspace.
+    implicit = {"session_key": "k2"}
+    info = server._session_info(types.SimpleNamespace(tools=[], model=""), implicit)
+    assert info["cwd"]
+    assert info["cwd_explicit"] is False
+
+
+def test_get_usage_never_reports_cumulative_session_total_as_context():
+    """The context bar used to fall back to session_total_tokens, which grows
+    for the whole session and pinned the indicator at 100%."""
+
+    class _Comp:
+        context_length = 200_000
+        last_prompt_tokens = 0
+        last_real_prompt_tokens = 0
+        threshold_tokens = 100_000
+        compression_count = 0
+        awaiting_real_usage_after_compression = False
+        last_compression_at = None
+
+    agent = types.SimpleNamespace(
+        model="m",
+        session_total_tokens=999_999,
+        session_prompt_tokens=0,
+        session_completion_tokens=0,
+        session_input_tokens=0,
+        session_output_tokens=0,
+        context_compressor=_Comp(),
+    )
+
+    usage = server._get_usage(agent)
+
+    assert usage["total"] == 999_999
+    assert usage["context_used"] == 0
+    assert usage["context_percent"] == 0
+    assert usage["context_threshold"] == 100_000
+
+
+def test_get_usage_prefers_compressor_snapshot():
+    class _Comp:
+        context_length = 200_000
+        last_prompt_tokens = 80_000
+        last_real_prompt_tokens = 40_000
+        threshold_tokens = 100_000
+        compression_count = 2
+        awaiting_real_usage_after_compression = False
+        last_compression_at = 1_700_000_000.0
+
+        def context_snapshot(self):
+            return {
+                "context_used": 40_000,
+                "context_max": 200_000,
+                "context_percent": 20,
+                "context_threshold": 100_000,
+                "context_threshold_percent": 50,
+                "context_estimated": False,
+                "compressions": 2,
+                "last_compression_at": 1_700_000_000.0,
+            }
+
+    agent = types.SimpleNamespace(
+        model="m",
+        session_total_tokens=999_999,
+        session_prompt_tokens=0,
+        session_completion_tokens=0,
+        session_input_tokens=0,
+        session_output_tokens=0,
+        context_compressor=_Comp(),
+    )
+
+    usage = server._get_usage(agent)
+
+    assert usage["context_used"] == 40_000
+    assert usage["context_percent"] == 20
+    assert usage["context_threshold_percent"] == 50
+    assert usage["compressions"] == 2
+    assert usage["last_compression_at"] == 1_700_000_000.0
+
+
 # ---------------------------------------------------------------------------
 # History-mutating commands must reject while session.running is True.
 # Without these guards, prompt.submit's post-run history write either

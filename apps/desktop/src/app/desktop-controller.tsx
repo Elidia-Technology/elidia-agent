@@ -26,6 +26,7 @@ import {
   SIDEBAR_MAX_WIDTH,
   unpinSession
 } from '../store/layout'
+import { notifyError } from '../store/notifications'
 import { $filePreviewTarget, $previewTarget, closeActiveRightRailTab } from '../store/preview'
 import {
   $activeSessionId,
@@ -495,6 +496,18 @@ export function DesktopController() {
 
   const handleSkinCommand = useSkinCommand()
 
+  // Agent Activity Center: stop another session's turn without leaving the
+  // overlay. `session.interrupt` is the same RPC the composer's Stop button
+  // uses — a real cancellation (the gateway has no pause/resume).
+  const interruptSession = useCallback(
+    (sessionId: string) => {
+      void requestGateway('session.interrupt', { session_id: sessionId }).catch((err: unknown) => {
+        notifyError(err, 'Stop failed')
+      })
+    },
+    [requestGateway]
+  )
+
   const { cancelRun, editMessage, handleThreadMessagesChange, reloadFromMessage, submitText, transcribeVoiceAudio } =
     usePromptActions({
       activeSessionId,
@@ -630,7 +643,11 @@ export function DesktopController() {
 
       {agentsOpen && (
         <Suspense fallback={null}>
-          <AgentsView onClose={closeOverlayToPreviousRoute} />
+          <AgentsView
+            onClose={closeOverlayToPreviousRoute}
+            onInterruptSession={interruptSession}
+            onOpenSession={sessionId => navigate(sessionRoute(sessionId))}
+          />
         </Suspense>
       )}
     </>

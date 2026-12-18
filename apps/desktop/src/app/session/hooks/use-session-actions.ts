@@ -17,6 +17,7 @@ import {
   $messages,
   $sessions,
   $yoloActive,
+  adoptSessionCwd,
   getRememberedWorkspaceCwd,
   sessionPinId,
   setActiveSessionId,
@@ -226,7 +227,9 @@ function applyRuntimeInfo(
   }
 
   if (info.cwd) {
-    setCurrentCwd(info.cwd)
+    // Echo of the session's cwd (or the gateway's launch directory when the
+    // session never chose one) — never overwrite the remembered workspace.
+    adoptSessionCwd(info.cwd)
     sessionState.cwd = info.cwd
   }
 
@@ -428,7 +431,9 @@ export function useSessionActions({
         setActiveSessionId(cachedRuntimeId)
         activeSessionIdRef.current = cachedRuntimeId
         syncSessionStateToView(cachedRuntimeId, cachedState)
-        setCurrentCwd(cachedState.cwd)
+        // Show the resumed session's workspace, but do not rewrite the user's
+        // remembered workspace — that is reserved for explicit folder picks.
+        setCurrentCwd(cachedState.cwd, { persist: false })
         setCurrentBranch(cachedState.branch)
         setSessionStartedAt(Date.now())
         clearComposerDraft()

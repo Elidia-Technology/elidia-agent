@@ -1499,7 +1499,15 @@ def _get_usage(agent) -> dict:
                 "context_percent": (
                     max(0, min(100, round(ctx_used / ctx_max * 100))) if ctx_max else None
                 ),
+                "context_threshold": getattr(comp, "threshold_tokens", 0) or None,
+                "context_threshold_percent": (
+                    max(0, min(100, round(comp.threshold_tokens / ctx_max * 100)))
+                    if ctx_max and getattr(comp, "threshold_tokens", 0)
+                    else None
+                ),
+                "context_estimated": False,
                 "compressions": getattr(comp, "compression_count", 0) or 0,
+                "last_compression_at": getattr(comp, "last_compression_at", None),
             }
         usage.update(snapshot)
     try:
@@ -1629,7 +1637,12 @@ def _session_info(agent, session: dict | None = None) -> dict:
         "yolo": yolo,
         "tools": {},
         "skills": {},
+        # ``cwd`` is the effective working directory (session choice, else the
+        # gateway's launch dir).  ``cwd_explicit`` says which of the two it is:
+        # clients must not adopt an implicit launch directory as the user's
+        # workspace — that silently reset the desktop's workspace panel.
         "cwd": cwd,
+        "cwd_explicit": bool((session or {}).get("explicit_cwd")),
         "branch": _git_branch_for_cwd(cwd),
         "personality": str(personality or ""),
         "running": bool((session or {}).get("running")),
