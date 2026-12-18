@@ -41,6 +41,7 @@ class ElidiaOverlay:
     extra_env_vars: Tuple[str, ...] = ()  # env vars models.dev doesn't list
     base_url_override: str = ""           # override if models.dev URL is wrong/missing
     base_url_env_var: str = ""            # env var for user-custom base URL
+    display_name: str = ""                # override models.dev's name (region-specific listings)
 
 
 ELIDIA_OVERLAYS: Dict[str, ElidiaOverlay] = {
@@ -116,6 +117,15 @@ ELIDIA_OVERLAYS: Dict[str, ElidiaOverlay] = {
         extra_env_vars=("STEPFUN_API_KEY",),
         base_url_override="https://api.stepfun.ai/step_plan/v1",
         base_url_env_var="STEPFUN_BASE_URL",
+    ),
+    # SenseNova: models.dev pins the China endpoint (token.sensenova.cn) and
+    # names the provider "SenseNova (China)"; the documented international
+    # endpoint is token.sensenova.ai.
+    "sensenova": ElidiaOverlay(
+        transport="openai_chat",
+        base_url_override="https://token.sensenova.ai/v1",
+        base_url_env_var="SENSENOVA_BASE_URL",
+        display_name="SenseNova (SenseTime)",
     ),
     "minimax": ElidiaOverlay(
         transport="anthropic_messages",
@@ -272,6 +282,11 @@ ALIASES: Dict[str, str] = {
     "step": "stepfun",
     "stepfun-coding-plan": "stepfun",
 
+    # sensenova
+    "sense-nova": "sensenova",
+    "sensetime": "sensenova",
+    "sensenova-ai": "sensenova",
+
     # minimax-cn
     "minimax-china": "minimax-cn",
     "minimax_cn": "minimax-cn",
@@ -369,6 +384,7 @@ _LABEL_OVERRIDES: Dict[str, str] = {
     "openai-codex": "OpenAI Codex",
     "copilot-acp": "GitHub Copilot ACP",
     "stepfun": "StepFun Step Plan",
+    "sensenova": "SenseNova (SenseTime)",
     "xiaomi": "Xiaomi MiMo",
     "gmi": "GMI Cloud",
     "tencent-tokenhub": "Tencent TokenHub",
@@ -453,7 +469,7 @@ def get_provider(name: str) -> Optional[ProviderDef]:
 
         return ProviderDef(
             id=canonical,
-            name=mdev_info.name,
+            name=(overlay.display_name if overlay and overlay.display_name else mdev_info.name),
             transport=transport,
             api_key_env_vars=tuple(env_vars),
             base_url=base_url_override or mdev_info.api,

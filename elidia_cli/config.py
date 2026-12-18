@@ -2495,6 +2495,25 @@ OPTIONAL_ENV_VARS = {
         "category": "provider",
         "advanced": True,
     },
+    "SENSENOVA_API_KEY": {
+        "description": "SenseNova (SenseTime) API key",
+        "prompt": "SenseNova API key",
+        "url": "https://platform.sensenova.ai/",
+        "password": True,
+        "category": "provider",
+        "advanced": True,
+    },
+    "SENSENOVA_BASE_URL": {
+        "description": (
+            "SenseNova base URL override (default: https://token.sensenova.ai/v1; "
+            "Mainland China: https://token.sensenova.cn/v1)"
+        ),
+        "prompt": "SenseNova base URL (leave empty for default)",
+        "url": None,
+        "password": False,
+        "category": "provider",
+        "advanced": True,
+    },
     "ARCEEAI_API_KEY": {
         "description": "Arcee AI API key",
         "prompt": "Arcee AI API key",

@@ -93,6 +93,8 @@ DEFAULT_COPILOT_ACP_BASE_URL = "acp://copilot"
 DEFAULT_OLLAMA_CLOUD_BASE_URL = "https://ollama.com/v1"
 STEPFUN_STEP_PLAN_INTL_BASE_URL = "https://api.stepfun.ai/step_plan/v1"
 STEPFUN_STEP_PLAN_CN_BASE_URL = "https://api.stepfun.com/step_plan/v1"
+SENSENOVA_INTL_BASE_URL = "https://token.sensenova.ai/v1"
+SENSENOVA_CN_BASE_URL = "https://token.sensenova.cn/v1"
 CODEX_OAUTH_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 CODEX_OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token"
 CODEX_ACCESS_TOKEN_REFRESH_SKEW_SECONDS = 120
@@ -270,6 +272,14 @@ PROVIDER_REGISTRY: Dict[str, ProviderConfig] = {
         inference_base_url=STEPFUN_STEP_PLAN_INTL_BASE_URL,
         api_key_env_vars=("STEPFUN_API_KEY",),
         base_url_env_var="STEPFUN_BASE_URL",
+    ),
+    "sensenova": ProviderConfig(
+        id="sensenova",
+        name="SenseNova (SenseTime)",
+        auth_type="api_key",
+        inference_base_url=SENSENOVA_INTL_BASE_URL,
+        api_key_env_vars=("SENSENOVA_API_KEY",),
+        base_url_env_var="SENSENOVA_BASE_URL",
     ),
     "arcee": ProviderConfig(
         id="arcee",
@@ -1509,6 +1519,7 @@ def resolve_provider(
         "kimi": "kimi-coding", "kimi-for-coding": "kimi-coding", "moonshot": "kimi-coding",
         "kimi-cn": "kimi-coding-cn", "moonshot-cn": "kimi-coding-cn",
         "step": "stepfun", "stepfun-coding-plan": "stepfun",
+        "sense-nova": "sensenova", "sensetime": "sensenova", "sensenova-ai": "sensenova",
         "arcee-ai": "arcee", "arceeai": "arcee",
         "gmi-cloud": "gmi", "gmicloud": "gmi",
         "minimax-china": "minimax-cn", "minimax_cn": "minimax-cn",

@@ -76,6 +76,8 @@ All variables go in `~/.elidia/.env`. You can also set them with `elidia config 
 | `NVIDIA_BASE_URL` | Override NVIDIA base URL (default: `https://integrate.api.nvidia.com/v1`; set to `http://localhost:8000/v1` for a local NIM endpoint) |
 | `STEPFUN_API_KEY` | StepFun API key — Step-series models ([platform.stepfun.com](https://platform.stepfun.com)) |
 | `STEPFUN_BASE_URL` | Override StepFun base URL (default: `https://api.stepfun.com/v1`) |
+| `SENSENOVA_API_KEY` | SenseNova (SenseTime) API key — OpenAI-compatible chat completions ([platform.sensenova.ai](https://platform.sensenova.ai/)) |
+| `SENSENOVA_BASE_URL` | Override SenseNova base URL (default: `https://token.sensenova.ai/v1`; mainland China: `https://token.sensenova.cn/v1`) |
 | `OLLAMA_API_KEY` | Ollama Cloud API key — managed Ollama catalog without local GPU ([ollama.com/settings/keys](https://ollama.com/settings/keys)) |
 | `OLLAMA_BASE_URL` | Override Ollama Cloud base URL (default: `https://ollama.com/v1`) |
 | `XAI_API_KEY` | xAI (Grok) API key for chat + TTS + web search ([console.x.ai](https://console.x.ai/)) |

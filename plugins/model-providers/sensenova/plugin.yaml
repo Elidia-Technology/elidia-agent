@@ -1,0 +1,5 @@
+name: sensenova-provider
+kind: model-provider
+version: 1.0.0
+description: SenseNova (SenseTime) — OpenAI-compatible chat completions
+author: AiUtils

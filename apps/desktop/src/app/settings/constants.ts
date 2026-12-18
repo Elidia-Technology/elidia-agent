@@ -49,7 +49,8 @@ export const PROVIDER_GROUPS: ProviderPrefix[] = [
   { prefix: 'OPENCODE_GO_', name: 'OpenCode Go', priority: 10 },
   { prefix: 'OPENCODE_ZEN_', name: 'OpenCode Zen', priority: 11 },
   { prefix: 'OPENROUTER_', name: 'OpenRouter', priority: 12 },
-  { prefix: 'XIAOMI_', name: 'Xiaomi MiMo', priority: 13 }
+  { prefix: 'XIAOMI_', name: 'Xiaomi MiMo', priority: 13 },
+  { prefix: 'SENSENOVA_', name: 'SenseNova (SenseTime)', priority: 14 }
 ]
 
 export const BUILTIN_PERSONALITIES = [

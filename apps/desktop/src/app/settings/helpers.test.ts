@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ElidiaConfigRecord } from '@/types/elidia'
 
-import { getNested, setNested } from './helpers'
+import { getNested, providerGroup, providerPriority, setNested } from './helpers'
 
 describe('settings helpers', () => {
   it('reads and writes nested config paths', () => {
@@ -19,5 +19,18 @@ describe('settings helpers', () => {
     expect(() => setNested(config, '__proto__.polluted', true)).toThrow('Unsafe config path')
     expect(() => setNested(config, 'constructor.prototype.polluted', true)).toThrow('Unsafe config path')
     expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+  })
+})
+
+describe('provider grouping', () => {
+  it('files SenseNova keys under their own provider group', () => {
+    expect(providerGroup('SENSENOVA_API_KEY')).toBe('SenseNova (SenseTime)')
+    expect(providerGroup('SENSENOVA_BASE_URL')).toBe('SenseNova (SenseTime)')
+    expect(providerPriority('SenseNova (SenseTime)')).toBeLessThan(99)
+  })
+
+  it('keeps unknown keys in the Other group', () => {
+    expect(providerGroup('SOME_UNLISTED_VAR')).toBe('Other')
+    expect(providerPriority('Other')).toBe(99)
   })
 })
