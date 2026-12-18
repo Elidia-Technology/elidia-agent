@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { getElidiaConfigDefaults, getElidiaConfigRecord, saveElidiaConfig } from '@/elidia'
 import { triggerHaptic } from '@/lib/haptics'
-import { Archive, FolderOpen, Globe, Info, KeyRound, Terminal, Users, Wrench } from '@/lib/icons'
+import { Archive, FolderOpen, Globe, Info, KeyRound, Package, Terminal, Users, Wrench } from '@/lib/icons'
 import { notifyError } from '@/store/notifications'
 
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
@@ -20,6 +20,7 @@ import { DevelopmentSettings } from './development-settings'
 import { GatewaySettings } from './gateway-settings'
 import { HotFolderSettings } from './hot-folder-settings'
 import { KeysSettings } from './keys-settings'
+import { MarketplaceSettings } from './marketplace-settings'
 import { McpSettings } from './mcp-settings'
 import { PersonasSettings } from './personas-settings'
 import { SessionsSettings } from './sessions-settings'
@@ -29,6 +30,7 @@ const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   ...SECTIONS.map(s => `config:${s.id}` as SettingsViewId),
   'gateway',
   'keys',
+  'marketplace',
   'mcp',
   'personas',
   'documents',
@@ -47,6 +49,7 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
     documents: '',
     gateway: '',
     keys: '',
+    marketplace: '',
     mcp: '',
     personas: '',
     sessions: ''
@@ -147,6 +150,12 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             onClick={() => setActiveView('keys')}
           />
           <OverlayNavItem
+            active={activeView === 'marketplace'}
+            icon={Package}
+            label="Marketplace"
+            onClick={() => setActiveView('marketplace')}
+          />
+          <OverlayNavItem
             active={activeView === 'mcp'}
             icon={Wrench}
             label="MCP"
@@ -226,6 +235,12 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             />
           ) : activeView === 'keys' ? (
             <KeysSettings query={queries.keys} />
+          ) : activeView === 'marketplace' ? (
+            <MarketplaceSettings
+              gateway={gateway}
+              onConfigSaved={onConfigSaved}
+              query={queries.marketplace}
+            />
           ) : activeView === 'mcp' ? (
             <McpSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.mcp} />
           ) : activeView === 'personas' ? (

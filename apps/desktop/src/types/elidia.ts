@@ -577,6 +577,72 @@ export interface HotFolderScanResponse {
   started: boolean
 }
 
+/** Whether the configured AiUtils key is accepted by the DC API itself. */
+export interface MarketplaceAccess {
+  account: null | { account_type: null | string; display_name: null | string; id: string }
+  checked_at: string
+  /** Written by the backend — safe to show; never a raw API response body. */
+  message: string
+  status: 'invalid' | 'no_key' | 'no_sdk' | 'throttled' | 'unreachable' | 'valid'
+}
+
+export interface MarketplacePersonaRow {
+  builtin: boolean
+  category: string
+  description: string
+  name: string
+  selected: boolean
+  skills_missing: string[]
+  title: string
+}
+
+export interface MarketplaceSkillRow {
+  category: string
+  description: string
+  enabled: boolean
+  name: string
+  recommended_by: string[]
+  state: 'ready' | 'setup_needed'
+  tags: string[]
+  version: string
+}
+
+export interface MarketplaceMcpRow {
+  auth_type: string
+  description: string
+  enabled: boolean
+  installed: boolean
+  name: string
+  needs_install: boolean
+  required_env: { name: string; prompt: string; required: boolean }[]
+  transport: string
+}
+
+export interface MarketplaceCatalogue {
+  access: MarketplaceAccess
+  counts: {
+    mcp: number
+    mcp_available: number
+    personas: number
+    skills: number
+    skills_setup_needed: number
+  }
+  generated_at: string
+  mcp: MarketplaceMcpRow[]
+  personas: MarketplacePersonaRow[]
+  skills: MarketplaceSkillRow[]
+  sources: { mcp: string; personas: string; skills: string }
+}
+
+export interface MarketplaceInstallResponse {
+  action?: string
+  background?: boolean
+  name: string
+  ok: boolean
+  pid?: number
+}
+
+
 /** One row of the persona catalogue. Never carries a system prompt. */
 export interface PersonaCatalogueEntry {
   builtin: boolean

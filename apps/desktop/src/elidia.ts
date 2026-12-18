@@ -19,6 +19,9 @@ import type {
   HotFolderScanResponse,
   HotFolderStatus,
   LogsResponse,
+  MarketplaceAccess,
+  MarketplaceCatalogue,
+  MarketplaceInstallResponse,
   MessagingPlatformsResponse,
   MessagingPlatformTestResponse,
   MessagingPlatformUpdate,
@@ -77,6 +80,9 @@ export type {
   HotFolderScanSummary,
   HotFolderStatus,
   LogsResponse,
+  MarketplaceAccess,
+  MarketplaceCatalogue,
+  MarketplaceInstallResponse,
   MessagingEnvVarInfo,
   MessagingHomeChannel,
   MessagingPlatformInfo,
@@ -414,6 +420,41 @@ export function scanHotFolder(): Promise<HotFolderScanResponse> {
   return window.elidiaDesktop.api<HotFolderScanResponse>({
     path: '/api/hot-folder/scan',
     method: 'POST'
+  })
+}
+
+/**
+ * The marketplace catalogue (personas, skills, MCP) plus the DC API's verdict
+ * on the configured key. Reading it never needs the network for the
+ * catalogue; the access check does, and reports an outage as an outage.
+ */
+export function getMarketplace(): Promise<MarketplaceCatalogue> {
+  return window.elidiaDesktop.api<MarketplaceCatalogue>({
+    path: '/api/marketplace'
+  })
+}
+
+/** Re-check the key now, bypassing the backend's short cache. */
+export function verifyMarketplaceKey(): Promise<{ access: MarketplaceAccess }> {
+  return window.elidiaDesktop.api<{ access: MarketplaceAccess }>({
+    path: '/api/marketplace/verify',
+    method: 'POST'
+  })
+}
+
+/**
+ * Install a skill or MCP entry. The backend refuses with 403 unless the DC
+ * API accepts the configured key, so the UI gate is not the only one.
+ */
+export function installFromMarketplace(payload: {
+  identifier: string
+  kind: 'mcp' | 'skill'
+  name?: string
+}): Promise<MarketplaceInstallResponse> {
+  return window.elidiaDesktop.api<MarketplaceInstallResponse>({
+    path: '/api/marketplace/install',
+    method: 'POST',
+    body: payload
   })
 }
 

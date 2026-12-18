@@ -1845,6 +1845,101 @@ class TestNewEndpoints:
         assert unauth_client.post("/api/hot-folder/scan").status_code == 401
         assert unauth_client.put("/api/hot-folder", json={"enabled": False}).status_code == 401
 
+    def test_marketplace_requires_the_session_token(self):
+        from starlette.testclient import TestClient
+
+        from elidia_cli.web_server import app
+
+        unauth_client = TestClient(app)
+
+        assert unauth_client.get("/api/marketplace").status_code == 401
+        assert unauth_client.post("/api/marketplace/verify").status_code == 401
+        assert (
+            unauth_client.post(
+                "/api/marketplace/install", json={"kind": "skill", "identifier": "x"}
+            ).status_code
+            == 401
+        )
+
+    def test_marketplace_reports_access_and_a_real_catalogue(self, monkeypatch):
+        from elidia_cli import marketplace
+
+        monkeypatch.setattr(
+            marketplace,
+            "verify_access",
+            lambda force=False: {
+                "status": "no_key",
+                "message": "No AiUtils Developer API key is set.",
+                "checked_at": "2026-12-19T00:00:00+00:00",
+                "account": None,
+            },
+        )
+
+        resp = self.client.get("/api/marketplace")
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["access"]["status"] == "no_key"
+        assert data["counts"]["personas"] == len(data["personas"])
+        assert data["counts"]["mcp"] == len(data["mcp"])
+
+    def test_marketplace_install_without_a_valid_key_is_refused(self, monkeypatch):
+        from elidia_cli import marketplace
+        import elidia_cli.web_server as web_server
+
+        monkeypatch.setattr(
+            marketplace,
+            "verify_access",
+            lambda force=False: {
+                "status": "invalid",
+                "message": "The AiUtils Developer API rejected this key (401).",
+                "checked_at": "2026-12-19T00:00:00+00:00",
+                "account": None,
+            },
+        )
+        monkeypatch.setattr(
+            web_server,
+            "_spawn_elidia_action",
+            lambda *a, **k: pytest.fail("a refused install must not start anything"),
+        )
+
+        resp = self.client.post(
+            "/api/marketplace/install", json={"kind": "skill", "identifier": "pdf"}
+        )
+
+        assert resp.status_code == 403
+        assert "rejected" in resp.json()["detail"]
+
+    def test_marketplace_install_delegates_to_the_existing_skill_installer(self, monkeypatch):
+        from elidia_cli import marketplace
+        import elidia_cli.web_server as web_server
+
+        monkeypatch.setattr(
+            marketplace,
+            "verify_access",
+            lambda force=False: {
+                "status": "valid",
+                "message": "Connected to AiUtils.",
+                "checked_at": "2026-12-19T00:00:00+00:00",
+                "account": {"id": "acct_1", "display_name": None, "account_type": None},
+            },
+        )
+        seen = {}
+
+        async def _stub(body):
+            seen["identifier"] = body.identifier
+            return {"ok": True, "pid": 123, "name": "skills-install"}
+
+        monkeypatch.setattr(web_server, "install_skill_hub", _stub)
+
+        resp = self.client.post(
+            "/api/marketplace/install", json={"kind": "skill", "identifier": "pdf"}
+        )
+
+        assert resp.status_code == 200
+        assert resp.json()["ok"] is True
+        assert seen["identifier"] == "pdf"
+
     def test_toolsets_list(self):
         resp = self.client.get("/api/tools/toolsets")
         assert resp.status_code == 200
