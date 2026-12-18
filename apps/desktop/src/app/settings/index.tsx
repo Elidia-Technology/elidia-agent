@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { getElidiaConfigDefaults, getElidiaConfigRecord, saveElidiaConfig } from '@/elidia'
 import { triggerHaptic } from '@/lib/haptics'
-import { Archive, Globe, Info, KeyRound, Terminal, Users, Wrench } from '@/lib/icons'
+import { Archive, FolderOpen, Globe, Info, KeyRound, Terminal, Users, Wrench } from '@/lib/icons'
 import { notifyError } from '@/store/notifications'
 
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
@@ -18,6 +18,7 @@ import { ConfigSettings } from './config-settings'
 import { SEARCH_PLACEHOLDER, SECTIONS } from './constants'
 import { DevelopmentSettings } from './development-settings'
 import { GatewaySettings } from './gateway-settings'
+import { HotFolderSettings } from './hot-folder-settings'
 import { KeysSettings } from './keys-settings'
 import { McpSettings } from './mcp-settings'
 import { PersonasSettings } from './personas-settings'
@@ -30,6 +31,7 @@ const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   'keys',
   'mcp',
   'personas',
+  'documents',
   'sessions',
   'development',
   'about'
@@ -42,6 +44,7 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
     about: '',
     config: '',
     development: '',
+    documents: '',
     gateway: '',
     keys: '',
     mcp: '',
@@ -156,6 +159,12 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             onClick={() => setActiveView('personas')}
           />
           <OverlayNavItem
+            active={activeView === 'documents'}
+            icon={FolderOpen}
+            label="Documents"
+            onClick={() => setActiveView('documents')}
+          />
+          <OverlayNavItem
             active={activeView === 'sessions'}
             icon={Archive}
             label="Archived Chats"
@@ -221,6 +230,8 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             <McpSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.mcp} />
           ) : activeView === 'personas' ? (
             <PersonasSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.personas} />
+          ) : activeView === 'documents' ? (
+            <HotFolderSettings query={queries.documents} />
           ) : activeView === 'development' ? (
             <DevelopmentSettings query={queries.development} />
           ) : (

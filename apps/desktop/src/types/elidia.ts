@@ -523,6 +523,60 @@ export interface SkillHubResult {
   trust_level: string
 }
 
+/**
+ * Hot folder settings — one folder whose documents are ingested into the
+ * user's AiUtils RAG knowledge base. The watcher only runs while the desktop
+ * backend is up; a file is re-ingested only when its size or mtime changes.
+ */
+export interface HotFolderConfig {
+  collection: string
+  enabled: boolean
+  path: null | string
+  poll_seconds: number
+  recursive: boolean
+}
+
+/** One document the hot folder has seen, newest first. */
+export interface HotFolderFileRow {
+  at: string | null
+  chunks: number
+  name: string
+  path: string
+  reason: null | string
+  status: 'failed' | 'ingested' | 'missing' | 'skipped'
+}
+
+export interface HotFolderScanSummary {
+  collection?: string
+  failed: number
+  files?: HotFolderFileRow[]
+  ingested: number
+  last_scan_at?: string
+  scanned?: number
+  skipped: number
+  status: string
+  unchanged?: number
+}
+
+export interface HotFolderStatus {
+  aiutils_ready: boolean
+  config: HotFolderConfig
+  files: HotFolderFileRow[]
+  last_error: null | string
+  last_scan_at: null | string
+  last_summary: HotFolderScanSummary | null
+  limits: { max_files_per_scan: number; max_office_mb: number; max_text_mb: number }
+  scanning: boolean
+  supported_extensions: string[]
+  watcher_running: boolean
+}
+
+export interface HotFolderScanResponse {
+  message?: string
+  running: boolean
+  started: boolean
+}
+
 /** One row of the persona catalogue. Never carries a system prompt. */
 export interface PersonaCatalogueEntry {
   builtin: boolean

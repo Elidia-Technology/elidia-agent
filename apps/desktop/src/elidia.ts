@@ -15,6 +15,9 @@ import type {
   ElidiaConfig,
   ElidiaConfigRecord,
   EnvVarInfo,
+  HotFolderConfig,
+  HotFolderScanResponse,
+  HotFolderStatus,
   LogsResponse,
   MessagingPlatformsResponse,
   MessagingPlatformTestResponse,
@@ -68,6 +71,11 @@ export type {
   ElidiaConfigRecord,
   EnvVarInfo,
   GatewayReadyPayload,
+  HotFolderConfig,
+  HotFolderFileRow,
+  HotFolderScanResponse,
+  HotFolderScanSummary,
+  HotFolderStatus,
   LogsResponse,
   MessagingEnvVarInfo,
   MessagingHomeChannel,
@@ -372,6 +380,39 @@ export function installSkillFromHub(identifier: string): Promise<ActionResponse>
 export function updateSkillsFromHub(): Promise<ActionResponse> {
   return window.elidiaDesktop.api<ActionResponse>({
     path: '/api/skills/hub/update',
+    method: 'POST'
+  })
+}
+
+/**
+ * Hot folder configuration, watcher state and the most recent document
+ * results. Cheap enough to poll while a scan runs.
+ */
+export function getHotFolderStatus(): Promise<HotFolderStatus> {
+  return window.elidiaDesktop.api<HotFolderStatus>({
+    path: '/api/hot-folder'
+  })
+}
+
+/**
+ * Update the hot folder settings. Only the keys sent change, so toggling
+ * `enabled` does not re-send the folder. A rejected folder comes back as a
+ * 400 whose message is meant to be shown to the user.
+ */
+export function updateHotFolderSettings(
+  payload: Partial<Pick<HotFolderConfig, 'collection' | 'enabled' | 'path' | 'poll_seconds' | 'recursive'>>
+): Promise<HotFolderStatus> {
+  return window.elidiaDesktop.api<HotFolderStatus>({
+    path: '/api/hot-folder',
+    method: 'PUT',
+    body: payload
+  })
+}
+
+/** Start a scan now. Returns immediately; poll `getHotFolderStatus()`. */
+export function scanHotFolder(): Promise<HotFolderScanResponse> {
+  return window.elidiaDesktop.api<HotFolderScanResponse>({
+    path: '/api/hot-folder/scan',
     method: 'POST'
   })
 }

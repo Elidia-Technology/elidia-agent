@@ -166,6 +166,15 @@ LAZY_DEPS: dict[str, tuple[str, ...]] = {
     ),
     "skill.youtube": ("youtube-transcript-api==1.2.4",),
 
+    # ─── Document text extraction (Hot Folder) ─────────────────────────────
+    # One entry per format so a user who only drops PDFs never installs the
+    # Word/Excel/PowerPoint parsers. Specs match the `documents` extra in
+    # pyproject.toml; bump both together.
+    "documents.pdf": ("pypdf==7.4.1",),
+    "documents.docx": ("python-docx==1.2.0",),
+    "documents.xlsx": ("openpyxl==3.1.5",),
+    "documents.pptx": ("python-pptx==1.0.2",),
+
     # ─── Tools ─────────────────────────────────────────────────────────────
     # ACP adapter (VS Code / Zed / JetBrains integration)
     "tool.acp": ("agent-client-protocol==0.9.0",),

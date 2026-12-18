@@ -1786,6 +1786,65 @@ class TestNewEndpoints:
         # The listing must stay honest about what the skill needs to run.
         assert rows[0]["requirements"]["status"] == "ready"
 
+    def test_hot_folder_status_defaults_off(self):
+        resp = self.client.get("/api/hot-folder")
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["config"]["enabled"] is False
+        assert body["config"]["path"] is None
+        assert body["files"] == []
+        assert body["last_summary"] is None
+        assert ".pdf" in body["supported_extensions"]
+
+    def test_hot_folder_update_rejects_missing_folder(self, tmp_path):
+        resp = self.client.put(
+            "/api/hot-folder",
+            json={"enabled": True, "path": str(tmp_path / "not-here")},
+        )
+
+        assert resp.status_code == 400
+        assert "does not exist" in resp.json()["detail"]
+
+    def test_hot_folder_update_persists_and_reports(self, tmp_path):
+        import elidia_cli.hot_folder as hot_folder
+
+        folder = tmp_path / "inbox"
+        folder.mkdir()
+
+        try:
+            resp = self.client.put(
+                "/api/hot-folder",
+                json={"enabled": True, "path": str(folder), "collection": "desk"},
+            )
+
+            assert resp.status_code == 200
+            body = resp.json()
+            assert body["config"]["enabled"] is True
+            assert body["config"]["path"] == str(folder.resolve())
+            assert body["config"]["collection"] == "desk"
+
+            # A partial update must not reset the folder or the collection.
+            partial = self.client.put("/api/hot-folder", json={"poll_seconds": 60})
+
+            assert partial.status_code == 200
+            assert partial.json()["config"]["path"] == str(folder.resolve())
+            assert partial.json()["config"]["collection"] == "desk"
+            assert partial.json()["config"]["poll_seconds"] == 60
+        finally:
+            hot_folder.stop_watcher()
+            self.client.put("/api/hot-folder", json={"enabled": False})
+
+    def test_hot_folder_scan_requires_the_session_token(self, tmp_path):
+        from starlette.testclient import TestClient
+
+        from elidia_cli.web_server import app
+
+        unauth_client = TestClient(app)
+
+        assert unauth_client.post("/api/hot-folder/scan").status_code == 401
+        assert unauth_client.put("/api/hot-folder", json={"enabled": False}).status_code == 401
+
     def test_toolsets_list(self):
         resp = self.client.get("/api/tools/toolsets")
         assert resp.status_code == 200

@@ -102,7 +102,23 @@ _log = logging.getLogger(__name__)
 async def _lifespan(app: "FastAPI"):
     app.state.event_channels = {}  # dict[str, set]
     app.state.event_lock = asyncio.Lock()
-    yield
+    # The Hot Folder watcher only runs while this process is up (the desktop
+    # app's backend). It is a no-op unless the user enabled it in settings.
+    try:
+        from elidia_cli import hot_folder
+
+        hot_folder.start_watcher_if_enabled()
+    except Exception:
+        _log.warning("hot folder watcher did not start", exc_info=True)
+    try:
+        yield
+    finally:
+        try:
+            from elidia_cli import hot_folder
+
+            hot_folder.stop_watcher()
+        except Exception:
+            _log.warning("hot folder watcher did not stop cleanly", exc_info=True)
 
 
 def _get_event_state(app: "FastAPI"):
@@ -6509,6 +6525,51 @@ async def toggle_skill(body: SkillToggle):
         disabled.add(body.name)
     save_disabled_skills(config, disabled)
     return {"ok": True, "name": body.name, "enabled": body.enabled}
+
+
+@app.get("/api/hot-folder")
+async def get_hot_folder():
+    """Hot folder configuration, watcher state and recent ingest results.
+
+    Read-only and cheap: the desktop settings page polls this while a scan
+    runs, so it must not touch the network.
+    """
+    _log.debug("Entered into get_hot_folder")
+    from elidia_cli import hot_folder
+
+    return hot_folder.status()
+
+
+@app.put("/api/hot-folder")
+async def update_hot_folder(body: Dict[str, Any], request: Request):
+    """Update the hot folder settings.
+
+    Only the keys present in the body are changed, so the desktop can toggle
+    ``enabled`` without re-sending the folder. Validation failures are 400
+    with a message meant for the user.
+    """
+    _require_token(request)
+    _log.debug("Entered into update_hot_folder")
+    from elidia_cli import hot_folder
+
+    current = hot_folder.normalize_hot_folder_config(load_config().get(hot_folder.CONFIG_SECTION))
+    updates = {key: body[key] for key in body if key in current}
+    try:
+        cfg = hot_folder.save_hot_folder_config({**current, **updates})
+    except hot_folder.HotFolderError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    hot_folder.apply_config(cfg)
+    return hot_folder.status()
+
+
+@app.post("/api/hot-folder/scan")
+async def scan_hot_folder(request: Request):
+    """Start a scan now. Returns immediately; poll GET /api/hot-folder."""
+    _require_token(request)
+    _log.debug("Entered into scan_hot_folder")
+    from elidia_cli import hot_folder
+
+    return hot_folder.request_scan()
 
 
 @app.get("/api/tools/toolsets")

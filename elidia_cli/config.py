@@ -1653,6 +1653,23 @@ DEFAULT_CONFIG = {
         "guard_agent_created": False,
     },
 
+    # Hot Folder — ingest documents dropped into one folder into the user's
+    # AiUtils RAG knowledge base. Off by default: nothing is read or sent
+    # anywhere until the user picks a folder and turns it on.
+    #
+    # ``collection`` names the RAG collection the documents land in. The
+    # watcher rescans every ``poll_seconds`` while the dashboard is running;
+    # a file is re-ingested only when its size or mtime changes. See
+    # elidia_cli/hot_folder.py for the skip rules (hidden files, credential
+    # names, symlinks, Elidia's own home) and the size caps.
+    "hot_folder": {
+        "enabled": False,
+        "path": None,
+        "collection": "hot-folder",
+        "recursive": False,
+        "poll_seconds": 30,
+    },
+
     # Curator — background skill maintenance.
     #
     # Periodically reviews AGENT-CREATED skills (never bundled or
