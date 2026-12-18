@@ -76,7 +76,20 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
 
   const queryKey: SettingsQueryKey = activeView.startsWith('config:') ? 'config' : (activeView as SettingsQueryKey)
   const query = queries[queryKey]
-  const setQuery = (next: string) => setQueries(c => ({ ...c, [queryKey]: next }))
+
+  const setQuery = (next: string) => {
+    setQueries(c => ({ ...c, [queryKey]: next }))
+
+    // The Appearance tab has no list to filter, so a search typed there would
+    // silently do nothing. Send it to the full settings list instead.
+    if (activeView === 'config:appearance' && next.trim()) {
+      setActiveView(`config:${ALL_SETTINGS_SECTION_ID}` as SettingsViewId)
+    }
+  }
+
+  // About and Gateway are single forms; a search box that filters nothing
+  // reads as a broken control, so it is only shown where it does something.
+  const searchableView = activeView !== 'about' && activeView !== 'gateway'
 
   const exportConfig = async () => {
     try {
@@ -127,13 +140,15 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
     <OverlayView
       closeLabel="Close settings"
       headerContent={
-        <OverlaySearchInput
-          containerClassName="w-[min(36rem,calc(100vw-32rem))] min-w-80"
-          inputRef={searchInputRef}
-          onChange={setQuery}
-          placeholder={SEARCH_PLACEHOLDER[queryKey]}
-          value={query}
-        />
+        searchableView ? (
+          <OverlaySearchInput
+            containerClassName="w-[min(36rem,calc(100vw-32rem))] min-w-80"
+            inputRef={searchInputRef}
+            onChange={setQuery}
+            placeholder={SEARCH_PLACEHOLDER[queryKey]}
+            value={query}
+          />
+        ) : undefined
       }
       onClose={onClose}
     >
