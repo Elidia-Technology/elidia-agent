@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { getElidiaConfigDefaults, getElidiaConfigRecord, saveElidiaConfig } from '@/elidia'
 import { triggerHaptic } from '@/lib/haptics'
-import { Archive, FolderOpen, Globe, Info, KeyRound, Package, Terminal, Users, Wrench } from '@/lib/icons'
+import { Archive, FolderOpen, Globe, Info, KeyRound, Package, SlidersHorizontal, Terminal, Users, Wrench } from '@/lib/icons'
 import { notifyError } from '@/store/notifications'
 
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
@@ -15,7 +15,7 @@ import { OverlayView } from '../overlays/overlay-view'
 import { AboutSettings } from './about-settings'
 import { AppearanceSettings } from './appearance-settings'
 import { ConfigSettings } from './config-settings'
-import { SEARCH_PLACEHOLDER, SECTIONS } from './constants'
+import { ALL_SETTINGS_SECTION_ID, SEARCH_PLACEHOLDER, SECTIONS } from './constants'
 import { DevelopmentSettings } from './development-settings'
 import { GatewaySettings } from './gateway-settings'
 import { HotFolderSettings } from './hot-folder-settings'
@@ -28,6 +28,7 @@ import type { SettingsPageProps, SettingsQueryKey, SettingsView as SettingsViewI
 
 const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   ...SECTIONS.map(s => `config:${s.id}` as SettingsViewId),
+  `config:${ALL_SETTINGS_SECTION_ID}` as SettingsViewId,
   'gateway',
   'keys',
   'marketplace',
@@ -136,6 +137,12 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
               />
             )
           })}
+          <OverlayNavItem
+            active={activeView === `config:${ALL_SETTINGS_SECTION_ID}` && !queries.config.trim()}
+            icon={SlidersHorizontal}
+            label="All settings"
+            onClick={() => setActiveView(`config:${ALL_SETTINGS_SECTION_ID}` as SettingsViewId)}
+          />
           <div className="my-2 h-px bg-border/30" />
           <OverlayNavItem
             active={activeView === 'gateway'}

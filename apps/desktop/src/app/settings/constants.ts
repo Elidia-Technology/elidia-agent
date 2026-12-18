@@ -1,14 +1,21 @@
 import {
   Brain,
+  Cpu,
+  FileText,
+  Globe,
   type IconComponent,
+  Layers3,
   Lock,
   MessageCircle,
   Mic,
   Monitor,
   Moon,
   Palette,
+  Settings2,
   Sparkles,
   Sun,
+  Terminal,
+  Users,
   Wrench
 } from '@/lib/icons'
 import type { ThemeMode } from '@/themes/context'
@@ -169,6 +176,62 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   'stt.enabled': 'Enable local or provider-backed speech transcription.',
   'stt.elevenlabs.language_code': 'Optional ISO-639-3 language code. Blank lets ElevenLabs auto-detect.',
   'agent.max_turns': 'Upper bound for tool-calling turns before Elidia stops a run.'
+}
+
+// The schema covers every key the backend exposes; the curated sections above
+// are shortcuts. "All settings" renders the rest, grouped by the schema's own
+// categories, so no key is reachable only by editing JSON by hand.
+export const ALL_SETTINGS_SECTION_ID = 'all'
+
+// Keys another pane already owns. Rendering them here as well would give one
+// value two editors, so they stay out of "All settings".
+export const OTHER_OWNER_KEYS = [
+  'model',
+  'display.personality',
+  'hot_folder.collection',
+  'hot_folder.enabled',
+  'hot_folder.path',
+  'hot_folder.poll_seconds',
+  'hot_folder.recursive'
+]
+
+// Config keys whose values are credentials. "All settings" renders these as
+// masked inputs so a secret is never shown in the clear on screen.
+export const SECRET_CONFIG_KEY = /(^|\.)(api_key|access_token|auth_token|password|secret|token)$/
+
+export const CATEGORY_LABELS: Record<string, string> = {  agent: 'Agent',
+  auxiliary: 'Auxiliary models',
+  browser: 'Browser',
+  compression: 'Compression',
+  delegation: 'Delegation',
+  discord: 'Discord',
+  display: 'Display',
+  general: 'General',
+  logging: 'Logging',
+  memory: 'Memory',
+  security: 'Security',
+  stt: 'Speech to text',
+  terminal: 'Terminal',
+  tts: 'Text to speech',
+  voice: 'Voice'
+}
+
+export const CATEGORY_ICONS: Record<string, IconComponent> = {
+  agent: Sparkles,
+  auxiliary: Cpu,
+  browser: Globe,
+  compression: Layers3,
+  delegation: Users,
+  discord: MessageCircle,
+  display: Palette,
+  general: Settings2,
+  logging: FileText,
+  memory: Brain,
+  security: Lock,
+  stt: Mic,
+  terminal: Terminal,
+  tts: Mic,
+  voice: Mic
 }
 
 // Curated desktop config surface: only fields a user might tune from the app.
