@@ -97,13 +97,68 @@ def _user_personalities(config: Dict[str, Any]) -> Dict[str, Any]:
     return raw if isinstance(raw, dict) else {}
 
 
+def _shipped_personalities() -> Dict[str, Any]:
+    """The tone presets that live in ``cli.py``'s in-memory defaults.
+
+    They are never written to the user's config file, so a resolver that reads
+    ``agent.personalities`` from the loaded config alone does not see them.
+    That is how ``display.personality: pirate`` stopped applying while
+    ``/personality pirate`` kept working.
+    """
+    try:
+        from cli import load_cli_config
+
+        raw = (load_cli_config().get("agent") or {}).get("personalities")
+        if isinstance(raw, dict):
+            return dict(raw)
+    except Exception:
+        logger.debug("cli.load_cli_config unavailable for the persona catalogue")
+
+    try:
+        from elidia_cli.config import load_config as _load_full_cfg
+
+        raw = (_load_full_cfg().get("agent") or {}).get("personalities")
+        if isinstance(raw, dict):
+            return dict(raw)
+    except Exception:
+        logger.debug("elidia_cli.config.load_config unavailable for the persona catalogue")
+
+    return {}
+
+
+def _merge_persona_map(shipped: Dict[str, Any], user_map: Dict[str, Any]) -> Dict[str, Any]:
+    """Built-in catalogue overlaid with the shipped presets, then the user's own."""
+    overlay = {**shipped, **user_map}
+    try:
+        from elidia_cli.personas import merge_personalities
+    except Exception:
+        logger.warning("Persona catalogue unavailable; resolving from config only")
+        return overlay
+    return merge_personalities(overlay)
+
+
+def available_personalities(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Every persona name the CLI, the gateway and the dashboard agree exists.
+
+    Precedence, lowest to highest: the built-in professional catalogue, the
+    shipped tone presets (``cli.py`` defaults), then the user's own
+    ``agent.personalities`` entries. Sharing one resolver is what keeps
+    ``/personality pirate`` and ``display.personality: pirate`` from disagreeing
+    about whether ``pirate`` exists.
+    """
+    logger.debug("Entered into available_personalities")
+
+    return _merge_persona_map(_shipped_personalities(), _user_personalities(config or {}))
+
+
 def resolve_persona(config: Dict[str, Any]) -> Dict[str, Any]:
     """Which persona overlay this run applies, and where it comes from.
 
     Mirrors ``tui_gateway.server._make_agent`` exactly: an explicit
     ``agent.system_prompt`` wins; otherwise ``display.personality`` names an
-    entry in the built-ins-overlaid-with-user map. An unknown name is reported
-    as ``none`` with a warning rather than guessed at.
+    entry in the map :func:`available_personalities` resolves — the same map the
+    gateway's ``/personality`` validation uses. An unknown name is reported as
+    ``none`` with a warning rather than guessed at.
 
     ``source`` is ``config_prompt`` / ``user`` / ``builtin`` / ``tone`` /
     ``none``. ``tone`` marks a shipped tone preset (a bare string) — including
@@ -123,6 +178,7 @@ def resolve_persona(config: Dict[str, Any]) -> Dict[str, Any]:
         requested = str(display_cfg.get("personality", "") or "").strip().lower()
 
     user_map = _user_personalities(config)
+    shipped = _shipped_personalities()
     result: Dict[str, Any] = {
         "requested": requested,
         "resolved": "",
@@ -142,14 +198,7 @@ def resolve_persona(config: Dict[str, Any]) -> Dict[str, Any]:
     if requested in PERSONA_NONE_VALUES:
         return result
 
-    try:
-        from elidia_cli.personas import BUILTIN_PERSONALITIES, merge_personalities
-
-        available = merge_personalities(user_map)
-    except Exception:
-        logger.warning("Persona catalogue unavailable; resolving from user config only", exc_info=True)
-        BUILTIN_PERSONALITIES = {}  # noqa: N806 — fallback path
-        available = dict(user_map)
+    available = _merge_persona_map(shipped, user_map)
 
     spec = available.get(requested)
     if spec is None:
@@ -157,6 +206,11 @@ def resolve_persona(config: Dict[str, Any]) -> Dict[str, Any]:
 
     if requested in user_map:
         source = "tone" if isinstance(user_map[requested], str) else "user"
+    elif requested in shipped:
+        # A preset that ships in cli.py but not in the professional catalogue —
+        # reporting it as "builtin" would name a persona the catalogue has no
+        # entry for.
+        source = "tone"
     else:
         source = "builtin"
 
@@ -220,13 +274,15 @@ def resolve_skills(
     *,
     startup_skills: Optional[List[str]] = None,
     task_id: Optional[str] = None,
+    bump_usage: bool = True,
 ) -> Dict[str, Any]:
     """Preloaded skills, persona recommendations and truthful counts.
 
     The preloaded prompt is built here, once — the gateway consumes this plan
     rather than calling ``build_preloaded_skills_prompt`` again, so a skill is
     not loaded twice and usage is not bumped twice. Missing identifiers are
-    reported, not silently dropped.
+    reported, not silently dropped. ``bump_usage=False`` is for read-only
+    callers (the dashboard view), which must not record a use.
     """
     logger.debug("Entered into resolve_skills: persona=%s", persona.get("resolved"))
 
@@ -240,7 +296,9 @@ def resolve_skills(
     if identifiers:
         from agent.skill_commands import build_preloaded_skills_prompt
 
-        prompt, loaded, missing = build_preloaded_skills_prompt(identifiers, task_id=task_id)
+        prompt, loaded, missing = build_preloaded_skills_prompt(
+            identifiers, task_id=task_id, bump_usage=bump_usage
+        )
 
     preloaded_rows = [{"identifier": name, "status": "loaded"} for name in loaded]
     preloaded_rows += [{"identifier": name, "status": "missing"} for name in missing]
@@ -250,8 +308,8 @@ def resolve_skills(
         from elidia_cli.skill_catalogue import build_skill_catalogue
 
         catalogue = build_skill_catalogue(config)
-    except Exception:
-        logger.warning("Skill catalogue unavailable while building the run plan", exc_info=True)
+    except Exception as exc:
+        logger.warning("Skill catalogue unavailable while building the run plan (%s)", type(exc).__name__)
 
     by_name = {row["name"]: row for row in catalogue}
     recommended: List[Dict[str, Any]] = []
@@ -318,8 +376,10 @@ def resolve_mcp(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             from elidia_cli.config import read_raw_config
 
             cfg = read_raw_config()
-        except Exception:
-            logger.warning("Could not read the MCP configuration", exc_info=True)
+        except Exception as exc:
+            # A YAML parse error echoes the offending line, which can hold an
+            # env var or a token; the type alone is enough to diagnose it.
+            logger.warning("Could not read the MCP configuration (%s)", type(exc).__name__)
             cfg = {}
 
     servers = cfg.get("mcp_servers") if isinstance(cfg, dict) else None
@@ -627,18 +687,21 @@ def _warnings_for(
 
     if persona.get("source") == "tone":
         user_map = _user_personalities(config)
+        shipped = _shipped_personalities()
         try:
             from elidia_cli.personas import BUILTIN_PERSONALITIES
         except Exception:
             BUILTIN_PERSONALITIES = {}  # noqa: N806
-        if persona.get("resolved") in BUILTIN_PERSONALITIES and isinstance(
-            user_map.get(persona.get("resolved")), str
+        resolved = persona.get("resolved")
+        from_shipped = resolved not in user_map and resolved in shipped
+        if resolved in BUILTIN_PERSONALITIES and (
+            isinstance(user_map.get(resolved), str) or from_shipped
         ):
             warnings.append(
                 {
                     "code": "persona_shadows_builtin",
                     "message": (
-                        f"The shipped tone preset `{persona['resolved']}` replaces the "
+                        f"The tone preset `{resolved}` replaces the "
                         "professional persona of the same name on this install; the tone "
                         "prompt is what the agent receives."
                     ),
@@ -705,6 +768,7 @@ def resolve_plan(
     startup_skills: Optional[List[str]] = None,
     task_id: Optional[str] = None,
     notify_toolsets: bool = False,
+    bump_usage: bool = True,
 ) -> Dict[str, Any]:
     """Resolve the complete run plan in one pass.
 
@@ -725,12 +789,14 @@ def resolve_plan(
             from elidia_cli.config import load_config
 
             config = load_config()
-        except Exception:
-            logger.warning("Could not load the configuration for the run plan", exc_info=True)
+        except Exception as exc:
+            logger.warning("Could not load the configuration for the run plan (%s)", type(exc).__name__)
             config = {}
 
     persona = resolve_persona(config)
-    skills = resolve_skills(config, persona, startup_skills=startup_skills, task_id=task_id)
+    skills = resolve_skills(
+        config, persona, startup_skills=startup_skills, task_id=task_id, bump_usage=bump_usage
+    )
 
     toolsets = resolve_toolsets(None, notify=notify_toolsets)
     mcp = resolve_mcp(config)
@@ -751,7 +817,9 @@ def resolve_plan(
             # its type, which is enough to tell a missing key from a bad config.
             provider_error = type(exc).__name__
             runtime = {}
-            logger.warning("Provider credentials could not be resolved for the run plan", exc_info=True)
+            # Deliberately no traceback: the message can embed a key or an
+            # endpoint with credentials, and the type is what the client sees.
+            logger.warning("Provider credentials could not be resolved for the run plan (%s)", provider_error)
 
     provider = _provider_section(runtime, model, requested_provider, config)
     if provider_error:

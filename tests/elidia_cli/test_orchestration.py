@@ -129,6 +129,43 @@ class TestResolvePersona:
             persona = orchestration.resolve_persona({"display": {"personality": value}})
             assert persona["applied"] is False, value
 
+    def test_the_shipped_presets_come_from_the_cli_defaults(self):
+        """The tone presets live in cli.py's in-memory defaults, not in the
+        user's config file. Reading agent.personalities alone dropped them."""
+        presets = orchestration._shipped_personalities()
+
+        assert {"helpful", "concise", "pirate"} <= set(presets)
+
+    def test_a_shipped_tone_preset_still_applies(self, monkeypatch):
+        """Regression: the gateway used to resolve display.personality against
+        cli.py's defaults. The first run-plan resolver merged only the config
+        file, so `display.personality: pirate` silently stopped applying while
+        `/personality pirate` kept working."""
+        monkeypatch.setattr(
+            orchestration,
+            "_shipped_personalities",
+            lambda: {"pirate": "Arrr! Ye be talkin' to Captain Elidia."},
+        )
+
+        persona = orchestration.resolve_persona({"display": {"personality": "pirate"}})
+
+        assert persona["applied"] is True
+        assert persona["source"] == "tone"
+        assert persona["prompt"] == "Arrr! Ye be talkin' to Captain Elidia."
+
+    def test_the_config_file_wins_over_a_shipped_preset(self, monkeypatch):
+        monkeypatch.setattr(orchestration, "_shipped_personalities", lambda: {"pirate": "Shipped."})
+
+        persona = orchestration.resolve_persona(
+            {
+                "agent": {"personalities": {"pirate": "Mine."}},
+                "display": {"personality": "pirate"},
+            }
+        )
+
+        assert persona["source"] == "tone"
+        assert persona["prompt"] == "Mine."
+
 
 class TestResolveSkills:
     def test_parse_env_accepts_commas_and_newlines(self, monkeypatch):
@@ -151,6 +188,30 @@ class TestResolveSkills:
         assert skills["installed_count"] == 1
         assert skills["ready_count"] == 1
         assert skills["setup_needed_count"] == 0
+
+    def test_a_read_only_plan_does_not_bump_skill_usage(self, isolated_skills):
+        """The dashboard asks for the plan on every visit. A GET must not write:
+        bumping there inflated Curator lifecycle counters for every open."""
+        from tools.skill_usage import load_usage
+
+        _write_skill(isolated_skills, "demo-skill")
+        before = load_usage()
+
+        orchestration.resolve_skills(
+            {}, {"resolved": ""}, startup_skills=["demo-skill"], bump_usage=False
+        )
+
+        assert load_usage() == before
+
+    def test_a_starting_run_still_bumps_skill_usage(self, isolated_skills):
+        from tools.skill_usage import load_usage
+
+        _write_skill(isolated_skills, "demo-skill")
+        before = load_usage()
+
+        orchestration.resolve_skills({}, {"resolved": ""}, startup_skills=["demo-skill"])
+
+        assert load_usage() != before
 
     def test_persona_recommendations_are_truthful(self, isolated_skills, monkeypatch):
         _write_skill(isolated_skills, "excel-author")
@@ -351,6 +412,20 @@ class TestResolvePlan:
 
         codes = {warning["code"] for warning in plan["warnings"]}
         assert "persona_shadows_builtin" in codes
+
+    def test_a_shipped_preset_shadowing_a_builtin_is_reported(self):
+        """`creative` ships as a tone preset and is also a professional persona.
+        The tone wins, and the plan must say so even when the user never wrote
+        the entry themselves."""
+        plan = orchestration.resolve_plan(
+            {"display": {"personality": "creative"}},
+            runtime={"provider": "sensenova", "api_key": "x"},
+            startup_skills=[],
+        )
+
+        codes = {warning["code"] for warning in plan["warnings"]}
+        assert "persona_shadows_builtin" in codes
+        assert plan["persona"]["source"] == "tone"
 
 
 class TestPublicPlan:

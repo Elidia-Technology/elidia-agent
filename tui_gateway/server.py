@@ -1901,44 +1901,19 @@ def _render_personality_prompt(value) -> str:
 
 
 def _available_personalities(cfg: dict | None = None) -> dict:
-    """Personas the gateway can apply: built-ins overlaid with user config.
+    """Personas the gateway can apply: one resolver shared with the run plan.
 
     Reading ``agent.personalities`` alone was a real defect: the config ships an
     empty map, so every built-in persona (legal, accountant, seo_specialist …)
     was rejected as "Unknown personality" on the desktop and in the gateway even
-    though the CLI applied it. ``merge_personalities`` is the same overlay
-    ``cli.py`` uses, so all three surfaces now agree on what exists.
+    though the CLI applied it. The shipped tone presets live in ``cli.py``'s
+    in-memory defaults rather than the file, so they have to be merged too.
+    ``orchestration.available_personalities`` owns that merge, which is what
+    keeps ``/personality``, ``_make_agent`` and the run-plan pane in agreement.
     """
-    try:
-        from elidia_cli.personas import merge_personalities
-    except Exception:
-        merge_personalities = None  # noqa: N806 — fall back to raw config below
+    from elidia_cli.orchestration import available_personalities
 
-    raw: dict = {}
-    try:
-        from cli import load_cli_config
-
-        raw = (load_cli_config().get("agent") or {}).get("personalities", {}) or {}
-    except Exception:
-        try:
-            from elidia_cli.config import load_config as _load_full_cfg
-
-            raw = (_load_full_cfg().get("agent") or {}).get("personalities", {}) or {}
-        except Exception:
-            cfg = cfg or _load_cfg()
-            raw = (cfg.get("agent") or {}).get("personalities", {}) or {}
-
-    if merge_personalities is None:
-        return raw
-
-    if cfg:
-        # A config handed in by the caller wins over the on-disk resolution —
-        # otherwise the parameter would be accepted and silently ignored.
-        file_map = (cfg.get("agent") or {}).get("personalities") or {}
-        if isinstance(file_map, dict):
-            raw = {**raw, **file_map}
-
-    return merge_personalities(raw)
+    return available_personalities(cfg)
 
 
 

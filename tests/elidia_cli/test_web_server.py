@@ -1982,6 +1982,31 @@ class TestNewEndpoints:
         assert "prompt" not in data["persona"]
         assert "prompt" not in data["skills"]
 
+    def test_orchestration_route_is_read_only(self, monkeypatch):
+        """Reading the plan must not record skill usage — the pane asks again on
+        every visit, and Curator lifecycle counters are not a view counter."""
+        import elidia_cli.orchestration as orchestration
+
+        seen: dict = {}
+
+        def fake_resolve_plan(*args, **kwargs):
+            seen.update(kwargs)
+            return {
+                "generated_at": "",
+                "persona": {},
+                "skills": {},
+                "mcp": {},
+                "provider": {},
+                "warnings": [],
+            }
+
+        monkeypatch.setattr(orchestration, "resolve_plan", fake_resolve_plan)
+
+        resp = self.client.get("/api/orchestration")
+
+        assert resp.status_code == 200
+        assert seen.get("bump_usage") is False
+
     def test_toolsets_list(self):
         resp = self.client.get("/api/tools/toolsets")
         assert resp.status_code == 200

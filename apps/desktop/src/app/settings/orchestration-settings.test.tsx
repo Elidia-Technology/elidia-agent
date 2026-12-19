@@ -58,7 +58,7 @@ function plan(patch: Partial<OrchestrationPlan> = {}): OrchestrationPlan {
   }
 }
 
-function installBridge(next: OrchestrationPlan) {
+function installBridge(next: unknown) {
   api.mockReset()
   api.mockImplementation(async () => next)
 
@@ -152,5 +152,17 @@ describe('OrchestrationSettings', () => {
 
     await waitFor(() => expect(api).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.queryByText('Things to fix')).toBeNull())
+  })
+
+  it('renders a partial plan instead of crashing', async () => {
+    // Version skew, a proxy or a future backend can send fewer fields. A
+    // missing field used to throw during render and take Settings down.
+    installBridge({ generated_at: '' } as unknown as OrchestrationPlan)
+
+    render(<OrchestrationSettings query="" />)
+
+    expect(await screen.findByText('No persona overlay')).toBeTruthy()
+    expect(screen.getByText(/Toolset scope was not reported/)).toBeTruthy()
+    expect(screen.getByText(/No auxiliary model could be determined/)).toBeTruthy()
   })
 })

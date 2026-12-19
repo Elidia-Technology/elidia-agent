@@ -6083,7 +6083,7 @@ async def get_orchestration_plan(request: Request):
     _require_token(request)
     from elidia_cli import orchestration
 
-    plan = await asyncio.to_thread(orchestration.resolve_plan)
+    plan = await asyncio.to_thread(orchestration.resolve_plan, bump_usage=False)
     return orchestration.public_plan(plan)
 
 

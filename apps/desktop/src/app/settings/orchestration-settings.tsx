@@ -17,6 +17,68 @@ interface OrchestrationSettingsProps {
   query: string
 }
 
+/**
+ * A plan with every field the pane renders filled in.
+ *
+ * The sections render straight from the payload, so one missing field used to
+ * throw during render and take the whole Settings view down — exactly what
+ * happens under version skew or a rewriting proxy. Defaults are applied once,
+ * here. ``mcp.toolsets`` keeps a third state: ``undefined`` means the payload
+ * did not say, which is reported as unknown rather than as "unrestricted".
+ */
+type NormalizedPlan = Omit<OrchestrationPlan, 'mcp'> & {
+  mcp: Omit<OrchestrationMcp, 'toolsets'> & { toolsets: null | string[] | undefined }
+}
+
+function normalizePlan(raw: Partial<OrchestrationPlan> | null | undefined): NormalizedPlan {
+  const mcp = raw?.mcp
+  const persona = raw?.persona
+  const provider = raw?.provider
+  const skills = raw?.skills
+
+  return {
+    generated_at: raw?.generated_at ?? '',
+    mcp: {
+      configured: mcp?.configured ?? 0,
+      disabled: mcp?.disabled ?? [],
+      enabled: mcp?.enabled ?? [],
+      toolsets: mcp && 'toolsets' in mcp ? (mcp.toolsets ?? null) : undefined
+    },
+    persona: {
+      applied: persona?.applied ?? false,
+      category: persona?.category ?? '',
+      requested: persona?.requested ?? '',
+      resolved: persona?.resolved ?? '',
+      source: persona?.source ?? 'none',
+      title: persona?.title ?? ''
+    },
+    provider: {
+      api_mode: provider?.api_mode ?? '',
+      aux: {
+        model: provider?.aux?.model ?? '',
+        provider: provider?.aux?.provider ?? '',
+        task: provider?.aux?.task ?? 'context compression'
+      },
+      base_url_host: provider?.base_url_host ?? '',
+      credential_present: provider?.credential_present ?? false,
+      error: provider?.error,
+      model: provider?.model ?? '',
+      provider: provider?.provider ?? '',
+      requested_provider: provider?.requested_provider ?? '',
+      source: provider?.source ?? ''
+    },
+    skills: {
+      disabled_count: skills?.disabled_count ?? 0,
+      installed_count: skills?.installed_count ?? 0,
+      persona_recommended: skills?.persona_recommended ?? [],
+      preloaded: skills?.preloaded ?? [],
+      ready_count: skills?.ready_count ?? 0,
+      setup_needed_count: skills?.setup_needed_count ?? 0
+    },
+    warnings: raw?.warnings ?? []
+  }
+}
+
 const PERSONA_SOURCE_LABEL: Record<OrchestrationPersona['source'], string> = {
   builtin: 'Built-in persona',
   config_prompt: 'Custom system prompt from your config',
@@ -128,15 +190,17 @@ function SkillsSection({ skills }: { skills: OrchestrationSkills }) {
   )
 }
 
-function McpSection({ mcp }: { mcp: OrchestrationMcp }) {
+function McpSection({ mcp }: { mcp: NormalizedPlan['mcp'] }) {
   const toolsets = mcp.toolsets
 
   const toolsetsText =
-    toolsets === null
-      ? 'Every toolset the platform enables for this installation'
-      : toolsets.length === 0
-        ? 'No toolsets — the agent has no tools'
-        : `${toolsets.length} restricted: ${toolsets.join(', ')}`
+    toolsets === undefined
+      ? 'Toolset scope was not reported; the platform default applies'
+      : toolsets === null
+        ? 'Every toolset the platform enables for this installation'
+        : toolsets.length === 0
+          ? 'No toolsets — the agent has no tools'
+          : `${toolsets.length} restricted: ${toolsets.join(', ')}`
 
   return (
     <div>
@@ -207,7 +271,7 @@ function ProviderSection({ provider }: { provider: OrchestrationProvider }) {
 }
 
 export function OrchestrationSettings({ query }: OrchestrationSettingsProps) {
-  const [plan, setPlan] = useState<null | OrchestrationPlan>(null)
+  const [plan, setPlan] = useState<NormalizedPlan | null>(null)
   const [loadError, setLoadError] = useState<null | string>(null)
   const [refreshing, setRefreshing] = useState(false)
   const mountedRef = useRef(true)
@@ -217,7 +281,7 @@ export function OrchestrationSettings({ query }: OrchestrationSettingsProps) {
       const next = await getOrchestrationPlan()
 
       if (mountedRef.current) {
-        setPlan(next)
+        setPlan(normalizePlan(next))
         setLoadError(null)
       }
     } catch (err) {
