@@ -1159,8 +1159,13 @@ class TestProviderRegistration:
     def test_oauth_capable_set_preserves_existing(self):
         from elidia_cli.auth_commands import _OAUTH_CAPABLE_PROVIDERS
 
-        for required in ("anthropic", "elidia", "openai-codex", "qwen-oauth", "google-gemini-cli"):
+        for required in ("anthropic", "openai-codex", "qwen-oauth", "google-gemini-cli"):
             assert required in _OAUTH_CAPABLE_PROVIDERS
+
+        # Elidia Portal retired its device-code OAuth identity server (AIUT-3434)
+        # and now authenticates with an AiUtils Developer API key, so it must not
+        # be advertised as OAuth-capable any more.
+        assert "elidia" not in _OAUTH_CAPABLE_PROVIDERS
 
     def test_config_env_vars_registered(self):
         from elidia_cli.config import OPTIONAL_ENV_VARS

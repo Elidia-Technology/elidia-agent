@@ -28,6 +28,13 @@ def _mock_botocore_session(*, return_value=None, side_effect=None):
         yield session_mod.get_session
 
 
+def _runtime_key(region):
+    """Key the adapter uses for the runtime-client cache: (region, tenant)."""
+    from agent.bedrock_adapter import _tenant_key
+
+    return (region, _tenant_key())
+
+
 # ---------------------------------------------------------------------------
 # AWS credential detection
 # ---------------------------------------------------------------------------
@@ -1274,14 +1281,14 @@ class TestInvalidateRuntimeClient:
             reset_client_cache,
         )
         reset_client_cache()
-        _bedrock_runtime_client_cache["us-east-1"] = "dead-client"
-        _bedrock_runtime_client_cache["us-west-2"] = "live-client"
+        _bedrock_runtime_client_cache[_runtime_key("us-east-1")] = "dead-client"
+        _bedrock_runtime_client_cache[_runtime_key("us-west-2")] = "live-client"
 
         evicted = invalidate_runtime_client("us-east-1")
 
         assert evicted is True
-        assert "us-east-1" not in _bedrock_runtime_client_cache
-        assert _bedrock_runtime_client_cache["us-west-2"] == "live-client"
+        assert _runtime_key("us-east-1") not in _bedrock_runtime_client_cache
+        assert _bedrock_runtime_client_cache[_runtime_key("us-west-2")] == "live-client"
 
     def test_returns_false_when_region_not_cached(self):
         from agent.bedrock_adapter import invalidate_runtime_client, reset_client_cache
@@ -1381,7 +1388,7 @@ class TestCallConverseInvalidatesOnStaleError:
         dead_client.converse.side_effect = ConnectionClosedError(
             endpoint_url="https://bedrock.example",
         )
-        _bedrock_runtime_client_cache["us-east-1"] = dead_client
+        _bedrock_runtime_client_cache[_runtime_key("us-east-1")] = dead_client
 
         with pytest.raises(ConnectionClosedError):
             call_converse(
@@ -1390,7 +1397,7 @@ class TestCallConverseInvalidatesOnStaleError:
                 messages=[{"role": "user", "content": "hi"}],
             )
 
-        assert "us-east-1" not in _bedrock_runtime_client_cache, (
+        assert _runtime_key("us-east-1") not in _bedrock_runtime_client_cache, (
             "stale client should have been evicted so the retry reconnects"
         )
 
@@ -1408,7 +1415,7 @@ class TestCallConverseInvalidatesOnStaleError:
         dead_client.converse_stream.side_effect = ConnectionClosedError(
             endpoint_url="https://bedrock.example",
         )
-        _bedrock_runtime_client_cache["us-east-1"] = dead_client
+        _bedrock_runtime_client_cache[_runtime_key("us-east-1")] = dead_client
 
         with pytest.raises(ConnectionClosedError):
             call_converse_stream(
@@ -1417,7 +1424,7 @@ class TestCallConverseInvalidatesOnStaleError:
                 messages=[{"role": "user", "content": "hi"}],
             )
 
-        assert "us-east-1" not in _bedrock_runtime_client_cache
+        assert _runtime_key("us-east-1") not in _bedrock_runtime_client_cache
 
     def test_converse_does_not_evict_on_non_stale_error(self):
         """Non-stale errors (e.g. ValidationException) leave the client cache alone."""
@@ -1435,7 +1442,7 @@ class TestCallConverseInvalidatesOnStaleError:
             error_response={"Error": {"Code": "ValidationException", "Message": "bad"}},
             operation_name="Converse",
         )
-        _bedrock_runtime_client_cache["us-east-1"] = live_client
+        _bedrock_runtime_client_cache[_runtime_key("us-east-1")] = live_client
 
         with pytest.raises(ClientError):
             call_converse(
@@ -1444,7 +1451,7 @@ class TestCallConverseInvalidatesOnStaleError:
                 messages=[{"role": "user", "content": "hi"}],
             )
 
-        assert _bedrock_runtime_client_cache.get("us-east-1") is live_client, (
+        assert _bedrock_runtime_client_cache.get(_runtime_key("us-east-1")) is live_client, (
             "validation errors do not indicate a dead connection — keep the client"
         )
 
@@ -1462,7 +1469,7 @@ class TestCallConverseInvalidatesOnStaleError:
             "stopReason": "end_turn",
             "usage": {"inputTokens": 1, "outputTokens": 1, "totalTokens": 2},
         }
-        _bedrock_runtime_client_cache["us-east-1"] = live_client
+        _bedrock_runtime_client_cache[_runtime_key("us-east-1")] = live_client
 
         call_converse(
             region="us-east-1",
@@ -1470,4 +1477,4 @@ class TestCallConverseInvalidatesOnStaleError:
             messages=[{"role": "user", "content": "hi"}],
         )
 
-        assert _bedrock_runtime_client_cache.get("us-east-1") is live_client
+        assert _bedrock_runtime_client_cache.get(_runtime_key("us-east-1")) is live_client
