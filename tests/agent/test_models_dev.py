@@ -1,6 +1,8 @@
 """Tests for agent.models_dev — models.dev registry integration."""
 from unittest.mock import patch, MagicMock
 
+import pytest
+
 from agent.models_dev import (
     PROVIDER_TO_MODELS_DEV,
     _extract_context,
@@ -164,6 +166,44 @@ class TestLookupModelsDevContext:
 
 
 class TestFetchModelsDev:
+    @pytest.fixture(autouse=True)
+    def _restore_module_cache(self):
+        """Restore the process-global catalog cache around every test here.
+
+        ``_models_dev_cache`` / ``_models_dev_cache_time`` are module-level
+        globals that outlive a test. Several tests below seed them with
+        ``SAMPLE_REGISTRY`` — a fabricated catalog with no ``deepseek``
+        entry — and ``test_in_memory_cache_used`` deliberately leaves it in
+        place with a *fresh* timestamp. In a single interpreter that
+        fabricated catalog then outlives this file: every later test sees
+        ``get_model_capabilities("deepseek", ...) -> None`` ("unknown"),
+        which the vision auto-chain treats as permissive, so
+        ``test_vision_routing_31179`` started returning the text-only
+        deepseek client instead of ``None``.
+
+        The canonical runner (``scripts/run_tests_parallel.py``) spawns one
+        process per file and hides this, but ``pytest tests/agent -q`` does
+        not — so this file cleans up after itself rather than relying on
+        process boundaries.
+        """
+        import agent.models_dev as md
+
+        before_cache = md._models_dev_cache
+        before_time = md._models_dev_cache_time
+        before_reverse = md._MODELS_DEV_TO_PROVIDER
+        before_len = len(before_cache)
+        yield
+        # Rebinding (the pattern used below) or in-place mutation both count.
+        if (
+            md._models_dev_cache is not before_cache
+            or len(md._models_dev_cache) != before_len
+            or md._models_dev_cache_time != before_time
+            or md._MODELS_DEV_TO_PROVIDER is not before_reverse
+        ):
+            md._models_dev_cache = {}
+            md._models_dev_cache_time = 0.0
+            md._MODELS_DEV_TO_PROVIDER = None
+
     @patch("agent.models_dev.requests.get")
     def test_fetch_success(self, mock_get):
         mock_resp = MagicMock()
