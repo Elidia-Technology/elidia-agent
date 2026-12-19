@@ -1,6 +1,7 @@
 """Tests for elidia_cli.doctor."""
 
 import os
+import subprocess
 import sys
 import types
 import io
@@ -95,6 +96,18 @@ class TestDoctorEnvFileEncoding:
             TOOLSET_REQUIREMENTS={},
         )
         monkeypatch.setitem(sys.modules, "model_tools", fake_model_tools)
+
+        # Same hermetic `npm audit` stub as `_run_config_section`: doctor probes
+        # the registry with a 30s timeout before it reads `.env`, and a slow
+        # registry would otherwise dominate this test's wall clock.
+        real_run = subprocess.run
+
+        def _run_without_registry(cmd, *args, **kwargs):
+            if isinstance(cmd, (list, tuple)) and "audit" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout="{}", stderr="")
+            return real_run(cmd, *args, **kwargs)
+
+        monkeypatch.setattr(doctor_mod.subprocess, "run", _run_without_registry)
 
         # Run doctor. If the .env read still uses locale encoding, this
         # raises UnicodeDecodeError and the test fails.
@@ -1321,6 +1334,19 @@ class TestDoctorStaleMaxIterationsDrift:
             TOOLSET_REQUIREMENTS={},
         )
         monkeypatch.setitem(sys.modules, "model_tools", fake_model_tools)
+
+        # `run_doctor` shells out to `npm audit --json` (a registry round-trip
+        # with a 30s timeout) before it reaches the Configuration Files
+        # section. Answer that one probe locally so the test does not depend on
+        # network latency; every other subprocess call passes through.
+        real_run = subprocess.run
+
+        def _run_without_registry(cmd, *args, **kwargs):
+            if isinstance(cmd, (list, tuple)) and "audit" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout="{}", stderr="")
+            return real_run(cmd, *args, **kwargs)
+
+        monkeypatch.setattr(doctor_mod.subprocess, "run", _run_without_registry)
 
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), pytest.raises(SystemExit):
