@@ -7,7 +7,8 @@ import {
   type DesktopOnboardingState,
   type OnboardingContext,
   refreshOnboarding,
-  requestDesktopOnboarding
+  requestDesktopOnboarding,
+  saveOnboardingApiKey
 } from './onboarding'
 
 function provider(id: string, name = id): OAuthProvider {
@@ -141,5 +142,90 @@ describe('refreshOnboarding', () => {
     await Promise.all([first, second])
 
     expect($desktopOnboarding.get().providers?.map(p => p.id)).toEqual(['shared'])
+  })
+})
+
+describe('saveOnboardingApiKey', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    $desktopOnboarding.set(baseState({ mode: 'apikey' }))
+  })
+
+  afterEach(() => {
+    window.localStorage.clear()
+    $desktopOnboarding.set(baseState())
+    delete (window as { elidiaDesktop?: unknown }).elidiaDesktop
+    vi.restoreAllMocks()
+  })
+
+  function modelOptionsGateway() {
+    return async () => undefined as never
+  }
+
+  it('uses the explicit provider slug to preselect the default model', async () => {
+    const api = vi.fn(async ({ path }: { path: string }) => {
+      if (path === '/api/model/options') {
+        return {
+          providers: [
+            { models: ['openrouter-model'], name: 'OpenRouter', slug: 'openrouter' },
+            { models: ['claude-from-gateway'], name: 'Anthropic', slug: 'anthropic' }
+          ]
+        }
+      }
+
+      return { ok: true }
+    })
+
+    installApiMock(api)
+
+    const result = await saveOnboardingApiKey(
+      'ANTHROPIC_BASE_URL',
+      ' https://gw.example.com ',
+      'Anthropic-compatible endpoint',
+      onboardingContext(modelOptionsGateway()),
+      'anthropic'
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(api).toHaveBeenCalledWith({
+      body: { key: 'ANTHROPIC_BASE_URL', value: 'https://gw.example.com' },
+      method: 'PUT',
+      path: '/api/env'
+    })
+    expect($desktopOnboarding.get().flow).toMatchObject({
+      currentModel: 'claude-from-gateway',
+      providerSlug: 'anthropic',
+      status: 'confirming_model'
+    })
+  })
+
+  it('derives the slug from the env var when no explicit slug is given', async () => {
+    const api = vi.fn(async ({ path }: { path: string }) => {
+      if (path === '/api/model/options') {
+        return {
+          providers: [
+            { models: ['anthropic-model'], name: 'Anthropic', slug: 'anthropic' },
+            { models: ['openrouter-model'], name: 'OpenRouter', slug: 'openrouter' }
+          ]
+        }
+      }
+
+      return { ok: true }
+    })
+
+    installApiMock(api)
+
+    await saveOnboardingApiKey(
+      'OPENROUTER_API_KEY',
+      'sk-or-test',
+      'OpenRouter',
+      onboardingContext(modelOptionsGateway())
+    )
+
+    expect($desktopOnboarding.get().flow).toMatchObject({
+      currentModel: 'openrouter-model',
+      providerSlug: 'openrouter',
+      status: 'confirming_model'
+    })
   })
 })

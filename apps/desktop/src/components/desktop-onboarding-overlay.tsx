@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ModelPickerDialog } from '@/components/model-picker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { getGlobalModelOptions } from '@/elidia'
+import { getGlobalModelOptions, setEnvVar } from '@/elidia'
 import {
   Check,
   ChevronDown,
@@ -51,8 +51,18 @@ interface ApiKeyOption {
   docsUrl: string
   envKey: string
   id: string
+  /**
+   * Second env var saved alongside ``envKey`` — the credential that
+   * authenticates the endpoint the base URL points at. Rendered as an
+   * optional extra field; left blank, nothing is written.
+   */
+  keyEnvKey?: string
+  keyPlaceholder?: string
   name: string
   placeholder?: string
+  /** Backend provider slug this credential configures, used to preselect the
+   *  default-model lookup (e.g. "anthropic" for ANTHROPIC_BASE_URL). */
+  providerSlug?: string
   short?: string
 }
 
@@ -111,6 +121,19 @@ const API_KEY_OPTIONS: ApiKeyOption[] = [
     description: 'Point Elidia at a local or self-hosted OpenAI-compatible endpoint (vLLM, llama.cpp, Ollama, etc).',
     docsUrl: 'https://github.com/Elidia-Technology/elidia-agent#bring-your-own-endpoint',
     placeholder: 'http://127.0.0.1:8000/v1'
+  },
+  {
+    id: 'anthropic-local',
+    name: 'Anthropic-compatible endpoint',
+    short: 'self-hosted Claude proxy',
+    envKey: 'ANTHROPIC_BASE_URL',
+    keyEnvKey: 'ANTHROPIC_API_KEY',
+    keyPlaceholder: 'API key (leave blank if the endpoint needs none)',
+    providerSlug: 'anthropic',
+    description:
+      'Point Elidia at any endpoint that speaks the Anthropic Messages API — Claude-compatible proxies, /anthropic gateways, self-hosted servers. Enter the root URL; Elidia appends /v1/messages itself.',
+    docsUrl: 'https://github.com/Elidia-Technology/elidia-agent#bring-your-own-endpoint',
+    placeholder: 'https://my-gateway.example.com'
   }
 ]
 
@@ -414,10 +437,12 @@ function ProviderRow({ onSelect, provider }: { onSelect: (provider: OAuthProvide
 function ApiKeyForm({ canGoBack, ctx }: { canGoBack: boolean; ctx: OnboardingContext }) {
   const [option, setOption] = useState<ApiKeyOption>(API_KEY_OPTIONS[0])
   const [value, setValue] = useState('')
+  const [keyValue, setKeyValue] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<null | string>(null)
 
-  const isLocal = option.envKey === 'OPENAI_BASE_URL'
+  // Base-URL options hold a URL, not a secret — render them in plain text.
+  const isEndpoint = option.envKey.endsWith('_BASE_URL')
   // Only require a non-empty value — no length/format validation, so a short
   // or unusual key can't block the user from continuing.
   const canSave = value.trim().length >= 1
@@ -437,12 +462,30 @@ function ApiKeyForm({ canGoBack, ctx }: { canGoBack: boolean; ctx: OnboardingCon
 
     setSaving(true)
     setError(null)
-    const result = await saveOnboardingApiKey(option.envKey, value, option.name, ctx)
 
-    if (result.ok) {
-      setValue('')
-    } else {
-      setError(result.message ?? 'Could not save credential.')
+    try {
+      // Endpoint + credential: persist the credential first so the runtime
+      // check inside saveOnboardingApiKey already sees a complete setup.
+      if (option.keyEnvKey && keyValue.trim()) {
+        await setEnvVar(option.keyEnvKey, keyValue.trim())
+      }
+
+      const result = await saveOnboardingApiKey(
+        option.envKey,
+        value,
+        option.name,
+        ctx,
+        option.providerSlug
+      )
+
+      if (result.ok) {
+        setValue('')
+        setKeyValue('')
+      } else {
+        setError(result.message ?? 'Could not save credential.')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save credential.')
     }
 
     setSaving(false)
@@ -472,6 +515,7 @@ function ApiKeyForm({ canGoBack, ctx }: { canGoBack: boolean; ctx: OnboardingCon
             onClick={() => {
               setOption(o)
               setValue('')
+              setKeyValue('')
               setError(null)
             }}
             type="button"
@@ -497,9 +541,20 @@ function ApiKeyForm({ canGoBack, ctx }: { canGoBack: boolean; ctx: OnboardingCon
           onChange={e => setValue(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && void submit()}
           placeholder={option.placeholder || 'Paste API key'}
-          type={isLocal ? 'text' : 'password'}
+          type={isEndpoint ? 'text' : 'password'}
           value={value}
         />
+        {option.keyEnvKey ? (
+          <Input
+            autoComplete="off"
+            className="font-mono"
+            onChange={e => setKeyValue(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && void submit()}
+            placeholder={option.keyPlaceholder || 'API key (optional)'}
+            type="password"
+            value={keyValue}
+          />
+        ) : null}
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
       </div>
 
