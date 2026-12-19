@@ -166,6 +166,142 @@ def test_direct_alias_anthropic_url_strips_v1(monkeypatch, no_credential_pool):
     assert runtime["base_url"] == "https://api.anthropic.com"
 
 
+def test_explicit_runtime_anthropic_base_url_strips_v1():
+    """``--base-url https://gw/v1`` with provider=anthropic (explicit path)."""
+    runtime = rp._resolve_explicit_runtime(
+        provider="anthropic",
+        requested_provider="anthropic",
+        model_cfg={"provider": "anthropic"},
+        explicit_base_url="https://gw.example/v1",
+        explicit_api_key="test-key-not-real",
+    )
+
+    assert runtime is not None
+    assert runtime["api_mode"] == "anthropic_messages"
+    assert runtime["base_url"] == "https://gw.example"
+
+
+def test_azure_anthropic_explicit_base_url_strips_v1(monkeypatch):
+    """Azure Anthropic short-circuit with a /v1-suffixed endpoint."""
+    monkeypatch.setenv("AZURE_ANTHROPIC_KEY", "test-key-not-real")
+
+    runtime = rp.resolve_runtime_provider(
+        requested="anthropic",
+        explicit_base_url="https://my-res.services.ai.azure.com/anthropic/v1",
+    )
+
+    assert runtime["source"] == "azure-explicit"
+    assert runtime["api_mode"] == "anthropic_messages"
+    assert runtime["base_url"] == "https://my-res.services.ai.azure.com/anthropic"
+
+
+def test_api_key_provider_config_base_url_strips_v1(monkeypatch):
+    """model.base_url for a registry api-key provider (e.g. the MiniMax China
+    endpoint) is honoured as-is upstream — the /v1 must come off for
+    anthropic_messages."""
+    monkeypatch.setattr(
+        rp,
+        "resolve_api_key_provider_credentials",
+        lambda provider: {
+            "base_url": "https://api.minimaxi.com/anthropic/v1",
+            "api_key": "test-key-not-real",
+            "source": "env",
+        },
+    )
+    monkeypatch.setattr(
+        rp,
+        "load_config",
+        lambda: {
+            "_config_version": 12,
+            "model": {
+                "provider": "minimax",
+                "api_mode": "anthropic_messages",
+                "base_url": "https://api.minimaxi.com/anthropic/v1",
+                "default": "minimax-m2",
+            },
+        },
+    )
+    monkeypatch.setattr(rp, "load_pool", lambda provider: None)
+
+    runtime = rp.resolve_runtime_provider(requested="minimax")
+
+    assert runtime["provider"] == "minimax"
+    assert runtime["api_mode"] == "anthropic_messages"
+    assert runtime["base_url"] == "https://api.minimaxi.com/anthropic"
+
+
+def _native_anthropic_model(monkeypatch, oauth_token="test-key-not-real", **model):
+    monkeypatch.setattr(
+        "agent.anthropic_adapter.resolve_anthropic_token", lambda: oauth_token
+    )
+    monkeypatch.setattr(
+        rp,
+        "load_config",
+        lambda: {
+            "_config_version": 12,
+            "model": {"provider": "anthropic", "default": "claude-x", **model},
+        },
+    )
+    monkeypatch.setattr(rp, "load_pool", lambda provider: None)
+
+
+def test_native_anthropic_honours_anthropic_base_url_env(monkeypatch):
+    """ANTHROPIC_BASE_URL is the anthropic provider's declared base-URL env var
+    (elidia_cli/auth.py ProviderConfig.base_url_env_var) and the var the
+    official Anthropic SDK honours — it must reach the wire, /v1 stripped."""
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://gw.example/anthropic/v1")
+    _native_anthropic_model(monkeypatch)
+
+    runtime = rp.resolve_runtime_provider(requested="anthropic")
+
+    assert runtime["provider"] == "anthropic"
+    assert runtime["api_mode"] == "anthropic_messages"
+    assert runtime["base_url"] == "https://gw.example/anthropic"
+
+
+def test_native_anthropic_config_base_url_wins_over_env(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://env.example/v1")
+    _native_anthropic_model(monkeypatch, base_url="https://cfg.example/v1")
+
+    runtime = rp.resolve_runtime_provider(requested="anthropic")
+
+    assert runtime["base_url"] == "https://cfg.example"
+
+
+def test_native_anthropic_defaults_to_api_anthropic_com(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    _native_anthropic_model(monkeypatch)
+
+    runtime = rp.resolve_runtime_provider(requested="anthropic")
+
+    assert runtime["base_url"] == "https://api.anthropic.com"
+
+
+def test_native_anthropic_custom_endpoint_prefers_api_key_over_oauth(monkeypatch):
+    """A gateway configured by env must get its own ANTHROPIC_API_KEY — not a
+    Claude Code OAuth token that resolve_anthropic_token() prefers (priority 3)
+    and that the gateway rejects with 401."""
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://gw.example/anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "gw-key-not-real")
+    _native_anthropic_model(monkeypatch, oauth_token="sk-ant-oat01-claude-code")
+
+    runtime = rp.resolve_runtime_provider(requested="anthropic")
+
+    assert runtime["base_url"] == "https://gw.example/anthropic"
+    assert runtime["api_key"] == "gw-key-not-real"
+
+
+def test_native_anthropic_default_endpoint_keeps_oauth_priority(monkeypatch):
+    """With the stock endpoint the historical OAuth-first priority is unchanged."""
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "gw-key-not-real")
+    _native_anthropic_model(monkeypatch, oauth_token="sk-ant-oat01-claude-code")
+
+    runtime = rp.resolve_runtime_provider(requested="anthropic")
+
+    assert runtime["api_key"] == "sk-ant-oat01-claude-code"
+
+
 # ---------------------------------------------------------------------------
 # Adapter: the client actually built must not double the /v1
 # ---------------------------------------------------------------------------

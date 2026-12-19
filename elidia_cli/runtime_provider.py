@@ -1120,7 +1120,7 @@ def _resolve_explicit_runtime(
         return {
             "provider": "anthropic",
             "api_mode": "anthropic_messages",
-            "base_url": base_url,
+            "base_url": _strip_v1_for_anthropic_messages(base_url, "anthropic_messages"),
             "api_key": api_key,
             "source": "explicit",
             "requested_provider": requested_provider,
@@ -1273,7 +1273,7 @@ def resolve_runtime_provider(
         return {
             "provider": "anthropic",
             "api_mode": "anthropic_messages",
-            "base_url": _eff_base.rstrip("/"),
+            "base_url": _strip_v1_for_anthropic_messages(_eff_base, "anthropic_messages"),
             "api_key": _azure_key,
             "source": "azure-explicit",
             "requested_provider": requested_provider,
@@ -1511,7 +1511,17 @@ def resolve_runtime_provider(
         cfg_base_url = ""
         if cfg_provider == "anthropic":
             cfg_base_url = (model_cfg.get("base_url") or "").strip().rstrip("/")
-        base_url = cfg_base_url or "https://api.anthropic.com"
+        # ANTHROPIC_BASE_URL is the provider's declared base-URL env var
+        # (elidia_cli/auth.py ProviderConfig.base_url_env_var) and the var the
+        # official Anthropic SDK itself honours, so an Anthropic-compatible
+        # gateway configured only through .env must reach the wire here —
+        # otherwise the setting is silently inert. config.yaml model.base_url
+        # still wins when it is set.
+        env_base_url = os.getenv("ANTHROPIC_BASE_URL", "").strip().rstrip("/")
+        base_url = cfg_base_url or env_base_url or "https://api.anthropic.com"
+        # The Messages client appends /v1/messages itself; a gateway URL
+        # entered as ".../v1" would otherwise be requested as /v1/v1/messages.
+        base_url = _strip_v1_for_anthropic_messages(base_url, "anthropic_messages")
 
         # For Microsoft Foundry endpoints, use ANTHROPIC_API_KEY directly —
         # Claude Code OAuth tokens (sk-ant-oat01) are not accepted by Azure.
@@ -1554,7 +1564,18 @@ def resolve_runtime_provider(
                 )
         else:
             from agent.anthropic_adapter import resolve_anthropic_token
-            token = resolve_anthropic_token()
+
+            # A non-default endpoint (config.yaml model.base_url or
+            # ANTHROPIC_BASE_URL) is an Anthropic-compatible gateway that
+            # expects its own credential. resolve_anthropic_token() prefers
+            # Claude Code OAuth tokens (priority 3), which such a gateway
+            # rejects — the same shadowing the Azure branch above guards
+            # against. When a custom endpoint is configured and
+            # ANTHROPIC_API_KEY is set, use it directly.
+            _custom_endpoint = bool(cfg_base_url or env_base_url)
+            token = (
+                os.getenv("ANTHROPIC_API_KEY", "").strip() if _custom_endpoint else ""
+            ) or resolve_anthropic_token()
             if not token:
                 raise AuthError(
                     "No Anthropic credentials found. Set ANTHROPIC_TOKEN or ANTHROPIC_API_KEY, "
