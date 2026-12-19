@@ -1,6 +1,6 @@
 [package]
 name = "elidia-bootstrap"
-version = "2.5.0"
+version = "2.5.1"
 description = "Elidia Setup — signed installer that drives scripts/install.ps1"
 authors = ["AiUtils <info@aiutils.io>"]
 edition = "2021"
