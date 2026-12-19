@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { UNSPECIFIED_TURN_ERROR, resolveCompletionError } from './use-message-stream'
+import { resolveCompletionError, UNSPECIFIED_TURN_ERROR } from './use-message-stream'
 
 /**
  * Regression cover for the bug where desktop chat showed nothing at all.
