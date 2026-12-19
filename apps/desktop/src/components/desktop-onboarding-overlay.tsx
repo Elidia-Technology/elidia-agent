@@ -123,7 +123,7 @@ const API_KEY_OPTIONS: ApiKeyOption[] = [
     providerSlug: 'openai-api',
     description:
       'Point Elidia at a local or self-hosted OpenAI-compatible endpoint (vLLM, llama.cpp, Ollama, etc). The endpoint needs an API key to be picked up by onboarding; keyless servers are configured with `elidia model`.',
-    docsUrl: 'https://github.com/Elidia-Technology/elidia-agent#bring-your-own-endpoint',
+    docsUrl: 'https://aiutils.io/docs/integrations/providers#custom--self-hosted-llm-providers',
     placeholder: 'http://127.0.0.1:8000/v1'
   },
   {
@@ -136,7 +136,8 @@ const API_KEY_OPTIONS: ApiKeyOption[] = [
     providerSlug: 'anthropic',
     description:
       'Point Elidia at any endpoint that speaks the Anthropic Messages API — Claude-compatible proxies, /anthropic gateways, self-hosted servers. Enter the root URL; Elidia appends /v1/messages itself.',
-    docsUrl: 'https://github.com/Elidia-Technology/elidia-agent#bring-your-own-endpoint',
+    docsUrl:
+      'https://aiutils.io/docs/integrations/providers#anthropic-compatible-endpoints-gateways-proxies-self-hosted',
     placeholder: 'https://my-gateway.example.com'
   }
 ]

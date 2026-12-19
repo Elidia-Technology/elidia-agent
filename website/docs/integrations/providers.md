@@ -144,6 +144,27 @@ model:
 `--provider claude` and `--provider claude-code` also work as shorthand for `--provider anthropic`.
 :::
 
+#### Anthropic-compatible endpoints (gateways, proxies, self-hosted)
+
+Any endpoint that speaks the Anthropic Messages API can back the `anthropic` provider — a corporate gateway, a Claude-compatible proxy, or a self-hosted server:
+
+```bash
+export ANTHROPIC_BASE_URL=https://my-gateway.example.com
+export ANTHROPIC_API_KEY=***
+elidia chat --provider anthropic --model claude-sonnet-4-6
+```
+
+Enter the **root** URL: Elidia appends `/v1/messages` itself, so a base URL that ends in `/v1` is normalised (otherwise every request would hit `/v1/v1/messages`). Config takes precedence over the env var:
+
+```yaml
+model:
+  provider: "anthropic"
+  default: "claude-sonnet-4-6"
+  base_url: "https://my-gateway.example.com"
+```
+
+On a custom endpoint the request is authenticated with `ANTHROPIC_API_KEY` directly when it is set, rather than with a Claude Code OAuth token from the credential store — gateways accept their own key, not a subscription token. The desktop app exposes the same setup as **Anthropic-compatible endpoint** on the onboarding screen.
+
 ### GitHub Copilot
 
 Elidia supports GitHub Copilot as a first-class provider with two modes:
