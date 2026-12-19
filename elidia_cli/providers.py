@@ -392,6 +392,9 @@ _LABEL_OVERRIDES: Dict[str, str] = {
     "local": "Local endpoint",
     "bedrock": "AWS Bedrock",
     "ollama-cloud": "Ollama Cloud",
+    # models.dev ships the xAI provider entry as "SpaceXSI"; the API-key
+    # provider must read the same brand as the OAuth variant.
+    "xai": "xAI",
     "xai-oauth": "xAI Grok OAuth (SuperGrok / Premium+)",
 }
 

@@ -126,9 +126,16 @@ def _run_switch(raw_input: str, **extra):
         # For other providers, return empty so tests don't depend on them.
         return []
 
-    with patch(
-        "elidia_cli.model_switch.list_provider_models",
-        side_effect=fake_list_provider_models,
+    # The live probe must also be hermetic: with a fake key it 401s, and
+    # validate_requested_model then falls back to the static catalog, which
+    # legitimately auto-corrects names the provider has since renamed.  Pin
+    # the probe to the same catalog so the test exercises the live-match path.
+    with (
+        patch(
+            "elidia_cli.model_switch.list_provider_models",
+            side_effect=fake_list_provider_models,
+        ),
+        patch("elidia_cli.models.fetch_api_models", return_value=list(_OPENCODE_GO_LIVE)),
     ):
         return switch_model(raw_input=raw_input, **defaults)
 

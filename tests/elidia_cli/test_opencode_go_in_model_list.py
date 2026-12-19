@@ -58,3 +58,29 @@ def test_opencode_go_not_appears_when_no_creds():
         # opencode-go should not be in results
         opencode_go = next((p for p in providers if p["slug"] == "opencode-go"), None)
         assert opencode_go is None, "opencode-go should not appear without credentials"
+
+
+def test_truncation_keeps_the_curated_floor():
+    """A catalog larger than the picker window must not cut the floor off."""
+    from elidia_cli.model_switch import _truncate_keeping_floor
+
+    catalog = [f"md-{i}" for i in range(60)]
+    floor = ["glm-5", "kimi-k2.6"]
+    merged = catalog + floor
+
+    top = _truncate_keeping_floor(merged, floor, 50)
+
+    assert len(top) == 50
+    assert set(floor) <= set(top)
+    # Order is preserved: the newest catalog entries stay first, the floor
+    # members appear at their original relative position.
+    assert top == catalog[:48] + floor
+
+
+def test_truncation_is_a_noop_for_short_lists():
+    from elidia_cli.model_switch import _truncate_keeping_floor
+
+    ids = ["a", "b", "c"]
+    assert _truncate_keeping_floor(ids, ["b"], 50) == ids
+    assert _truncate_keeping_floor(ids, [], 2) == ["a", "b"]
+    assert _truncate_keeping_floor(ids, ["a", "b", "c"], 2) == ["a", "b"]
