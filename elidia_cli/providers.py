@@ -376,6 +376,10 @@ _LABEL_OVERRIDES: Dict[str, str] = {
     "local": "Local endpoint",
     "bedrock": "AWS Bedrock",
     "ollama-cloud": "Ollama Cloud",
+    # models.dev renamed this provider to "SpaceXSI".  Pin the curated name so
+    # the API-key row stays consistent with the OAuth row below instead of
+    # following an upstream rename the picker was never designed around.
+    "xai": "xAI",
     "xai-oauth": "xAI Grok OAuth (SuperGrok / Premium+)",
 }
 

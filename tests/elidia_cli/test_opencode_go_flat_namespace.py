@@ -136,13 +136,23 @@ def _run_switch(raw_input: str, **extra):
 def test_deepseek_v4_flash_stays_on_opencode_go():
     """Regression: ``/model deepseek-v4-flash`` while on opencode-go must
     NOT switch to native deepseek just because deepseek's static catalog
-    also contains that name."""
+    also contains that name.
+
+    The catalog has since renamed the model to ``deepseek-v4.1-flash``, so
+    the switch additionally auto-corrects the id (see the
+    "Auto-corrected" warning in ``elidia_cli/models.py``, which fuzzy-matches
+    against the live catalog).  That is a separate, intended behaviour — the
+    assertion that matters here is that the *provider* does not change.
+    """
     result = _run_switch("deepseek-v4-flash")
     assert result.target_provider == "opencode-go", (
         f"Expected to stay on opencode-go, got {result.target_provider}. "
         f"detect_provider_for_model hijacked the bare name."
     )
-    assert result.new_model == "deepseek-v4-flash"
+    assert result.new_model == "deepseek-v4.1-flash", (
+        f"expected the catalog's current id for the renamed model, "
+        f"got {result.new_model!r}"
+    )
 
 
 def test_deepseek_v4_pro_stays_on_opencode_go():
