@@ -205,3 +205,28 @@ describe('onboarding Anthropic-compatible endpoint', () => {
     expect(setEnvVar).toHaveBeenCalledTimes(1)
   })
 })
+
+const LOCAL_KEY_PLACEHOLDER = 'API key for that endpoint (leave blank for keyless servers)'
+
+describe('onboarding OpenAI-compatible endpoint', () => {
+  it('saves the endpoint key before the base URL', async () => {
+    setProviders([], 'apikey')
+    render(<Picker ctx={ctx} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Local \/ custom endpoint/ }))
+    fireEvent.change(screen.getByPlaceholderText('http://127.0.0.1:8000/v1'), {
+      target: { value: ' https://my-gw.example/v1 ' }
+    })
+    fireEvent.change(screen.getByPlaceholderText(LOCAL_KEY_PLACEHOLDER), {
+      target: { value: ' gw-key-test ' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+
+    await waitFor(() =>
+      expect(setEnvVar.mock.calls).toEqual([
+        ['OPENAI_API_KEY', 'gw-key-test'],
+        ['OPENAI_BASE_URL', 'https://my-gw.example/v1']
+      ])
+    )
+  })
+})

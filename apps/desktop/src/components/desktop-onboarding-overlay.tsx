@@ -118,7 +118,11 @@ const API_KEY_OPTIONS: ApiKeyOption[] = [
     name: 'Local / custom endpoint',
     short: 'self-hosted',
     envKey: 'OPENAI_BASE_URL',
-    description: 'Point Elidia at a local or self-hosted OpenAI-compatible endpoint (vLLM, llama.cpp, Ollama, etc).',
+    keyEnvKey: 'OPENAI_API_KEY',
+    keyPlaceholder: 'API key for that endpoint (leave blank for keyless servers)',
+    providerSlug: 'openai-api',
+    description:
+      'Point Elidia at a local or self-hosted OpenAI-compatible endpoint (vLLM, llama.cpp, Ollama, etc). The endpoint needs an API key to be picked up by onboarding; keyless servers are configured with `elidia model`.',
     docsUrl: 'https://github.com/Elidia-Technology/elidia-agent#bring-your-own-endpoint',
     placeholder: 'http://127.0.0.1:8000/v1'
   },

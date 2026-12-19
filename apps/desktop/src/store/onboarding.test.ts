@@ -228,4 +228,37 @@ describe('saveOnboardingApiKey', () => {
       status: 'confirming_model'
     })
   })
+
+  it('routes an OpenAI-compatible base URL to the openai-api provider', async () => {
+    const api = vi.fn(async ({ path }: { path: string }) => {
+      if (path === '/api/model/options') {
+        return {
+          providers: [
+            { models: ['openrouter-model'], name: 'OpenRouter', slug: 'openrouter' },
+            { models: ['gpt-5.5'], name: 'OpenAI API', slug: 'openai-api' }
+          ]
+        }
+      }
+
+      return { ok: true }
+    })
+
+    installApiMock(api)
+
+    await saveOnboardingApiKey(
+      'OPENAI_BASE_URL',
+      'https://my-gw.example/v1',
+      'Local / custom endpoint',
+      onboardingContext(modelOptionsGateway()),
+      'openai-api'
+    )
+
+    // openai-api is the provider whose resolver honours OPENAI_BASE_URL, so
+    // the base URL saved above actually reaches the wire.
+    expect($desktopOnboarding.get().flow).toMatchObject({
+      currentModel: 'gpt-5.5',
+      providerSlug: 'openai-api',
+      status: 'confirming_model'
+    })
+  })
 })
