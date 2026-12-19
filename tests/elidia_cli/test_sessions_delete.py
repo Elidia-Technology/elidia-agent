@@ -19,7 +19,7 @@ def test_sessions_delete_accepts_unique_id_prefix(monkeypatch, capsys):
         def close(self):
             captured["closed"] = True
 
-    monkeypatch.setattr(elidia_state, "SessionDB", lambda: FakeDB())
+    monkeypatch.setattr(elidia_state, "SessionDB", lambda **_kw: FakeDB())
     monkeypatch.setattr(
         sys,
         "argv",
@@ -51,7 +51,7 @@ def test_sessions_delete_reports_not_found_when_prefix_is_unknown(monkeypatch, c
         def close(self):
             pass
 
-    monkeypatch.setattr(elidia_state, "SessionDB", lambda: FakeDB())
+    monkeypatch.setattr(elidia_state, "SessionDB", lambda **_kw: FakeDB())
     monkeypatch.setattr(
         sys,
         "argv",
@@ -79,7 +79,7 @@ def test_sessions_delete_handles_eoferror_on_confirm(monkeypatch, capsys):
         def close(self):
             pass
 
-    monkeypatch.setattr(elidia_state, "SessionDB", lambda: FakeDB())
+    monkeypatch.setattr(elidia_state, "SessionDB", lambda **_kw: FakeDB())
     monkeypatch.setattr(
         sys, "argv",
         ["elidia", "sessions", "delete", "20260315_092437_c9a6"],
@@ -104,7 +104,7 @@ def test_sessions_prune_handles_eoferror_on_confirm(monkeypatch, capsys):
         def close(self):
             pass
 
-    monkeypatch.setattr(elidia_state, "SessionDB", lambda: FakeDB())
+    monkeypatch.setattr(elidia_state, "SessionDB", lambda **_kw: FakeDB())
     monkeypatch.setattr(
         sys, "argv",
         ["elidia", "sessions", "prune"],

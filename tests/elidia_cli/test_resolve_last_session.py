@@ -40,7 +40,9 @@ def test_resolve_last_session_prefers_last_active_over_started_at(monkeypatch):
     ]
 
     fake_db = _FakeDB(rows)
-    monkeypatch.setattr("elidia_state.SessionDB", lambda: fake_db)
+    # store.factory.create_session_store() builds the store with kwargs
+    # (db_path=, user_id=), so the fake constructor must accept them.
+    monkeypatch.setattr("elidia_state.SessionDB", lambda **_kw: fake_db)
 
     assert _resolve_last_session("cli") == "old_started_recently_active"
     assert fake_db.closed
@@ -85,7 +87,7 @@ def test_search_sessions_exposes_last_active_column(tmp_path, monkeypatch):
 
 
 def test_resolve_last_session_returns_none_when_empty(monkeypatch):
-    monkeypatch.setattr("elidia_state.SessionDB", lambda: _FakeDB([]))
+    monkeypatch.setattr("elidia_state.SessionDB", lambda **_kw: _FakeDB([]))
     assert _resolve_last_session("cli") is None
 
 
@@ -101,7 +103,7 @@ def test_resolve_last_session_closes_db_on_search_error(monkeypatch):
             self.closed = True
 
     db = _FailingDB()
-    monkeypatch.setattr("elidia_state.SessionDB", lambda: db)
+    monkeypatch.setattr("elidia_state.SessionDB", lambda **_kw: db)
 
     assert _resolve_last_session("cli") is None
     assert db.closed is True
@@ -114,7 +116,7 @@ def test_resolve_last_session_falls_back_to_started_at(monkeypatch):
         {"id": "older", "source": "cli", "started_at": 10.0},
         {"id": "newer", "source": "cli", "started_at": 20.0},
     ]
-    monkeypatch.setattr("elidia_state.SessionDB", lambda: _FakeDB(rows))
+    monkeypatch.setattr("elidia_state.SessionDB", lambda **_kw: _FakeDB(rows))
     assert _resolve_last_session("cli") == "newer"
 
 
@@ -153,5 +155,7 @@ def test_resolve_last_session_not_limited_to_newest_started_20(tmp_path, monkeyp
     finally:
         db.close()
 
-    monkeypatch.setattr("elidia_state.SessionDB", lambda: real_session_db(db_path=state_db))
+    monkeypatch.setattr(
+        "elidia_state.SessionDB", lambda **_kw: real_session_db(db_path=state_db)
+    )
     assert _resolve_last_session("cli") == target
