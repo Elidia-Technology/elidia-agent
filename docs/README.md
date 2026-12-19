@@ -35,6 +35,7 @@ Welcome to the Elidia Agent documentation. These guides are also published on th
 
 - [Architecture](architecture.md) — project structure, agent loop, key classes
 - [Contributing](contributing.md) — development setup, PR process, code style
+- [Elidia Agent v3 upgrade report](elidia-v3-upgrade.md) — what each phase delivers, the defects it fixed, and how it was verified
 
 ## Platform-specific
 
