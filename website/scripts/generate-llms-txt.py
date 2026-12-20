@@ -24,12 +24,21 @@ Called from `website/scripts/prebuild.mjs` on every `npm run start` /
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 WEBSITE = SCRIPT_DIR.parent
+REPO_ROOT = WEBSITE.parent
 DOCS = WEBSITE / "docs"
 STATIC = WEBSITE / "static"
+
+# The install one-liner has to name the branch the repo actually publishes on.
+# Hardcoding it here is how the docs drifted onto a `main` branch that does not
+# exist (every such URL 404s). Single source of truth: elidia_constants.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from elidia_constants import DEFAULT_UPDATE_BRANCH  # noqa: E402
 
 SITE_BASE = "https://aiutils.io/elidia"
 
@@ -211,7 +220,7 @@ def emit_llms_index() -> str:
     lines.append("")
     lines.append(
         "Install: `curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/"
-        "elidia-agent/main/scripts/install.sh | bash`  "
+        f"elidia-agent/{DEFAULT_UPDATE_BRANCH}/scripts/install.sh | bash`  "
         "(Linux, macOS, WSL2, Termux)"
     )
     lines.append("")

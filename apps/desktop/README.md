@@ -32,7 +32,7 @@
 Add `--include-desktop` to the [one-line installer](../../README.md#quick-install) and it sets up the agent and builds the desktop app in one go:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash -s -- --include-desktop
+curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash -s -- --include-desktop
 ```
 
 Already have the Elidia CLI? Just run:

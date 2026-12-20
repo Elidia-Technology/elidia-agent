@@ -9,7 +9,7 @@ import pytest
 from elidia_cli.main import cmd_update, PROJECT_ROOT
 
 
-def _make_run_side_effect(branch="main", verify_ok=True, commit_count="0"):
+def _make_run_side_effect(branch="master", verify_ok=True, commit_count="0"):
     """Build a side_effect function for subprocess.run that simulates git commands."""
 
     def side_effect(cmd, **kwargs):
@@ -115,11 +115,11 @@ class TestCmdUpdatePip:
 
 
 class TestCmdUpdateBranchFallback:
-    """cmd_update falls back to main when current branch has no remote counterpart."""
+    """cmd_update falls back to master when current branch has no remote counterpart."""
 
     @patch("shutil.which", return_value=None)
     @patch("subprocess.run")
-    def test_update_falls_back_to_main_when_branch_not_on_remote(
+    def test_update_falls_back_to_default_branch_when_branch_not_on_remote(
         self, mock_run, _mock_which, mock_args, capsys
     ):
         mock_run.side_effect = _make_run_side_effect(
@@ -130,16 +130,18 @@ class TestCmdUpdateBranchFallback:
 
         commands = [" ".join(str(a) for a in c.args[0]) for c in mock_run.call_args_list]
 
-        # rev-list should use origin/main, not origin/fix/stoicneko
-        rev_list_cmds = [c for c in commands if "rev-list" in c]
-        assert len(rev_list_cmds) == 1
-        assert "origin/main" in rev_list_cmds[0]
-        assert "origin/fix/stoicneko" not in rev_list_cmds[0]
+        # rev-list should use origin/master, not origin/fix/stoicneko.
+        # Scope to the update path's call shape (``rev-list HEAD..<ref>
+        # --count``): the startup update banner issues ``rev-list --count
+        # HEAD..origin/<branch>`` from a background thread, which can land
+        # in this mock at any time and is not part of the update logic.
+        rev_list_cmds = [c for c in commands if "rev-list HEAD.." in c]
+        assert rev_list_cmds == ["git rev-list HEAD..origin/master --count"]
 
-        # pull should use main, not fix/stoicneko
+        # pull should use master, not fix/stoicneko
         pull_cmds = [c for c in commands if "pull" in c]
         assert len(pull_cmds) == 1
-        assert "main" in pull_cmds[0]
+        assert "master" in pull_cmds[0]
 
     @patch("shutil.which", return_value=None)
     @patch("subprocess.run")
@@ -147,7 +149,7 @@ class TestCmdUpdateBranchFallback:
         self, mock_run, _mock_which, mock_args, capsys
     ):
         mock_run.side_effect = _make_run_side_effect(
-            branch="main", verify_ok=True, commit_count="2"
+            branch="master", verify_ok=True, commit_count="2"
         )
 
         cmd_update(mock_args)
@@ -156,11 +158,11 @@ class TestCmdUpdateBranchFallback:
 
         rev_list_cmds = [c for c in commands if "rev-list" in c]
         assert len(rev_list_cmds) == 1
-        assert "origin/main" in rev_list_cmds[0]
+        assert "origin/master" in rev_list_cmds[0]
 
         pull_cmds = [c for c in commands if "pull" in c]
         assert len(pull_cmds) == 1
-        assert "main" in pull_cmds[0]
+        assert "master" in pull_cmds[0]
 
     @patch("shutil.which", return_value=None)
     @patch("subprocess.run")
@@ -168,7 +170,7 @@ class TestCmdUpdateBranchFallback:
         self, mock_run, _mock_which, mock_args, capsys
     ):
         mock_run.side_effect = _make_run_side_effect(
-            branch="main", verify_ok=True, commit_count="0"
+            branch="master", verify_ok=True, commit_count="0"
         )
 
         cmd_update(mock_args)
@@ -187,14 +189,14 @@ class TestCmdUpdateBranchFallback:
         self, mock_run, _mock_which, mock_args, capsys
     ):
         """Regression for issue #26172: forks whose local HEAD already matches
-        origin/main must still consult upstream/main before printing
+        origin/master must still consult upstream/master before printing
         "Already up to date!" — otherwise a fork that's caught up to its own
         origin but behind AiUtils/elidia-agent silently misses updates.
         """
         from elidia_cli import main as hm
 
         mock_run.side_effect = _make_run_side_effect(
-            branch="main", verify_ok=True, commit_count="0"
+            branch="master", verify_ok=True, commit_count="0"
         )
 
         with patch.object(
@@ -217,7 +219,7 @@ class TestCmdUpdateBranchFallback:
 
         mock_which.side_effect = {"uv": "/usr/bin/uv", "npm": "/usr/bin/npm"}.get
         mock_run.side_effect = _make_run_side_effect(
-            branch="main", verify_ok=True, commit_count="1"
+            branch="master", verify_ok=True, commit_count="1"
         )
         # The web UI build runs through _run_with_idle_timeout now (issue
         # #33788) so it no longer appears in subprocess.run's call list.
@@ -322,7 +324,7 @@ class TestCmdUpdateBranchFallback:
             mock_sys.stdin.isatty.return_value = False
             mock_sys.stdout.isatty.return_value = False
             mock_run.side_effect = _make_run_side_effect(
-                branch="main", verify_ok=True, commit_count="1"
+                branch="master", verify_ok=True, commit_count="1"
             )
 
             cmd_update(mock_args)
@@ -363,7 +365,7 @@ class TestCmdUpdateMigrationPrompt:
             return_value={"env_added": [], "config_added": [], "warnings": []},
         ) as mock_migrate:
             mock_run.side_effect = _make_run_side_effect(
-                branch="main", verify_ok=True, commit_count="1"
+                branch="master", verify_ok=True, commit_count="1"
             )
 
             cmd_update(mock_args)
@@ -401,7 +403,7 @@ class TestCmdUpdateMigrationPrompt:
             mock_sys.stdin.isatty.return_value = True
             mock_sys.stdout.isatty.return_value = True
             mock_run.side_effect = _make_run_side_effect(
-                branch="main", verify_ok=True, commit_count="1"
+                branch="master", verify_ok=True, commit_count="1"
             )
 
             cmd_update(mock_args)
@@ -428,7 +430,7 @@ class TestCmdUpdateProfileSkillSync:
         from pathlib import Path
 
         mock_run.side_effect = _make_run_side_effect(
-            branch="main", verify_ok=True, commit_count="1"
+            branch="master", verify_ok=True, commit_count="1"
         )
 
         default_p = SimpleNamespace(name="default", path=Path("/fake/.elidia"))
@@ -466,7 +468,7 @@ class TestCmdUpdateProfileSkillSync:
         from pathlib import Path
 
         mock_run.side_effect = _make_run_side_effect(
-            branch="main", verify_ok=True, commit_count="1"
+            branch="master", verify_ok=True, commit_count="1"
         )
 
         default_p = SimpleNamespace(name="default", path=Path("/fake/.elidia"))
@@ -491,7 +493,7 @@ class TestCmdUpdateProfileSkillSync:
 class TestCmdUpdateBranchFlag:
     """``elidia update --branch <name>`` targets the requested branch.
 
-    The CLI default stays 'main'; --branch lets callers pick a different
+    The CLI default stays 'master'; --branch lets callers pick a different
     target without monkey-patching the implementation.
     """
 
@@ -543,21 +545,21 @@ class TestCmdUpdateBranchFlag:
 
         commands = [" ".join(str(a) for a in c.args[0]) for c in mock_run.call_args_list]
 
-        # rev-list must compare against origin/bb/gui, not origin/main
+        # rev-list must compare against origin/bb/gui, not origin/master
         rev_list_cmds = [c for c in commands if "rev-list" in c]
         assert any("origin/bb/gui" in c for c in rev_list_cmds), rev_list_cmds
-        assert not any("origin/main" in c for c in rev_list_cmds), rev_list_cmds
+        assert not any("origin/master" in c for c in rev_list_cmds), rev_list_cmds
 
         # pull must target bb/gui
         pull_cmds = [c for c in commands if "pull" in c and "ff-only" in c]
-        assert any("bb/gui" in c and "main" not in c.split() for c in pull_cmds), pull_cmds
+        assert any("bb/gui" in c and "master" not in c.split() for c in pull_cmds), pull_cmds
 
     @patch("shutil.which", return_value=None)
     @patch("subprocess.run")
-    def test_branch_flag_defaults_to_main_when_none(self, mock_run, _mock_which, capsys):
-        """No --branch (or --branch=None) preserves the historical 'main' default."""
+    def test_branch_flag_defaults_to_master_when_none(self, mock_run, _mock_which, capsys):
+        """No --branch (or --branch=None) preserves the historical 'master' default."""
         mock_run.side_effect = self._branch_side_effect(
-            current_branch="main", target_branch="main", commit_count="0"
+            current_branch="master", target_branch="master", commit_count="0"
         )
         args = SimpleNamespace(branch=None)
 
@@ -565,14 +567,14 @@ class TestCmdUpdateBranchFlag:
 
         commands = [" ".join(str(a) for a in c.args[0]) for c in mock_run.call_args_list]
         rev_list_cmds = [c for c in commands if "rev-list" in c]
-        assert all("origin/main" in c for c in rev_list_cmds), rev_list_cmds
+        assert all("origin/master" in c for c in rev_list_cmds), rev_list_cmds
 
     @patch("shutil.which", return_value=None)
     @patch("subprocess.run")
     def test_branch_flag_switches_from_different_branch(self, mock_run, _mock_which, capsys):
-        """When HEAD is on main and --branch=bb/gui, switch to bb/gui first."""
+        """When HEAD is on master and --branch=bb/gui, switch to bb/gui first."""
         mock_run.side_effect = self._branch_side_effect(
-            current_branch="main", target_branch="bb/gui", commit_count="2"
+            current_branch="master", target_branch="bb/gui", commit_count="2"
         )
         args = SimpleNamespace(branch="bb/gui")
 
@@ -592,7 +594,7 @@ class TestCmdUpdateBranchFlag:
     def test_branch_flag_tracks_remote_when_branch_absent_locally(self, mock_run, _mock_which, capsys):
         """If local lacks the branch but origin has it, fall back to ``checkout -B``."""
         mock_run.side_effect = self._branch_side_effect(
-            current_branch="main",
+            current_branch="master",
             target_branch="bb/gui",
             checkout_fails=True,  # plain checkout fails
             track_fails=False,    # -B from origin/bb/gui succeeds
@@ -614,7 +616,7 @@ class TestCmdUpdateBranchFlag:
     def test_branch_flag_fails_when_branch_missing_everywhere(self, mock_run, _mock_which, capsys):
         """If branch doesn't exist locally OR on origin, exit non-zero with clear error."""
         mock_run.side_effect = self._branch_side_effect(
-            current_branch="main",
+            current_branch="master",
             target_branch="nonexistent",
             checkout_fails=True,
             track_fails=True,
@@ -658,7 +660,7 @@ class TestCmdUpdateCheckBranchFlag:
                                  on origin)
         - ``commit_count``       rev-list count (0 = up-to-date)
         - ``upstream_fetch_ok``  if False, ``git fetch upstream`` fails
-                                 (forces fallback to origin on branch==main)
+                                 (forces fallback to origin on branch==master)
         """
 
         def side_effect(cmd, **kwargs):
@@ -688,7 +690,7 @@ class TestCmdUpdateCheckBranchFlag:
     def test_check_branch_compares_against_named_origin_branch(
         self, mock_run, _mock_method, capsys
     ):
-        """--check --branch bb/gui compares against origin/bb/gui, never origin/main."""
+        """--check --branch bb/gui compares against origin/bb/gui, never origin/master."""
         mock_run.side_effect = self._check_side_effect(
             target_branch="bb/gui", verify_ok=True, commit_count="2"
         )
@@ -697,14 +699,14 @@ class TestCmdUpdateCheckBranchFlag:
         cmd_update(args)
 
         commands = [" ".join(str(a) for a in c.args[0]) for c in mock_run.call_args_list]
-        # Non-main branch skips upstream probe entirely.
+        # Non-master branch skips upstream probe entirely.
         assert not any("fetch" in c and "upstream" in c for c in commands), commands
         # Verify and rev-list both target origin/bb/gui.
         verify_cmds = [c for c in commands if "rev-parse" in c and "--verify" in c]
         assert any("origin/bb/gui" in c for c in verify_cmds), verify_cmds
         rev_list_cmds = [c for c in commands if "rev-list" in c]
         assert any("origin/bb/gui" in c for c in rev_list_cmds), rev_list_cmds
-        assert not any("origin/main" in c for c in rev_list_cmds), rev_list_cmds
+        assert not any("origin/master" in c for c in rev_list_cmds), rev_list_cmds
 
     @patch("elidia_cli.config.detect_install_method", return_value="git")
     @patch("subprocess.run")
@@ -739,12 +741,12 @@ class TestCmdUpdateCheckBranchFlag:
 
     @patch("elidia_cli.config.detect_install_method", return_value="git")
     @patch("subprocess.run")
-    def test_check_default_main_still_prefers_upstream(
+    def test_check_default_branch_still_prefers_upstream(
         self, mock_run, _mock_method, capsys
     ):
         """No --branch (or --branch=None) preserves the upstream-then-origin probe."""
         mock_run.side_effect = self._check_side_effect(
-            target_branch="main", verify_ok=True, commit_count="0"
+            target_branch="master", verify_ok=True, commit_count="0"
         )
         args = SimpleNamespace(check=True, branch=None)
 
@@ -753,9 +755,9 @@ class TestCmdUpdateCheckBranchFlag:
         commands = [" ".join(str(a) for a in c.args[0]) for c in mock_run.call_args_list]
         # Should have tried upstream first.
         assert any("fetch" in c and "upstream" in c for c in commands), commands
-        # Compare ref is upstream/main (upstream fetch succeeded).
+        # Compare ref is upstream/master (upstream fetch succeeded).
         rev_list_cmds = [c for c in commands if "rev-list" in c]
-        assert any("upstream/main" in c for c in rev_list_cmds), rev_list_cmds
+        assert any("upstream/master" in c for c in rev_list_cmds), rev_list_cmds
 
     @patch("elidia_cli.config.detect_install_method", return_value="pip")
     @patch("elidia_cli.banner.check_via_pypi", return_value=0)
@@ -763,7 +765,7 @@ class TestCmdUpdateCheckBranchFlag:
     def test_check_branch_warns_on_pypi_install(
         self, mock_run, _mock_pypi, _mock_method, capsys
     ):
-        """PyPI install + --branch=<non-main> surfaces a warning instead of silent drop."""
+        """PyPI install + --branch=<non-master> surfaces a warning instead of silent drop."""
         args = SimpleNamespace(check=True, branch="bb/gui")
 
         cmd_update(args)
@@ -774,15 +776,15 @@ class TestCmdUpdateCheckBranchFlag:
 
 
 class TestCmdUpdateZipBranchRefusal:
-    """``elidia update --branch=<non-main>`` must refuse on the ZIP fallback path.
+    """``elidia update --branch=<non-master>`` must refuse on the ZIP fallback path.
 
-    The ZIP fallback hard-codes a GitHub archive URL for main.zip; honoring
+    The ZIP fallback hard-codes a GitHub archive URL for master.zip; honoring
     --branch arbitrarily would require remote-branch existence checks the
     fallback can't easily do. Refusing is the right move — silently lying
     about which branch got installed is the bug --branch was meant to prevent.
     """
 
-    def test_zip_fallback_refuses_non_main_branch(self, capsys):
+    def test_zip_fallback_refuses_non_default_branch(self, capsys):
         from elidia_cli.main import _update_via_zip
 
         args = SimpleNamespace(branch="bb/gui")

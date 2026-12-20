@@ -1233,11 +1233,11 @@ elidia update [--check] [--backup] [--restart-gateway]
 
 拉取最新的 `elidia-agent` 代码并在 venv 中重新安装依赖，然后重新运行安装后 hook（MCP 服务器、skill 同步、补全安装）。可在运行中的安装上安全执行。
 
-**pip 安装：** `elidia update` 自动检测基于 pip 的安装——查询 PyPI 获取最新版本并运行 `pip install --upgrade elidia-agent`，而非 `git pull`。PyPI 发布跟踪标记版本（主要/次要版本），而非 `main` 上的每个 commit。使用 `--check` 查看是否有更新的 PyPI 版本可用，而不安装。
+**pip 安装：** `elidia update` 自动检测基于 pip 的安装——查询 PyPI 获取最新版本并运行 `pip install --upgrade elidia-agent`，而非 `git pull`。PyPI 发布跟踪标记版本（主要/次要版本），而非 `master` 上的每个 commit。使用 `--check` 查看是否有更新的 PyPI 版本可用，而不安装。
 
 | 选项 | 说明 |
 |--------|-------------|
-| `--check` | 并排打印当前 commit 和最新 `origin/main` commit，同步时退出码为 0，落后时为 1。不拉取、不安装、不重启任何内容。 |
+| `--check` | 并排打印当前 commit 和最新 `origin/master` commit，同步时退出码为 0，落后时为 1。不拉取、不安装、不重启任何内容。 |
 | `--backup` | 在拉取前创建 `ELIDIA_HOME` 的带标签预更新快照（config、auth、会话、skill、配对数据）。默认**关闭**——之前的始终备份行为在大型主目录上每次更新会增加数分钟。通过 `config.yaml` 中的 `update.backup: true` 永久开启。 |
 | `--restart-gateway` | 成功更新后重启正在运行的 gateway 服务。如果安装了多个 profile，隐含 `--all` 语义。 |
 

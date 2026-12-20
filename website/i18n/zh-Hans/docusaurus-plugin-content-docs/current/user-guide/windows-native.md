@@ -20,7 +20,7 @@ Elidia 可在 Windows 10 和 Windows 11 上原生运行——无需 WSL、Cygwin
 打开 **PowerShell**（或 Windows Terminal）并运行：
 
 ```powershell
-iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.ps1)
+iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1)
 ```
 
 无需管理员权限。安装程序会写入 `%LOCALAPPDATA%\elidia\`，并将 `elidia` 添加到你的**用户 PATH**——安装完成后打开新终端即可使用。
@@ -28,12 +28,12 @@ iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/s
 **安装程序选项**（需要使用 scriptblock 形式传递参数）：
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.ps1))) -NoVenv -SkipSetup -Branch main
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1))) -NoVenv -SkipSetup -Branch master
 ```
 
 | 参数 | 默认值 | 用途 |
 |---|---|---|
-| `-Branch` | `main` | 克隆指定分支（用于测试 PR） |
+| `-Branch` | `master` | 克隆指定分支（用于测试 PR） |
 | `-Commit` | 未设置 | 将安装固定到指定 commit SHA（覆盖 `-Branch`） |
 | `-Tag` | 未设置 | 将安装固定到指定 git tag（如 `v0.14.0`） |
 | `-NoVenv` | 关闭 | 跳过 venv 创建（高级用法——由你自行管理 Python） |

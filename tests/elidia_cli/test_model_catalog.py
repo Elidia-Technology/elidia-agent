@@ -181,9 +181,11 @@ class TestFallbackChain:
     """
 
     PRIMARY = "https://share.aiutils.io/elidia-hermes/model-catalog.json"
+    # The repo ships on ``master`` (there is no ``main`` branch), so the
+    # published-manifest fallback must point there — ``main`` 404s.
     FALLBACK = (
         "https://raw.githubusercontent.com/Elidia-Technology/elidia-agent"
-        "/main/website/static/api/model-catalog.json"
+        "/master/website/static/api/model-catalog.json"
     )
 
     def test_uses_primary_when_it_succeeds(self, isolated_home):
@@ -254,6 +256,22 @@ class TestFallbackChain:
 
         assert result == manifest
         assert self.FALLBACK in calls
+
+
+class TestFallbackTargetsShippedBranch:
+    def test_fallback_urls_use_the_shipped_branch(self):
+        """The fallback must target the branch the repo publishes on.
+
+        ``DEFAULT_UPDATE_BRANCH`` is the single source of truth; a fallback
+        URL pinned to a nonexistent branch silently 404s and leaves the
+        model picker on a stale cache forever.
+        """
+        from elidia_cli import model_catalog
+        from elidia_constants import DEFAULT_UPDATE_BRANCH
+
+        assert model_catalog.DEFAULT_CATALOG_FALLBACK_URLS
+        for url in model_catalog.DEFAULT_CATALOG_FALLBACK_URLS:
+            assert f"/{DEFAULT_UPDATE_BRANCH}/" in url, url
 
 
 class TestCuratedAccessors:

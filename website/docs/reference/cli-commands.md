@@ -1431,7 +1431,7 @@ elidia update [--gateway] [--check] [--no-backup] [--backup] [--yes]
 
 Pulls the latest `elidia-agent` code and reinstalls dependencies in your venv, then re-runs the post-install hooks (MCP servers, skills sync, completion install). Safe to run on a live install.
 
-**pip installs:** `elidia update` detects pip-based installations automatically — it queries PyPI for the latest release and runs `pip install --upgrade elidia-agent` instead of `git pull`. PyPI releases track tagged versions (major/minor releases), not every commit on `main`. Use `--check` to see if a newer PyPI release is available without installing.
+**pip installs:** `elidia update` detects pip-based installations automatically — it queries PyPI for the latest release and runs `pip install --upgrade elidia-agent` instead of `git pull`. PyPI releases track tagged versions (major/minor releases), not every commit on `master`. Use `--check` to see if a newer PyPI release is available without installing.
 
 | Option | Description |
 |--------|-------------|

@@ -744,6 +744,11 @@ def _handle_create(args: dict, **kw) -> str:
     # ACP (which sets ELIDIA_SESSION_ID before invoking tools). NULL on
     # CLI / dashboard paths and on legacy hosts that don't set the env.
     session_id = args.get("session_id") or get_session_env("ELIDIA_SESSION_ID")
+    # ``get_session_env`` returns "" when nothing set the var. An empty
+    # string is not a session — the column contract is NULL for "no
+    # session", and a stored "" makes every session filter match it.
+    if isinstance(session_id, str):
+        session_id = session_id.strip() or None
     priority = args.get("priority")
     # Resolve workspace. If the caller passed one explicitly, honor it.
     # Otherwise, a dispatcher-spawned worker (ELIDIA_KANBAN_TASK set)

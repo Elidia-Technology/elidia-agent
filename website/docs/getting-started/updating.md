@@ -16,11 +16,11 @@ Update to the latest version with a single command:
 elidia update
 ```
 
-This pulls the latest code from `main`, updates dependencies, and prompts you to configure any new options that were added since your last update.
+This pulls the latest code from `master`, updates dependencies, and prompts you to configure any new options that were added since your last update.
 
 ### pip installs
 
-PyPI releases track **tagged versions** (major and minor releases), not every commit on `main`. Check for updates and upgrade with:
+PyPI releases track **tagged versions** (major and minor releases), not every commit on `master`. Check for updates and upgrade with:
 
 ```bash
 elidia update --check    # see if a newer release is on PyPI
@@ -42,7 +42,7 @@ pip install --upgrade elidia-agent    # or: uv pip install --upgrade elidia-agen
 When you run `elidia update`, the following steps occur:
 
 1. **Pairing-data snapshot** — a lightweight pre-update state snapshot is saved (covers `~/.elidia/pairing/`, Feishu comment rules, and other state files that get modified at runtime). Recoverable via the snapshot restore flow described under [Snapshots and rollback](../user-guide/checkpoints-and-rollback.md), or by extracting the most recent quick-snapshot zip Elidia wrote next to your `~/.elidia/` directory.
-2. **Git pull** — pulls the latest code from the `main` branch and updates submodules
+2. **Git pull** — pulls the latest code from the `master` branch and updates submodules
 3. **Post-pull syntax validation + auto-rollback** — after the pull, Elidia compiles the eight critical files every `elidia` invocation imports at startup. If any fails to parse (e.g. an orphan merge-conflict marker, an accidentally truncated file), Elidia runs `git reset --hard <pre-pull-sha>` to roll the install back so your shell stays bootable. Re-run `elidia update` once the upstream fix lands.
 4. **Dependency install** — runs `uv pip install -e ".[all]"` to pick up new or changed dependencies
 5. **Config migration** — detects new config options added since your version and prompts you to set them
@@ -50,18 +50,18 @@ When you run `elidia update`, the following steps occur:
 
 ### Updating against a non-default branch: `--branch`
 
-By default `elidia update` tracks `origin/main`. Pass `--branch <name>` to update against a different branch — useful for QA channels, feature branches, or release-candidate testing:
+By default `elidia update` tracks `origin/master`. Pass `--branch <name>` to update against a different branch — useful for QA channels, feature branches, or release-candidate testing:
 
 ```bash
 elidia update --branch release-candidate
 elidia update --check --branch experimental   # preview behindness only
 ```
 
-If your local checkout is on a different branch, Elidia auto-stashes any uncommitted work, switches HEAD to the target branch, and then pulls. Branches that don't exist locally are auto-tracked from `origin/<name>` (`git checkout -B <name> origin/<name>`). Branches that don't exist anywhere fail cleanly — your stashed changes are restored before exit so you're never stranded in a weird state. The `main`-only fork-upstream sync logic is automatically skipped on non-`main` branches.
+If your local checkout is on a different branch, Elidia auto-stashes any uncommitted work, switches HEAD to the target branch, and then pulls. Branches that don't exist locally are auto-tracked from `origin/<name>` (`git checkout -B <name> origin/<name>`). Branches that don't exist anywhere fail cleanly — your stashed changes are restored before exit so you're never stranded in a weird state. The `master`-only fork-upstream sync logic is automatically skipped on non-`master` branches.
 
 ### Preview-only: `elidia update --check`
 
-Want to know if an update is available before pulling? Run `elidia update --check` — for git installs it fetches and compares commits against `origin/main`; for pip installs it queries PyPI for the latest release. No files are modified, no gateway is restarted. Useful in scripts and cron jobs that gate on "is there an update".
+Want to know if an update is available before pulling? Run `elidia update --check` — for git installs it fetches and compares commits against `origin/master`; for pip installs it queries PyPI for the latest release. No files are modified, no gateway is restarted. Useful in scripts and cron jobs that gate on "is there an update".
 
 ### Full pre-update backup: `--backup`
 

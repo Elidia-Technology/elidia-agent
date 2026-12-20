@@ -196,13 +196,19 @@ class TestFindAgentBrowser:
                 return False
             return original_path_exists(self)
 
+        # The not-found contract under test is the search path. Without this
+        # patch the fallback below it (`elidia_cli.dep_ensure.ensure_dependency`
+        # → `scripts/install.sh`) runs a real installer, which turns a fast unit
+        # test into an install/network test and can blow the 30s per-test cap
+        # under load.
         with patch("shutil.which", return_value=None), \
              patch("os.path.isdir", return_value=False), \
              patch.object(Path, "exists", mock_path_exists), \
              patch(
                  "tools.browser_tool._discover_homebrew_node_dirs",
                  return_value=[],
-             ):
+             ), \
+             patch("elidia_cli.dep_ensure.ensure_dependency", return_value=False):
             with pytest.raises(FileNotFoundError, match="agent-browser CLI not found"):
                 _find_agent_browser()
 
