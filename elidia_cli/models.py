@@ -2045,6 +2045,41 @@ def _merge_with_models_dev(provider: str, curated: list[str]) -> list[str]:
     return merged
 
 
+def truncate_keeping_curated_floor(
+    provider: Optional[str], model_ids: list[str], max_models: Optional[int],
+) -> list[str]:
+    """Cap a picker list without dropping the provider's curated floor.
+
+    :func:`_merge_with_models_dev` returns models.dev entries first and the
+    curated-only entries after them. Once models.dev lists more models than
+    the picker cap (opencode-go reached 61 against a 50 cap), a plain
+    ``model_ids[:max_models]`` slice silently hides every curated-only entry —
+    the very models that exist so a known-good choice stays reachable when the
+    live catalog is incomplete or unreachable.
+
+    Keeps the first ``max_models`` entries and swaps the tail for any
+    curated-only entry that fell past the cut, preserving order.
+    """
+    if not max_models or max_models <= 0 or len(model_ids) <= max_models:
+        return list(model_ids)
+    normalized = normalize_provider(provider) or (provider or "")
+    # Only providers whose catalog is curated-plus-models.dev carry the
+    # "floor is always reachable" contract. For everyone else the live list
+    # is authoritative and a curated name it omits must stay omitted.
+    if normalized not in _MODELS_DEV_PREFERRED:
+        return list(model_ids[:max_models])
+    curated = _PROVIDER_MODELS.get(normalized, [])
+    if not curated:
+        return list(model_ids[:max_models])
+    curated_keys = {str(mid).lower() for mid in curated}
+    head = list(model_ids[:max_models])
+    rescued = [mid for mid in model_ids[max_models:] if str(mid).lower() in curated_keys]
+    if not rescued:
+        return head
+    keep = head[: max(0, max_models - len(rescued))]
+    return keep + rescued
+
+
 def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) -> list[str]:
     """Return the best known model catalog for a provider.
 

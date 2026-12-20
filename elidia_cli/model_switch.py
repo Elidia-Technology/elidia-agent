@@ -1152,6 +1152,7 @@ def list_authenticated_providers(
     from elidia_cli.models import (
         OPENROUTER_MODELS, _PROVIDER_MODELS,
         _MODELS_DEV_PREFERRED, _merge_with_models_dev, cached_provider_model_ids,
+        truncate_keeping_curated_floor,
         get_curated_elidia_model_ids,
     )
 
@@ -1339,7 +1340,7 @@ def list_authenticated_providers(
             if elidia_id in _MODELS_DEV_PREFERRED:
                 model_ids = _merge_with_models_dev(elidia_id, model_ids)
         total = len(model_ids)
-        top = model_ids[:max_models]
+        top = truncate_keeping_curated_floor(elidia_id, model_ids, max_models)
 
         slug = elidia_id
         pinfo = _mdev_pinfo(mdev_id)
@@ -1502,7 +1503,7 @@ def list_authenticated_providers(
                 if elidia_slug in _MODELS_DEV_PREFERRED:
                     model_ids = _merge_with_models_dev(elidia_slug, model_ids)
         total = len(model_ids)
-        top = model_ids[:max_models]
+        top = truncate_keeping_curated_floor(elidia_slug, model_ids, max_models)
 
         results.append({
             "slug": elidia_slug,
