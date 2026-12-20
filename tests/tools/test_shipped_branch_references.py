@@ -62,6 +62,10 @@ DEAD_WORKFLOW_REF_PATTERNS = (
     "origin/main",
     "HEAD:main",
     "'AiUtils/elidia-agent'",
+    # A container-registry path must sit in the repository's own namespace;
+    # ``ghcr.io/aiutils/...`` is a GitHub org that does not exist, so every
+    # arm64 cache write to it was denied.
+    "ghcr.io/aiutils/",
 )
 
 
@@ -204,6 +208,12 @@ def test_the_workflow_guard_detects_the_defects_it_sweeps():
     assert _dead_refs_in("git push origin HEAD:main")
     assert _dead_refs_in("git rebase origin/main")
     assert _dead_refs_in("if: github.repository == 'AiUtils/elidia-agent'")
+    assert _dead_refs_in(
+        "cache-to: type=registry,ref=ghcr.io/aiutils/elidia-agent:buildcache-arm64,mode=max"
+    )
+    assert not _dead_refs_in(
+        "cache-to: type=registry,ref=${{ steps.cache-ref.outputs.ref }},mode=max"
+    )
     # A superset trigger that includes the shipped branch is legitimate.
     assert not _dead_refs_in("    branches: [main, master]")
     assert not _dead_refs_in("    branches: [master]")
