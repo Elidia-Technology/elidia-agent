@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   check-freshness:
-    if: github.repository == 'AiUtils/elidia-agent'
+    if: github.repository == 'Elidia-Technology/elidia-agent'
     runs-on: ubuntu-latest
     steps:
       - name: Probe live index

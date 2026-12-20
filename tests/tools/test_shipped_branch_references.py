@@ -13,6 +13,7 @@ that branch name. These tests fail if a URL drifts away from it, so the
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,25 @@ SKIP_PARTS = {".git", ".venv", "node_modules", "web_dist", "__pycache__", ".pyte
 BROKEN_URL_PATTERNS = (
     "Elidia-Technology/elidia-agent/main/",
     "Elidia-Technology/elidia-agent-cli-v2/main/",
+)
+
+WORKFLOWS = ROOT / ".github" / "workflows"
+
+# The repository the workflows actually run in (the GitHub remote of this
+# clone). Several workflows gated their jobs on ``github.repository ==
+# 'AiUtils/elidia-agent'`` — a repository that does not exist — so those jobs
+# were skipped on every run.
+PUBLISH_REPO = "Elidia-Technology/elidia-agent"
+
+# Ref/trigger spellings that pin a workflow to a branch. ``main`` does not
+# exist on either published repository, so a workflow using one never runs
+# (or, for ``HEAD:main``, never pushes).
+DEAD_WORKFLOW_REF_PATTERNS = (
+    "refs/heads/main",
+    "branches: [main]",
+    "origin/main",
+    "HEAD:main",
+    "'AiUtils/elidia-agent'",
 )
 
 
@@ -123,3 +143,69 @@ def test_install_docs_point_at_shipped_branch(rel):
     text = (ROOT / rel).read_text(encoding="utf-8")
     expected = f"Elidia-Technology/elidia-agent/{DEFAULT_UPDATE_BRANCH}/scripts/install."
     assert expected in text, f"{rel} does not reference {expected}"
+
+
+def _workflow_files() -> list[Path]:
+    """Every GitHub Actions workflow shipped by this repo."""
+    return sorted(WORKFLOWS.glob("*.yml")) + sorted(WORKFLOWS.glob("*.yaml"))
+
+
+def _dead_refs_in(text: str) -> list[str]:
+    """Return the branch/repo spellings in ``text`` that can never match."""
+    return [pattern for pattern in DEAD_WORKFLOW_REF_PATTERNS if pattern in text]
+
+
+def test_no_workflow_is_pinned_to_the_nonexistent_main_branch():
+    """A workflow triggering on (or pushing to) ``main`` never runs on this repo.
+
+    ``docker-publish.yml`` and ``nix-lockfile-fix.yml`` both triggered on
+    ``main``, so the Docker image and the Nix lockfile refresh silently never
+    happened. The published images are tagged after the branch too, so a stale
+    ``:main`` tag would also publish something nobody pulls.
+    """
+    offenders = {}
+    for path in _workflow_files():
+        hits = _dead_refs_in(path.read_text(encoding="utf-8", errors="ignore"))
+        if hits:
+            offenders[str(path.relative_to(ROOT))] = hits
+    assert offenders == {}, (
+        f"These workflows are pinned to branch/repo spellings that do not "
+        f"exist on {PUBLISH_REPO}; use '{DEFAULT_UPDATE_BRANCH}': {offenders}"
+    )
+
+
+def test_every_workflow_gate_names_the_real_repository():
+    """``github.repository == '...'`` guards must name this repo, not a ghost one."""
+    gate = re.compile(r"github\.repository == '([^']+)'")
+    offenders = {}
+    for path in _workflow_files():
+        wrong = {
+            match
+            for match in gate.findall(path.read_text(encoding="utf-8", errors="ignore"))
+            if match != PUBLISH_REPO
+        }
+        if wrong:
+            offenders[str(path.relative_to(ROOT))] = sorted(wrong)
+    assert offenders == {}, (
+        f"These workflows gate on a repository other than {PUBLISH_REPO}, so "
+        f"their jobs are skipped on every run: {offenders}"
+    )
+
+
+def test_the_workflow_guard_detects_the_defects_it_sweeps():
+    """Mutation check for the two workflow sweeps above.
+
+    Without this, both sweeps would pass if their patterns were mistyped —
+    the failure mode that let the ``.mdx`` homepage slip through the first
+    version of this file.
+    """
+    assert _dead_refs_in("on:\n  push:\n    branches: [main]\n")
+    assert _dead_refs_in("if: github.ref == 'refs/heads/main'")
+    assert _dead_refs_in("git push origin HEAD:main")
+    assert _dead_refs_in("git rebase origin/main")
+    assert _dead_refs_in("if: github.repository == 'AiUtils/elidia-agent'")
+    # A superset trigger that includes the shipped branch is legitimate.
+    assert not _dead_refs_in("    branches: [main, master]")
+    assert not _dead_refs_in("    branches: [master]")
+    assert not _dead_refs_in("git push origin HEAD:master")
+
