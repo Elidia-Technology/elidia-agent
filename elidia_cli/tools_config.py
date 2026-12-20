@@ -80,6 +80,7 @@ CONFIGURABLE_TOOLSETS = [
     ("discord_admin",   "🛡️  Discord Server Admin",    "list channels/roles, pin, assign roles"),
     ("yuanbao",          "🤖 Yuanbao",                  "group info, member queries, DM"),
     ("computer_use",     "🖱️  Computer Use (macOS)",     "background desktop control via cua-driver"),
+    ("aiutils",          "🛠️ AiUtils Developer API", "aiutils_model_catalog, aiutils_generate, aiutils_files, aiutils_rag_search"),
 ]
 
 # Toolsets that are OFF by default for new installs.
@@ -529,6 +530,7 @@ TOOL_CATEGORIES = {
 TOOLSET_ENV_REQUIREMENTS = {
     "vision":     [("OPENROUTER_API_KEY",   "https://openrouter.ai/keys")],
     "moa":        [("OPENROUTER_API_KEY",   "https://openrouter.ai/keys")],
+    "aiutils":     [("AIUTILS_API_KEY",   "https://developer.aiutils.io/keys")],
 }
 
 

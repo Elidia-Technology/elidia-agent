@@ -1120,36 +1120,6 @@ def switch_model(
 # Authenticated providers listing (for /model no-args display)
 # ---------------------------------------------------------------------------
 
-def _truncate_keeping_floor(
-    model_ids: list, floor_ids: list, limit: int
-) -> list:
-    """Truncate ``model_ids`` to ``limit`` without dropping the curated floor.
-
-    ``_merge_with_models_dev`` appends curated-only entries after the
-    models.dev catalog.  Once that catalog is larger than the picker window,
-    a plain ``model_ids[:limit]`` silently cut the floor off — the curated
-    models a provider promises disappeared from ``/model``.  Floor members
-    are kept at their original relative position and the remaining slots are
-    filled with the newest catalog entries, preserving order either way.
-    """
-    if limit <= 0:
-        return []
-    if len(model_ids) <= limit:
-        return list(model_ids)
-    floor_lower = {str(m).lower() for m in floor_ids}
-    floor_indexes = [
-        i for i, m in enumerate(model_ids) if str(m).lower() in floor_lower
-    ]
-    if not floor_indexes or len(floor_indexes) >= limit:
-        return list(model_ids[:limit])
-    keep = set(floor_indexes)
-    for i in range(len(model_ids)):
-        if len(keep) >= limit:
-            break
-        keep.add(i)
-    return [m for i, m in enumerate(model_ids) if i in keep][:limit]
-
-
 def list_authenticated_providers(
     current_provider: str = "",
     current_base_url: str = "",
@@ -1185,6 +1155,7 @@ def list_authenticated_providers(
     from elidia_cli.models import (
         OPENROUTER_MODELS, _PROVIDER_MODELS,
         _MODELS_DEV_PREFERRED, _merge_with_models_dev, cached_provider_model_ids,
+        truncate_keeping_curated_floor,
         get_curated_elidia_model_ids,
     )
 
@@ -1372,7 +1343,7 @@ def list_authenticated_providers(
             if elidia_id in _MODELS_DEV_PREFERRED:
                 model_ids = _merge_with_models_dev(elidia_id, model_ids)
         total = len(model_ids)
-        top = _truncate_keeping_floor(model_ids, curated.get(elidia_id, []), max_models)
+        top = truncate_keeping_curated_floor(elidia_id, model_ids, max_models)
 
         slug = elidia_id
         pinfo = _mdev_pinfo(mdev_id)
@@ -1535,11 +1506,7 @@ def list_authenticated_providers(
                 if elidia_slug in _MODELS_DEV_PREFERRED:
                     model_ids = _merge_with_models_dev(elidia_slug, model_ids)
         total = len(model_ids)
-        top = _truncate_keeping_floor(
-            model_ids,
-            curated.get(elidia_slug, []) or curated.get(pid, []),
-            max_models,
-        )
+        top = truncate_keeping_curated_floor(elidia_slug, model_ids, max_models)
 
         results.append({
             "slug": elidia_slug,

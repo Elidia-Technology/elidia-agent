@@ -60,15 +60,28 @@ def test_opencode_go_not_appears_when_no_creds():
         assert opencode_go is None, "opencode-go should not appear without credentials"
 
 
-def test_truncation_keeps_the_curated_floor():
-    """A catalog larger than the picker window must not cut the floor off."""
-    from elidia_cli.model_switch import _truncate_keeping_floor
+def _preferred_provider(monkeypatch, name, floor):
+    """Register ``name`` as a curated-plus-models.dev provider with ``floor``."""
+    import elidia_cli.models as models
 
-    catalog = [f"md-{i}" for i in range(60)]
+    monkeypatch.setitem(models._PROVIDER_MODELS, name, list(floor))
+    monkeypatch.setattr(
+        models,
+        "_MODELS_DEV_PREFERRED",
+        set(models._MODELS_DEV_PREFERRED) | {name},
+    )
+
+
+def test_truncation_keeps_the_curated_floor(monkeypatch):
+    """A catalog larger than the picker window must not cut the floor off."""
+    from elidia_cli.models import truncate_keeping_curated_floor
+
     floor = ["glm-5", "kimi-k2.6"]
+    _preferred_provider(monkeypatch, "fake-floor-provider", floor)
+    catalog = [f"md-{i}" for i in range(60)]
     merged = catalog + floor
 
-    top = _truncate_keeping_floor(merged, floor, 50)
+    top = truncate_keeping_curated_floor("fake-floor-provider", merged, 50)
 
     assert len(top) == 50
     assert set(floor) <= set(top)
@@ -77,10 +90,39 @@ def test_truncation_keeps_the_curated_floor():
     assert top == catalog[:48] + floor
 
 
-def test_truncation_is_a_noop_for_short_lists():
-    from elidia_cli.model_switch import _truncate_keeping_floor
+def test_truncation_keeps_the_whole_floor_when_members_straddle_the_cut(
+    monkeypatch,
+):
+    """Floor members inside the window must survive rescuing members past it.
+
+    opencode-go's merged catalog is larger than the 50-model picker cap and
+    has floor entries on both sides of the cut.  A rescue that only swaps the
+    tail for the entries past the cut shortens the head by the rescued count
+    and silently drops a floor member sitting inside the window.
+    """
+    from elidia_cli.models import truncate_keeping_curated_floor
+
+    floor = [f"c-{i}" for i in range(11)]
+    _preferred_provider(monkeypatch, "fake-floor-provider", floor)
+    head = [f"md-{i}" for i in range(49)]
+    head.insert(40, "c-0")
+    merged = head + floor[1:]  # 60 entries, 11 of them floor members
+
+    top = truncate_keeping_curated_floor("fake-floor-provider", merged, 50)
+
+    assert len(top) == 50
+    assert set(floor) <= set(top)
+
+
+def test_truncation_is_a_noop_for_short_lists(monkeypatch):
+    from elidia_cli.models import truncate_keeping_curated_floor
+
+    _preferred_provider(monkeypatch, "fake-floor-provider", ["b"])
+    _preferred_provider(monkeypatch, "wide-floor-provider", ["a", "b", "c"])
 
     ids = ["a", "b", "c"]
-    assert _truncate_keeping_floor(ids, ["b"], 50) == ids
-    assert _truncate_keeping_floor(ids, [], 2) == ["a", "b"]
-    assert _truncate_keeping_floor(ids, ["a", "b", "c"], 2) == ["a", "b"]
+    assert truncate_keeping_curated_floor("fake-floor-provider", ids, 50) == ids
+    # No curated list for this provider -> the plain head slice wins.
+    assert truncate_keeping_curated_floor("no-floor-provider", ids, 2) == ["a", "b"]
+    # The floor alone fills the cap -> the plain head slice wins too.
+    assert truncate_keeping_curated_floor("wide-floor-provider", ids, 2) == ["a", "b"]

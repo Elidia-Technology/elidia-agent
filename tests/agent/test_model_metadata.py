@@ -949,7 +949,11 @@ class TestStripProviderPrefix:
             mock_ep.return_value = {"qwen3.5:27b": {"context_length": 32768}}
             result = get_model_context_length(
                 "qwen3.5:27b",
-                base_url="http://localhost:11434/v1",
+                # 127.0.0.1:9999, not localhost:11434 — any ``localhost`` URL is
+                # now mapped to the gpu-api provider, which makes
+                # ``_is_known_provider_base_url`` true and skips the
+                # custom-endpoint probe this test exists to exercise.
+                base_url="http://127.0.0.1:9999/v1",
             )
         assert result == 32768
 

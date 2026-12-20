@@ -797,6 +797,35 @@ platform_toolsets:
 #     env:
 #       GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_..."
 #
+#   # rea — reverse-engineering agent (MIT, `npx rea-agents`).
+#   # OFF by default. This is a SENSITIVE capability: uncomment only if you are
+#   # prepared to analyze binaries you own or are explicitly authorized to
+#   # analyze, in compliance with applicable law (e.g. DMCA §1201, EU Copyright
+#   # Directive Art 6, India Copyright Act §52 / IT Act) and the target's
+#   # licence terms. Native analysis needs Ghidra (open-source) or a commercial
+#   # disassembler (Hopper / IDA / Kuna) on this machine. The `rea` optional
+#   # skill (optional-skills/security/rea/) enforces an authorization gate and
+#   # renders a conscious-use disclaimer before any analysis. Local-only.
+#   rea:
+#     command: npx
+#     args: ["-y", "rea-agents"]
+#     timeout: 300            # reverse engineering is slower than a typical call
+#
+#   # apify — Apify Actors as MCP tools (MIT, `apify/apify-mcp-server`).
+#   # OFF by default: uncomment only if you have an Apify account and want to run
+#   # hosted Actors (web scraping / crawling / data extraction pipelines) from
+#   # MCP. Actor runs are billed to the Apify account per-run (usage-based).
+#   # REQUIRED: APIFY_TOKEN env var (the account token) — never hardcode it.
+#   # The `apify-mcp` optional skill (optional-skills/mcp/apify-mcp/) documents
+#   # usage and scope limits. Complements `playwright-cli` (local deterministic
+#   # browser automation) rather than replacing it.
+#   apify:
+#     command: npx
+#     args: ["-y", "apify-mcp-server"]
+#     env:
+#       APIFY_TOKEN: "<user-supplied-token>"
+#     timeout: 300            # hosted Actor runs can be slower than a typical call
+#
 # Sampling (server-initiated LLM requests) — enabled by default.
 # Per-server config under the 'sampling' key:
 #   analysis:

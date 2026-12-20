@@ -40,6 +40,8 @@ def test_resolve_last_session_prefers_last_active_over_started_at(monkeypatch):
     ]
 
     fake_db = _FakeDB(rows)
+    # store.factory.create_session_store() builds the store with kwargs
+    # (db_path=, user_id=), so the fake constructor must accept them.
     monkeypatch.setattr("elidia_state.SessionDB", lambda *args, **kwargs: fake_db)
 
     assert _resolve_last_session("cli") == "old_started_recently_active"

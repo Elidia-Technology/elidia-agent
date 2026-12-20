@@ -19,7 +19,9 @@ All variables go in `~/.elidia/.env`. You can also set them with `elidia config 
 | `ELIDIA_BASE_URL` | Override Elidia Portal base URL (rarely needed; development/testing only) |
 | `ELIDIA_INFERENCE_BASE_URL` | Override Elidia inference endpoint directly |
 | `OPENAI_API_KEY` | API key for custom OpenAI-compatible endpoints (used with `OPENAI_BASE_URL`) |
-| `OPENAI_BASE_URL` | Base URL for custom endpoint (VLLM, SGLang, etc.) |
+| `OPENAI_BASE_URL` | Base URL for a custom OpenAI-compatible endpoint (VLLM, SGLang, gateways). Honoured by the `openai-api` provider; `provider: custom` reads `model.base_url` from config.yaml instead. |
+| `ANTHROPIC_API_KEY` | Anthropic API key — also the credential for a custom Anthropic-compatible endpoint |
+| `ANTHROPIC_BASE_URL` | Base URL for an Anthropic Messages-compatible endpoint used with `provider: anthropic` (gateways, Claude proxies, self-hosted servers). Enter the root URL — Elidia appends `/v1/messages` itself, so a trailing `/v1` is stripped. `model.base_url` in config.yaml wins when both are set. |
 | `COPILOT_GITHUB_TOKEN` | GitHub token for Copilot API — first priority (OAuth `gho_*` or fine-grained PAT `github_pat_*`; classic PATs `ghp_*` are **not supported**) |
 | `GH_TOKEN` | GitHub token — second priority for Copilot (also used by `gh` CLI) |
 | `GITHUB_TOKEN` | GitHub token — third priority for Copilot |

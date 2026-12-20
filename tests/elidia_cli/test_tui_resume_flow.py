@@ -811,6 +811,7 @@ def test_oneshot_wires_session_db_for_recall(monkeypatch):
             return "ok"
 
     class FakeSessionDB:
+        # store.factory.create_session_store() calls SessionDB(db_path=, user_id=)
         def __new__(cls, *args, **kwargs):
             return sentinel_db
 

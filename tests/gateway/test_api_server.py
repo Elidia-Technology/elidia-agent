@@ -29,6 +29,7 @@ from gateway.platforms.api_server import (
     APIServerAdapter,
     ResponseStore,
     _IdempotencyCache,
+    _chat_finish_reason,
     _derive_chat_session_id,
     check_api_server_requirements,
     cors_middleware,
@@ -516,9 +517,9 @@ class TestHealthEndpoint:
 
 class TestHealthDetailedEndpoint:
     @pytest.mark.asyncio
-    async def test_health_detailed_returns_ok(self, adapter):
-        """GET /health/detailed returns status, platform, and runtime fields."""
-        app = _create_app(adapter)
+    async def test_health_detailed_returns_ok(self, auth_adapter):
+        """GET /health/detailed (authenticated) returns status, platform, and runtime fields."""
+        app = _create_app(auth_adapter)
         with patch("gateway.status.read_runtime_status", return_value={
             "gateway_state": "running",
             "platforms": {"telegram": {"state": "connected"}},
@@ -527,7 +528,10 @@ class TestHealthDetailedEndpoint:
             "updated_at": "2026-04-14T00:00:00Z",
         }):
             async with TestClient(TestServer(app)) as cli:
-                resp = await cli.get("/health/detailed")
+                resp = await cli.get(
+                    "/health/detailed",
+                    headers={"Authorization": "Bearer sk-secret"},
+                )
                 assert resp.status == 200
                 data = await resp.json()
                 assert data["status"] == "ok"
@@ -539,12 +543,15 @@ class TestHealthDetailedEndpoint:
                 assert "updated_at" in data
 
     @pytest.mark.asyncio
-    async def test_health_detailed_no_runtime_status(self, adapter):
-        """When gateway_state.json is missing, fields are None."""
-        app = _create_app(adapter)
+    async def test_health_detailed_no_runtime_status(self, auth_adapter):
+        """When gateway_state.json is missing, fields are None (authenticated)."""
+        app = _create_app(auth_adapter)
         with patch("gateway.status.read_runtime_status", return_value=None):
             async with TestClient(TestServer(app)) as cli:
-                resp = await cli.get("/health/detailed")
+                resp = await cli.get(
+                    "/health/detailed",
+                    headers={"Authorization": "Bearer sk-secret"},
+                )
                 assert resp.status == 200
                 data = await resp.json()
                 assert data["status"] == "ok"
@@ -559,6 +566,71 @@ class TestHealthDetailedEndpoint:
             async with TestClient(TestServer(app)) as cli:
                 resp = await cli.get("/health/detailed")
                 assert resp.status == 200
+
+    @pytest.mark.asyncio
+    async def test_health_detailed_redacts_topology_without_auth(self, auth_adapter):
+        """Unauthenticated /health/detailed must not leak connected-bot topology or PID."""
+        app = _create_app(auth_adapter)
+        with patch("gateway.status.read_runtime_status", return_value={
+            "gateway_state": "running",
+            "platforms": {"telegram": {"state": "connected"}},
+            "active_agents": 1,
+            "exit_reason": None,
+            "updated_at": "2026-04-14T00:00:00Z",
+        }):
+            async with TestClient(TestServer(app)) as cli:
+                resp = await cli.get("/health/detailed")
+                assert resp.status == 200
+                data = await resp.json()
+                assert data["status"] == "ok"
+                assert "platforms" not in data
+                assert "pid" not in data
+
+    @pytest.mark.asyncio
+    async def test_health_detailed_includes_topology_with_valid_auth(self, auth_adapter):
+        """Authenticated /health/detailed discloses topology and PID."""
+        app = _create_app(auth_adapter)
+        with patch("gateway.status.read_runtime_status", return_value={
+            "gateway_state": "running",
+            "platforms": {"telegram": {"state": "connected"}},
+            "active_agents": 1,
+            "exit_reason": None,
+            "updated_at": "2026-04-14T00:00:00Z",
+        }):
+            async with TestClient(TestServer(app)) as cli:
+                resp = await cli.get(
+                    "/health/detailed",
+                    headers={"Authorization": "Bearer sk-secret"},
+                )
+                assert resp.status == 200
+                data = await resp.json()
+                assert "platforms" in data
+                assert "pid" in data
+                assert data["platforms"] == {"telegram": {"state": "connected"}}
+
+
+class TestRunStreamRelease:
+    @pytest.mark.asyncio
+    async def test_release_run_stream_only_pops_terminal_runs(self):
+        """A still-running run keeps its stream entry (so a client can
+        reconnect to the live event stream); a terminal run releases it."""
+        adapter = _make_adapter()
+        run_id = "run-release-decision"
+        q = asyncio.Queue()
+        adapter._run_statuses[run_id] = {"status": "running"}
+        adapter._run_streams[run_id] = q
+        adapter._run_streams_created[run_id] = time.time()
+
+        # Still running → entry must be kept for reconnect.
+        adapter._release_run_stream(run_id)
+        assert run_id in adapter._run_streams
+        assert run_id in adapter._run_streams_created
+
+        # Terminal → entry is released.
+        adapter._run_statuses[run_id]["status"] = "completed"
+        adapter._release_run_stream(run_id)
+        assert run_id not in adapter._run_streams
+        assert run_id not in adapter._run_streams_created
 
 
 # ---------------------------------------------------------------------------
@@ -3495,3 +3567,42 @@ class TestSessionKeyHeader:
             assert resp.status == 200
             data = await resp.json()
             assert data["features"]["session_key_header"] == "X-Elidia-Session-Key"
+
+
+# ---------------------------------------------------------------------------
+# _chat_finish_reason — streaming SSE finish_reason derivation
+# ---------------------------------------------------------------------------
+
+
+class TestChatFinishReason:
+    """A crashed/failed agent run must never be reported as success ("stop").
+
+    Mirrors the non-streaming contract: "length" for truncation, "error" for a
+    failed/incomplete run, "stop" only for a genuinely completed run. AIUT-<n> F1 fix.
+    """
+
+    def test_successful_run_is_stop(self):
+        assert _chat_finish_reason({"completed": True, "result": "hi"}, False, False, None) == "stop"
+
+    def test_empty_success_result_is_stop(self):
+        # Normal agent completion returns a dict without failure markers.
+        assert _chat_finish_reason({}, False, False, None) == "stop"
+
+    def test_failed_result_dict_is_error(self):
+        assert _chat_finish_reason({"failed": True, "error": "boom"}, True, False, "boom") == "error"
+
+    def test_crashed_task_is_error(self):
+        # The agent_task raised: result stays {}, failed=True, err_msg set.
+        assert _chat_finish_reason({}, True, False, "Agent run failed") == "error"
+
+    def test_incomplete_with_error_is_error(self):
+        assert _chat_finish_reason({"completed": False, "error": "stopped"}, False, False, "stopped") == "error"
+
+    def test_truncated_run_is_length(self):
+        assert _chat_finish_reason(
+            {"partial": True, "error": "context length truncated"}, False, True, "context length truncated"
+        ) == "length"
+
+    def test_non_dict_result_is_stop(self):
+        # Defensive: a non-dict agent result with no failure markers is treated as complete.
+        assert _chat_finish_reason("some string", False, False, None) == "stop"

@@ -36,6 +36,12 @@ SCAN_ROOTS = (
 SCAN_SUFFIXES = {".md", ".mdx", ".txt", ".py", ".sh", ".ps1", ".cmd", ".json", ".yml", ".yaml"}
 SKIP_PARTS = {".git", ".venv", "node_modules", "web_dist", "__pycache__", ".pytest_cache"}
 
+# Generated blobs that happen to carry a scanned suffix (VS Code's vendored
+# ``mapping.txt`` is 17 MB) cannot hold a hand-written branch or image
+# reference, and reading them costs seconds per test.  Every file a human
+# maintains is far under this cap.
+MAX_SCAN_BYTES = 1 << 20
+
 # Every GitHub repo this project publishes from has ``master`` as its only
 # branch. A raw.githubusercontent.com URL that names ``main`` returns 404, so
 # these are all the same defect. ``elidia-agent-cli-v2`` is still referenced by
@@ -80,6 +86,8 @@ def _scanned_files() -> list[Path]:
                 continue
             if SKIP_PARTS & set(path.parts):
                 continue
+            if path.stat().st_size > MAX_SCAN_BYTES:
+                continue
             files.append(path)
     for name in ("README.md", "README.in.md", "CONTRIBUTING.md"):
         path = ROOT / name
@@ -98,6 +106,7 @@ def _broken_urls_in(text: str) -> list[str]:
     return [pattern for pattern in BROKEN_URL_PATTERNS if pattern in text]
 
 
+@pytest.mark.timeout(180)  # overrides the global --timeout=30; reads ~4600 files
 def test_no_reference_to_nonexistent_main_branch():
     """No shipped file may link to a raw.githubusercontent URL on ``main`` (404)."""
     offenders = []
@@ -282,6 +291,8 @@ def _image_files() -> list[Path]:
                 continue
             if SKIP_PARTS & set(path.parts):
                 continue
+            if path.stat().st_size > MAX_SCAN_BYTES:
+                continue
             candidates.append(path)
     candidates.extend(sorted(ROOT.glob("docker-compose*.yml")))
     for path in candidates:
@@ -333,6 +344,7 @@ def _bad_image_refs_in(text: str) -> list[str]:
     return bad
 
 
+@pytest.mark.timeout(180)  # overrides the global --timeout=30; reads ~4600 files
 def test_no_shipped_file_names_an_unpublished_image():
     """Docs, CLI hints, compose files and CI must all name the real image."""
     offenders = {}

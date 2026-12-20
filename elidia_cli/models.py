@@ -2053,6 +2053,49 @@ def _merge_with_models_dev(provider: str, curated: list[str]) -> list[str]:
     return merged
 
 
+def truncate_keeping_curated_floor(
+    provider: Optional[str], model_ids: list[str], max_models: Optional[int],
+) -> list[str]:
+    """Cap a picker list without dropping the provider's curated floor.
+
+    :func:`_merge_with_models_dev` returns models.dev entries first and the
+    curated-only entries after them. Once models.dev lists more models than
+    the picker cap (opencode-go reached 61 against a 50 cap), a plain
+    ``model_ids[:max_models]`` slice silently hides every curated-only entry —
+    the very models that exist so a known-good choice stays reachable when the
+    live catalog is incomplete or unreachable.
+
+    Every floor member that is already in ``model_ids`` keeps its place in
+    the window and the remaining slots are filled from the top of the list,
+    so the picker always offers the provider's whole curated floor whenever
+    the cap can hold it.  Only when the floor alone exceeds the cap does the
+    plain head slice win.
+    """
+    if not max_models or max_models <= 0 or len(model_ids) <= max_models:
+        return list(model_ids)
+    normalized = normalize_provider(provider) or (provider or "")
+    # Only providers whose catalog is curated-plus-models.dev carry the
+    # "floor is always reachable" contract. For everyone else the live list
+    # is authoritative and a curated name it omits must stay omitted.
+    if normalized not in _MODELS_DEV_PREFERRED:
+        return list(model_ids[:max_models])
+    curated = _PROVIDER_MODELS.get(normalized, [])
+    if not curated:
+        return list(model_ids[:max_models])
+    curated_keys = {str(mid).lower() for mid in curated}
+    floor_indexes = [
+        i for i, mid in enumerate(model_ids) if str(mid).lower() in curated_keys
+    ]
+    if not floor_indexes or len(floor_indexes) >= max_models:
+        return list(model_ids[:max_models])
+    keep = set(floor_indexes)
+    for i in range(len(model_ids)):
+        if len(keep) >= max_models:
+            break
+        keep.add(i)
+    return [mid for i, mid in enumerate(model_ids) if i in keep][:max_models]
+
+
 def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) -> list[str]:
     """Return the best known model catalog for a provider.
 

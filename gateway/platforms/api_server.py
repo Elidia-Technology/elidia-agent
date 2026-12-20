@@ -781,6 +781,22 @@ except ImportError:
     _cron_trigger = None
 
 
+def _chat_finish_reason(result, failed: bool, is_partial: bool, err_msg) -> str:
+    """Derive the streaming ``finish_reason`` for a completed agent run.
+
+    Mirrors the non-streaming path (``_handle_chat_completions``): ``"length"``
+    for a truncated run, ``"error"`` for a failed/incomplete run, and
+    ``"stop"`` only for a genuinely completed run.  A crashed agent task must
+    never be reported as success (it previously was, as ``"stop"``).
+    """
+    completed = bool(result.get("completed", True)) if isinstance(result, dict) else False
+    if is_partial and err_msg and "truncat" in str(err_msg).lower():
+        return "length"
+    if failed or (not completed and err_msg):
+        return "error"
+    return "stop"
+
+
 class APIServerAdapter(BasePlatformAdapter):
     """
     OpenAI-compatible HTTP API server adapter.
@@ -1194,21 +1210,40 @@ class APIServerAdapter(BasePlatformAdapter):
 
         Returns gateway state, connected platforms, PID, and uptime so the
         dashboard can display full status without needing a shared PID file or
-        /proc access.  No authentication required.
+        /proc access.  The endpoint is reachable without auth (liveness fields
+        are public), but the rich ``platforms`` and ``pid`` fields are disclosed
+        only to a caller that authenticated: a valid API key in standalone mode,
+        or a JWT / shared-secret token verified by the tenant middleware in the
+        hosted gateway (``request["elidia_verified"]``).
         """
         from gateway.status import read_runtime_status
 
         runtime = read_runtime_status() or {}
-        return web.json_response({
+        payload = {
             "status": "ok",
             "platform": "elidia-agent",
             "gateway_state": runtime.get("gateway_state"),
-            "platforms": runtime.get("platforms", {}),
             "active_agents": runtime.get("active_agents", 0),
             "exit_reason": runtime.get("exit_reason"),
             "updated_at": runtime.get("updated_at"),
-            "pid": os.getpid(),
-        })
+        }
+        # Only disclose connected-bot topology + PID to a caller that
+        # genuinely authenticated. In the hosted gateway (_gateway_trusted)
+        # _check_auth returns None unconditionally, so the only sound signal
+        # there is the tenant middleware's "elidia_verified" marker — set only
+        # after a JWT / shared-secret token was actually verified. The public
+        # /health* prefix passes through unverified, so a caller presenting a
+        # dummy Bearer header is treated as unauthenticated and receives the
+        # redacted payload (this closes the leak that made the header-presence
+        # check attacker-satisfiable). Standalone mode keeps the API-key check.
+        if self._gateway_trusted:
+            auth_ok = bool(request.get("elidia_verified", False))
+        else:
+            auth_ok = self._check_auth(request) is None and bool(request.headers.get("Authorization"))
+        if auth_ok:
+            payload["platforms"] = runtime.get("platforms", {})
+            payload["pid"] = os.getpid()
+        return web.json_response(payload)
 
     async def _handle_models(self, request: "web.Request") -> "web.Response":
         """GET /v1/models — return elidia-agent as an available model."""
@@ -1677,18 +1712,57 @@ class APIServerAdapter(BasePlatformAdapter):
             session_id=session_id,
             gateway_session_key=gateway_session_key,
         )
-        effective_session_id = result.get("session_id") if isinstance(result, dict) else session_id
         final_response = result.get("final_response", "") if isinstance(result, dict) else ""
+        effective_session_id = result.get("session_id") if isinstance(result, dict) else session_id
+        is_partial = bool(result.get("partial")) if isinstance(result, dict) else False
+        is_failed = bool(result.get("failed")) if isinstance(result, dict) else False
+        completed = bool(result.get("completed", True)) if isinstance(result, dict) else True
+        err_msg = result.get("error") if isinstance(result, dict) else None
         headers = {"X-Elidia-Session-Id": effective_session_id or session_id}
         if gateway_session_key:
             headers["X-Elidia-Session-Key"] = gateway_session_key
-        return web.json_response(
-            {
+
+        def _session_chat_body(message_content: str, *, include_error: bool = False) -> dict:
+            body = {
                 "object": "elidia.session.chat.completion",
                 "session_id": effective_session_id or session_id,
-                "message": {"role": "assistant", "content": final_response},
+                "message": {"role": "assistant", "content": message_content},
+                "completed": completed,
+                "partial": is_partial,
+                "failed": is_failed,
                 "usage": usage,
-            },
+            }
+            if include_error or err_msg:
+                body["error"] = err_msg or "Agent run did not produce a response."
+            return body
+
+        # Do not report a failed/partial run as success. Mirror the non-streaming
+        # /v1/chat/completions hard-fail path (2182-2195): no usable text AND a
+        # real failure → 5xx so clients raise instead of rendering empty content.
+        if not final_response and (is_failed or is_partial):
+            headers["X-Elidia-Completed"] = "false"
+            headers["X-Elidia-Partial"] = "true" if is_partial else "false"
+            if err_msg:
+                headers["X-Elidia-Error"] = err_msg[:200]
+            return web.json_response(
+                _session_chat_body("", include_error=True),
+                status=502,
+                headers=headers,
+            )
+
+        # Success or soft-partial (some text): signal any failure markers via
+        # headers, mirroring the reference path (2221-2232).
+        if is_partial or is_failed or not completed:
+            headers["X-Elidia-Completed"] = "false"
+            headers["X-Elidia-Partial"] = "true" if is_partial else "false"
+            if err_msg:
+                headers["X-Elidia-Error"] = err_msg[:200]
+        else:
+            headers["X-Elidia-Completed"] = "true"
+            headers["X-Elidia-Partial"] = "false"
+
+        return web.json_response(
+            _session_chat_body(final_response),
             headers=headers,
         )
 
@@ -1771,18 +1845,30 @@ class APIServerAdapter(BasePlatformAdapter):
                 final_response = result.get("final_response", "") if isinstance(result, dict) else ""
                 effective_session_id = result.get("session_id", session_id) if isinstance(result, dict) else session_id
                 turn_messages = self._turn_transcript_messages(history, user_message, result) if isinstance(result, dict) else []
+                # Do not report a failed/partial run as success. _run_agent can
+                # return a result dict with failure markers (not only raise), so
+                # surface them here (mirror the non-streaming /v1/chat/completions
+                # path) instead of unconditionally emitting completed=True.
+                completed = bool(result.get("completed", True)) if isinstance(result, dict) else True
+                is_partial = bool(result.get("partial")) if isinstance(result, dict) else False
+                is_failed = bool(result.get("failed")) if isinstance(result, dict) else False
+                run_error = result.get("error") if isinstance(result, dict) else None
                 await queue.put(_event_payload("assistant.completed", {
                     "session_id": effective_session_id,
                     "message_id": message_id,
                     "content": final_response,
-                    "completed": True,
-                    "partial": False,
+                    "completed": completed,
+                    "partial": is_partial,
                     "interrupted": False,
+                    "failed": is_failed,
+                    "error": run_error,
                 }))
                 await queue.put(_event_payload("run.completed", {
                     "session_id": effective_session_id,
                     "message_id": message_id,
-                    "completed": True,
+                    "completed": completed,
+                    "partial": is_partial,
+                    "failed": is_failed,
                     "messages": turn_messages,
                     "usage": usage,
                 }))
@@ -2276,23 +2362,49 @@ class APIServerAdapter(BasePlatformAdapter):
 
             # Get usage from completed agent
             usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
+            result: dict = {}
+            failed = False
+            is_partial = False
+            err_msg = None
             try:
                 result, agent_usage = await agent_task
                 usage = agent_usage or usage
+                if isinstance(result, dict):
+                    failed = bool(result.get("failed"))
+                    is_partial = bool(result.get("partial"))
+                    err_msg = result.get("error")
             except Exception as exc:
+                # Agent crashed at the task boundary. Treat it as a failed run so
+                # the client gets finish_reason="error" instead of a false "stop"
+                # (mirror the non-streaming path at 2112-2117). The outer handler
+                # below only catches mid-stream exceptions; this one would
+                # otherwise be swallowed here and reported as success.
                 logger.warning("Agent task %s failed, usage data lost: %s", completion_id, exc)
+                failed = True
+                err_msg = str(exc) or "Agent run failed"
+
+            # Decide finish_reason — mirror the non-streaming path (2112-2117):
+            # "length" for truncation, "error" for a failed/incomplete run,
+            # "stop" only for a genuinely completed run.
+            finish_reason = _chat_finish_reason(result, failed, is_partial, err_msg)
 
             # Finish chunk
             finish_chunk = {
                 "id": completion_id, "object": "chat.completion.chunk",
                 "created": created, "model": model,
-                "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}],
                 "usage": {
                     "prompt_tokens": usage.get("input_tokens", 0),
                     "completion_tokens": usage.get("output_tokens", 0),
                     "total_tokens": usage.get("total_tokens", 0),
                 },
             }
+            if failed or finish_reason == "error":
+                finish_chunk["elidia"] = {
+                    "failed": failed,
+                    "partial": is_partial,
+                    "error": err_msg,
+                }
             await response.write(f"data: {json.dumps(finish_chunk)}\n\n".encode())
             await response.write(b"data: [DONE]\n\n")
         except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError, OSError):
@@ -4100,10 +4212,25 @@ class APIServerAdapter(BasePlatformAdapter):
         except Exception as exc:
             logger.debug("[api_server] SSE stream error for run %s: %s", run_id, exc)
         finally:
-            self._run_streams.pop(run_id, None)
-            self._run_streams_created.pop(run_id, None)
+            self._release_run_stream(run_id)
 
         return response
+
+    def _release_run_stream(self, run_id: str) -> None:
+        """Release a run's event stream entry unless the run is still running.
+
+        A client that disconnects mid-run (or a second subscriber) must be
+        able to reconnect to the live event stream — a still-running run
+        keeps its entry so a reconnect rejoins the live stream and receives
+        subsequent events (the run's completion sent ``q.put_nowait(None)``,
+        which a late-joining consumer drains). The 60s orphan sweep bounds
+        abandoned entries. A terminal run has no more events to deliver, so
+        its entry is released.
+        """
+        status = self._run_statuses.get(run_id, {}).get("status", "running")
+        if status in {"completed", "failed", "cancelled"}:
+            self._run_streams.pop(run_id, None)
+            self._run_streams_created.pop(run_id, None)
 
 
     async def _handle_run_approval(self, request: "web.Request") -> "web.Response":
