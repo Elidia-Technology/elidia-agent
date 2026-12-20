@@ -8077,8 +8077,15 @@ def _restore_stashed_changes(
 
 OFFICIAL_REPO_URLS = {
     "https://github.com/Elidia-Technology/elidia-agent.git",
-    "git@github.com:AiUtils/elidia-agent.git",
+    "git@github.com:Elidia-Technology/elidia-agent.git",
     "https://github.com/Elidia-Technology/elidia-agent",
+    "git@github.com:Elidia-Technology/elidia-agent",
+    # Pre-rename spellings. The ``AiUtils/elidia-agent`` path answers 404 on
+    # GitHub, so nothing here links to it — but clones made before the rename
+    # still carry it as ``origin``, and dropping the entries would make those
+    # installs look like third-party forks (no upstream, no update check).
+    # They are compatibility aliases only; never reintroduce them in copy.
+    "git@github.com:AiUtils/elidia-agent.git",
     "git@github.com:AiUtils/elidia-agent",
 }
 OFFICIAL_REPO_URL = "https://github.com/Elidia-Technology/elidia-agent.git"
@@ -8219,7 +8226,7 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
         # Ask user if they want to add upstream
         print()
         print("ℹ Your fork is not tracking the official Elidia repository.")
-        print("  This means you may miss updates from AiUtils/elidia-agent.")
+        print("  This means you may miss updates from Elidia-Technology/elidia-agent.")
         print()
         try:
             response = (

@@ -90,7 +90,7 @@ pytest tests/ -v
 - **Comments**: Only when explaining non-obvious intent, trade-offs, or API quirks
 - **Error handling**: Catch specific exceptions. Use `logger.warning()`/`logger.error()` with `exc_info=True` for unexpected errors
 - **Cross-platform**: Never assume Unix (see below)
-- **Profile-safe paths**: Never hardcode `~/.elidia` — use `get_elidia_home()` from `elidia_constants` for code paths and `display_elidia_home()` for user-facing messages. See [AGENTS.md](https://github.com/Elidia-Technology/elidia-agent/blob/main/AGENTS.md#profiles-multi-instance-support) for full rules.
+- **Profile-safe paths**: Never hardcode `~/.elidia` — use `get_elidia_home()` from `elidia_constants` for code paths and `display_elidia_home()` for user-facing messages. See [AGENTS.md](https://github.com/Elidia-Technology/elidia-agent/blob/master/AGENTS.md#profiles-multi-instance-support) for full rules.
 
 ## Cross-Platform Compatibility
 
@@ -240,4 +240,4 @@ fix(security): prevent shell injection in sudo password piping
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the [MIT License](https://github.com/Elidia-Technology/elidia-agent/blob/main/LICENSE).
+By contributing, you agree that your contributions will be licensed under the [MIT License](https://github.com/Elidia-Technology/elidia-agent/blob/master/LICENSE).

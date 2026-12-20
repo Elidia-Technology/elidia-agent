@@ -90,7 +90,7 @@ pytest tests/ -v
 - **注释**：仅在解释非显而易见的意图、权衡取舍或 API 特殊行为时添加
 - **错误处理**：捕获具体异常。对于意外错误，使用 `logger.warning()`/`logger.error()` 并设置 `exc_info=True`
 - **跨平台**：不得假设 Unix 环境（见下文）
-- **Profile 安全路径**：不得硬编码 `~/.elidia` — 代码路径使用 `elidia_constants` 中的 `get_elidia_home()`，面向用户的消息使用 `display_elidia_home()`。完整规则参见 [AGENTS.md](https://github.com/Elidia-Technology/elidia-agent/blob/main/AGENTS.md#profiles-multi-instance-support)。
+- **Profile 安全路径**：不得硬编码 `~/.elidia` — 代码路径使用 `elidia_constants` 中的 `get_elidia_home()`，面向用户的消息使用 `display_elidia_home()`。完整规则参见 [AGENTS.md](https://github.com/Elidia-Technology/elidia-agent/blob/master/AGENTS.md#profiles-multi-instance-support)。
 
 ## 跨平台兼容性
 
@@ -240,4 +240,4 @@ fix(security): prevent shell injection in sudo password piping
 
 ## 许可证
 
-提交贡献即表示您同意您的贡献将以 [MIT 许可证](https://github.com/Elidia-Technology/elidia-agent/blob/main/LICENSE) 授权。
+提交贡献即表示您同意您的贡献将以 [MIT 许可证](https://github.com/Elidia-Technology/elidia-agent/blob/master/LICENSE) 授权。

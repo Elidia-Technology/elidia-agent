@@ -236,7 +236,7 @@ Elidia command with its description.
 
 Under the hood: Elidia ships with a generated Slack app manifest (see
 Step 1, Option A) that declares every command in
-[`COMMAND_REGISTRY`](https://github.com/Elidia-Technology/elidia-agent/blob/main/elidia_cli/commands.py)
+[`COMMAND_REGISTRY`](https://github.com/Elidia-Technology/elidia-agent/blob/master/elidia_cli/commands.py)
 as a slash command. In Socket Mode, Slack routes the command event
 through the WebSocket regardless of the manifest's `url` field.
 

@@ -4,8 +4,8 @@ contact_links:
     url: https://discord.gg/AiUtils
     about: For quick questions, showcasing projects, sharing skills, and community chat.
   - name: 📖 Documentation
-    url: https://github.com/Elidia-Technology/elidia-agent/blob/main/README.md
+    url: https://github.com/Elidia-Technology/elidia-agent/blob/master/README.md
     about: Check the README and docs before opening an issue.
   - name: 🤝 Contributing Guide
-    url: https://github.com/Elidia-Technology/elidia-agent/blob/main/CONTRIBUTING.md
+    url: https://github.com/Elidia-Technology/elidia-agent/blob/master/CONTRIBUTING.md
     about: Read this before submitting a PR.

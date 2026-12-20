@@ -191,7 +191,7 @@ class TestCmdUpdateBranchFallback:
         """Regression for issue #26172: forks whose local HEAD already matches
         origin/master must still consult upstream/master before printing
         "Already up to date!" — otherwise a fork that's caught up to its own
-        origin but behind AiUtils/elidia-agent silently misses updates.
+        origin but behind Elidia-Technology/elidia-agent silently misses updates.
         """
         from elidia_cli import main as hm
 

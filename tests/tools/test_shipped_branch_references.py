@@ -49,6 +49,11 @@ MAX_SCAN_BYTES = 1 << 20
 BROKEN_URL_PATTERNS = (
     "Elidia-Technology/elidia-agent/main/",
     "Elidia-Technology/elidia-agent-cli-v2/main/",
+    # The same 404, spelled through a GitHub file/directory browser. 370 such
+    # links were shipped in the docs before this guard covered them.
+    "Elidia-Technology/elidia-agent/tree/main/",
+    "Elidia-Technology/elidia-agent/blob/main/",
+    "Elidia-Technology/elidia-agent/raw/main/",
 )
 
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -138,6 +143,16 @@ def test_the_guard_detects_both_published_repos():
     assert not _broken_urls_in('active_branches.add("main")')
     assert not _broken_urls_in(
         "https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh"
+    )
+    # The GitHub browser spellings are the same defect as the raw URL.
+    assert _broken_urls_in(
+        "https://github.com/Elidia-Technology/elidia-agent/tree/main/optional-mcps"
+    )
+    assert _broken_urls_in(
+        "https://github.com/Elidia-Technology/elidia-agent/blob/main/cli-config.yaml.example"
+    )
+    assert not _broken_urls_in(
+        "https://github.com/Elidia-Technology/elidia-agent/tree/master/optional-mcps"
     )
 
 
@@ -413,3 +428,100 @@ def test_the_image_guard_detects_the_defects_it_sweeps():
     assert not _bad_image_refs_in("nix run github:AiUtils/elidia-agent -- setup")
     assert not _bad_image_refs_in("| `autonomous-ai-agents/elidia-agent` |")
 
+
+# ---------------------------------------------------------------------------
+# Retired GitHub organisation in shipped copy
+# ---------------------------------------------------------------------------
+# The project moved from ``AiUtils/elidia-agent`` to
+# ``Elidia-Technology/elidia-agent``. The old path answers 404, so a Nix flake
+# ref (``nix run github:AiUtils/elidia-agent``), a ``gh --repo`` flag or a
+# clone URL that names it fails for the reader. The single legitimate home for
+# the old spelling is the ``OFFICIAL_REPO_URLS`` compatibility set in
+# ``elidia_cli/main.py``: clones made before the rename still carry it as
+# ``origin`` and must keep being recognised as official, not as third-party
+# forks.
+# ``.`` stays outside the excluded set so the ``git@github.com:...elidia-agent.git``
+# clone URLs (the form the compatibility aliases take) are still caught; a
+# longer repository name such as ``elidia-agent-megascience-sft1`` is not.
+LEGACY_REPO_RE = re.compile(r"(?<![A-Za-z0-9_.-])AiUtils/elidia-agent(?![-A-Za-z0-9_])")
+LEGACY_ALLOWLIST_FILE = "elidia_cli/main.py"
+LEGACY_ALIAS_BLOCK = "OFFICIAL_REPO_URLS = {"
+# This file spells the dead path on purpose (mutation samples below).
+LEGACY_SCAN_SKIP = {"tests/tools/test_shipped_branch_references.py"}
+LEGACY_SCAN_SUFFIXES = SCAN_SUFFIXES | {".nix", ".toml", ".cfg", ".ini"}
+
+
+def _legacy_files() -> list[Path]:
+    """Every shipped file that may carry the retired organisation's path.
+
+    Wider than ``_scanned_files``: ``optional-skills/`` and the tests ship copy
+    that names the repository too, and both carried stale references.
+    """
+    files: list[Path] = []
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or path.suffix not in LEGACY_SCAN_SUFFIXES:
+            continue
+        if SKIP_PARTS & set(path.parts):
+            continue
+        if str(path.relative_to(ROOT)) in LEGACY_SCAN_SKIP:
+            continue
+        try:
+            if path.stat().st_size > MAX_SCAN_BYTES:
+                continue
+        except OSError:
+            continue
+        files.append(path)
+    return files
+
+
+def _without_official_url_block(text: str) -> str:
+    """Drop main.py's compatibility-alias literal, keeping everything else."""
+    start = text.find(LEGACY_ALIAS_BLOCK)
+    if start == -1:
+        return text
+    end = text.find("\n}", start)
+    if end == -1:
+        return text
+    return text[:start] + text[end + 2 :]
+
+
+def _legacy_refs_in(text: str) -> list[str]:
+    return LEGACY_REPO_RE.findall(text)
+
+
+@pytest.mark.timeout(180)  # overrides the global --timeout=30; reads ~5000 files
+def test_no_shipped_file_names_the_retired_github_org():
+    """No shipped file may point at ``AiUtils/elidia-agent`` (404 today)."""
+    offenders = {}
+    for path in _legacy_files():
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if str(path.relative_to(ROOT)) == LEGACY_ALLOWLIST_FILE:
+            text = _without_official_url_block(text)
+        hits = _legacy_refs_in(text)
+        if hits:
+            offenders[str(path.relative_to(ROOT))] = len(hits)
+    assert offenders == {}, (
+        "These files still name AiUtils/elidia-agent, which 404s on GitHub; use "
+        f"'Elidia-Technology/elidia-agent' instead: {offenders}"
+    )
+
+
+def test_the_legacy_org_guard_detects_the_defects_it_sweeps():
+    """Mutation check for the sweep above — a mistyped pattern must not pass."""
+    assert _legacy_refs_in("nix run github:AiUtils/elidia-agent -- setup")
+    assert _legacy_refs_in("nix profile install github:AiUtils/elidia-agent#full")
+    assert _legacy_refs_in("git clone git@github.com:AiUtils/elidia-agent.git")
+    assert _legacy_refs_in("gh issue list --repo AiUtils/elidia-agent")
+    assert _legacy_refs_in("This means you may miss updates from AiUtils/elidia-agent.")
+    # A different repository that merely shares the prefix is not this defect
+    # (scripts/sample_and_compress.py names such a dataset on purpose).
+    assert not _legacy_refs_in('"AiUtils/elidia-agent-megascience-sft1",')
+    # The compatibility aliases in main.py are deliberate and must survive.
+    main_text = (ROOT / LEGACY_ALLOWLIST_FILE).read_text(encoding="utf-8")
+    assert _legacy_refs_in(main_text), (
+        "elidia_cli/main.py must keep the pre-rename aliases in OFFICIAL_REPO_URLS, "
+        "or installs whose origin predates the rename stop being recognised as official"
+    )
+    assert not _legacy_refs_in(_without_official_url_block(main_text)), (
+        "main.py names the retired path outside OFFICIAL_REPO_URLS"
+    )

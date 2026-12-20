@@ -367,7 +367,7 @@ def get_latest_release_tag(repo_dir: Optional[Path] = None) -> Optional[tuple]:
 
     Local-only — runs ``git describe --tags --abbrev=0`` against the
     Elidia checkout. Cached per-process. Release URL always points at the
-    canonical AiUtils/elidia-agent repo (forks don't get a link).
+    canonical Elidia-Technology/elidia-agent repo (forks don't get a link).
     """
     global _latest_release_cache
     if _latest_release_cache is not None:
