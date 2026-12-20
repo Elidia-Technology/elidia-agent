@@ -1,7 +1,7 @@
 {
   "name": "elidia-agent-mobile",
   "private": true,
-  "version": "2.5.1",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
