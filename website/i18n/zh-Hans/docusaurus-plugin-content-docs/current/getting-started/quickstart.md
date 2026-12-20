@@ -55,13 +55,13 @@ pip install elidia-agent
 elidia postinstall     # 可选：安装 Node.js、浏览器、ripgrep、ffmpeg 并运行 setup
 ```
 
-PyPI 发布版本跟踪带标签的版本（主/次版本发布），而非 `main` 分支上的每次提交。如需最新代码，请使用方式 B。
+PyPI 发布版本跟踪带标签的版本（主/次版本发布），而非 `master` 分支上的每次提交。如需最新代码，请使用方式 B。
 
-**方式 B — git 安装器（跟踪 main 分支）：**
+**方式 B — git 安装器（跟踪 master 分支）：**
 
 ```bash
 # Linux / macOS / WSL2 / Android (Termux)
-curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash
 ```
 
 :::tip Android / Termux

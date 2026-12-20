@@ -219,11 +219,11 @@ def test_analytics_remains_the_default_action(rd, rt):
 def test_unknown_action_names_the_valid_ones(rd, rt):
     run = _run(rt)
     out = rd._handle({"action": "teleport", "run_id": run})
-    for valid in ("analytics", "publish", "list"):
+    for valid in ("analytics", "build", "publish", "list"):
         assert valid in out
 
 
 def test_schema_exposes_the_new_actions(rd):
     enum = rd.RESEARCH_DECK_SCHEMA["parameters"]["properties"]["action"]["enum"]
-    assert enum == ["analytics", "publish", "list"]
+    assert enum == ["analytics", "build", "publish", "list"]
     json.dumps(rd.RESEARCH_DECK_SCHEMA)

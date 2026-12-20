@@ -58,6 +58,16 @@ Then start:
 elidia              # start chatting
 ```
 
+### 🪟 Windows (native PowerShell)
+
+No WSL required. Open PowerShell and run:
+
+```powershell
+iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1)
+```
+
+The installer provisions `uv`, Python 3.11, Node.js 22, `ripgrep`, `ffmpeg`, and a portable Git Bash, clones the repo under `%LOCALAPPDATA%\elidia\elidia-agent`, and adds `elidia` to your User PATH — no admin rights needed. See [Windows (native, PowerShell)](docs/installation.md#windows-native-powershell) for installer options and troubleshooting.
+
 ### ⬆️ Upgrade
 
 To move to the latest released version, re-run the install with `--upgrade`:

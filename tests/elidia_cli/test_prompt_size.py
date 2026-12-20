@@ -38,6 +38,11 @@ def isolated_home(tmp_path, monkeypatch):
     return elidia_home
 
 
+# Building the real system prompt is the heaviest single operation in this
+# file (~10s idle). The suite-wide 30s cap is a hang detector, not a perf
+# assertion — under the 16-way parallel runner this one exceeded it once, so
+# it gets a headroom marker instead of a flaky failure.
+@pytest.mark.timeout(180)
 def test_breakdown_keys_and_shape(isolated_home):
     """The breakdown exposes every documented key with int byte/char counts."""
     data = compute_prompt_breakdown("cli")

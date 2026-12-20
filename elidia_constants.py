@@ -478,3 +478,11 @@ FINISH_REASON_LENGTH = "length"
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OPENROUTER_MODELS_URL = f"{OPENROUTER_BASE_URL}/models"
+
+# The branch the published repository ships on (both GitHub remotes default
+# to ``master``; there is no ``main``). `elidia update` targets it and the
+# update banner compares against ``origin/<branch>``. A hard-coded "main"
+# made both paths fail — the archive URL 404'd and ``git rev-list
+# HEAD..origin/main`` raised "unknown revision". Keep this the single source
+# of truth; --branch still overrides it per invocation.
+DEFAULT_UPDATE_BRANCH = "master"
