@@ -11,7 +11,7 @@
 #
 services:
   gateway:
-    image: aiutils/elidia-agent:latest
+    image: ghcr.io/elidia-technology/elidia-agent:latest
     container_name: elidia
     restart: unless-stopped
     volumes:
@@ -22,7 +22,7 @@ services:
     command: ["gateway", "run"]
 
   dashboard:
-    image: aiutils/elidia-agent:latest
+    image: ghcr.io/elidia-technology/elidia-agent:latest
     container_name: elidia-dashboard
     restart: unless-stopped
     depends_on:
