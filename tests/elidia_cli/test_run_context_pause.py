@@ -14,12 +14,37 @@ import pytest
 from tools import aiutils_client, run_context, spend_pause
 
 
+def _clear_aux_runtime_override():
+    """Drop the process-local main-provider/model override.
+
+    A real turn publishes the live provider/model through
+    ``agent.auxiliary_client.set_runtime_main()`` at the top of every turn, and
+    nothing clears it when the turn ends — by design, because production
+    re-sets it on the next turn. A test that drives a REAL turn therefore
+    leaves the override pointing at this file's fixture model, so any later
+    ``resolve_provider_client()`` in the same process falls back to it instead
+    of the caller's configured model.
+
+    Invisible under CI's per-file process isolation, but this is exactly the
+    kind of leak that makes unrelated tests order-dependent. Restore what we
+    change.
+    """
+    try:
+        from agent.auxiliary_client import clear_runtime_main
+    except Exception:
+        return
+    clear_runtime_main()
+
+
 @pytest.fixture(autouse=True)
 def _isolated_home(tmp_path, monkeypatch):
     monkeypatch.setenv("ELIDIA_HOME", str(tmp_path))
     token = run_context.set_run_context(None)
-    yield
-    run_context._run_context.reset(token)
+    try:
+        yield
+    finally:
+        run_context._run_context.reset(token)
+        _clear_aux_runtime_override()
 
 
 def _tool_msg(name):
