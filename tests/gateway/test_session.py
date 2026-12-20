@@ -506,7 +506,7 @@ class TestSessionStoreRewriteTranscript:
     @pytest.fixture()
     def store(self, tmp_path, monkeypatch):
         import elidia_state
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
+        monkeypatch.setattr(elidia_state, "_default_db_path", lambda: tmp_path / "state.db")
         config = GatewayConfig()
         s = SessionStore(sessions_dir=tmp_path, config=config)
         return s
@@ -550,7 +550,7 @@ class TestLoadTranscriptDBOnly:
 
     def test_db_only_returns_empty_for_nonexistent(self, tmp_path, monkeypatch):
         import elidia_state
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
+        monkeypatch.setattr(elidia_state, "_default_db_path", lambda: tmp_path / "state.db")
         config = GatewayConfig()
         store = SessionStore(sessions_dir=tmp_path, config=config)
         result = store.load_transcript("nonexistent")
@@ -558,7 +558,7 @@ class TestLoadTranscriptDBOnly:
 
     def test_db_only_returns_messages(self, tmp_path, monkeypatch):
         import elidia_state
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
+        monkeypatch.setattr(elidia_state, "_default_db_path", lambda: tmp_path / "state.db")
         config = GatewayConfig()
         store = SessionStore(sessions_dir=tmp_path, config=config)
         sid = "db_only_session"

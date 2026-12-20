@@ -24,13 +24,14 @@ from gateway.session import SessionSource, SessionStore
 def store(tmp_path, monkeypatch):
     """SessionStore with SQLite — load_transcript reads from DB only.
 
-    Pin DEFAULT_DB_PATH to tmp_path so SessionDB() can't write to the real
-    ~/.elidia/state.db. (DEFAULT_DB_PATH is a module-level constant computed
-    at elidia_state import time, before pytest's ELIDIA_HOME monkeypatch
-    fires — the autouse fixture's ELIDIA_HOME override doesn't help here.)
+    Pin the default DB path to tmp_path so SessionDB() can't write to the real
+    ~/.elidia/state.db. ``elidia_state`` resolves the path through
+    ``_default_db_path()`` at call time (there is no module-level
+    ``DEFAULT_DB_PATH``), so that function is what has to be patched — the
+    autouse fixture's ELIDIA_HOME override fires too late for it.
     """
     import elidia_state
-    monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
+    monkeypatch.setattr(elidia_state, "_default_db_path", lambda: tmp_path / "state.db")
     config = GatewayConfig()
     s = SessionStore(sessions_dir=tmp_path, config=config)
     return s

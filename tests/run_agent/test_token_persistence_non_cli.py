@@ -69,13 +69,12 @@ def test_session_search_lazily_opens_db_when_entrypoint_did_not_pass_one(monkeyp
     sentinel_db = object()
     captured = {}
 
-    class FakeSessionDB:
-        def __new__(cls):
-            return sentinel_db
-
-    elidia_state = ModuleType("elidia_state")
-    elidia_state.SessionDB = FakeSessionDB
-    monkeypatch.setitem(sys.modules, "elidia_state", elidia_state)
+    # The recall path opens the default store through store.factory — it does
+    # not touch elidia_state.SessionDB directly any more, so the stub has to
+    # sit on the factory the lazy-open branch actually calls.
+    factory_mod = ModuleType("store.factory")
+    factory_mod.create_session_store = lambda *args, **kwargs: sentinel_db
+    monkeypatch.setitem(sys.modules, "store.factory", factory_mod)
 
     session_search_mod = ModuleType("tools.session_search_tool")
 

@@ -12,20 +12,31 @@ estimate. The server's answer is the one that counts.
 """
 
 import json
+import os
 import sys
 import types
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path("/Users/mac/WorkSpace/AiUtils.io/developer/sdk")))
+# ``aiutils_sdk`` is an optional, lazily-imported package that lives in the
+# AiUtils.io repository, not here.  Point ``AIUTILS_SDK_PATH`` at that
+# repository's ``developer/sdk`` directory to exercise these tests; without it
+# the module skips instead of failing collection on a clean checkout.  (It
+# used to hardcode one developer's absolute path, so CI could never collect
+# this file.)
+_sdk_path = os.environ.get("AIUTILS_SDK_PATH")
+if _sdk_path:
+    sys.path.insert(0, _sdk_path)
 
-from aiutils_sdk.exceptions import (  # noqa: E402
-    AuthenticationError,
-    ForbiddenError,
-    InsufficientDTError,
-    RateLimitError,
+_sdk_exceptions = pytest.importorskip(
+    "aiutils_sdk.exceptions",
+    reason="optional aiutils_sdk is not installed (set AIUTILS_SDK_PATH to run)",
 )
+AuthenticationError = _sdk_exceptions.AuthenticationError
+ForbiddenError = _sdk_exceptions.ForbiddenError
+InsufficientDTError = _sdk_exceptions.InsufficientDTError
+RateLimitError = _sdk_exceptions.RateLimitError
 
 from tools import aiutils_client, aiutils_generate, aiutils_rag  # noqa: E402
 

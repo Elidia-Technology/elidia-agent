@@ -123,7 +123,9 @@ def _install_fake_session_db(plugin_api, fake_db):
     and cannot leak into unrelated tests in the same xdist worker.
     """
     fake_module = type(sys)("elidia_state")
-    fake_module.SessionDB = lambda: fake_db
+    # store.factory.create_session_store() constructs SessionDB(db_path=...,
+    # user_id=...), so the stand-in has to accept the factory's keyword args.
+    fake_module.SessionDB = lambda *args, **kwargs: fake_db
     plugin_api._test_monkeypatch.setitem(sys.modules, "elidia_state", fake_module)
 
 

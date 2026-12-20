@@ -518,10 +518,11 @@ def test_load_enabled_toolsets_rejects_disabled_mcp_env(monkeypatch, capsys):
         config_mod, "load_config", lambda: {"platform_toolsets": {"cli": ["memory"]}}
     )
 
-    # Sorted: ["kanban", "memory"]. `kanban` is auto-recovered by
-    # _get_platform_tools because it's a non-configurable platform toolset
-    # whose tools live in elidia-cli's universe (see toolsets.py).
-    assert server._load_enabled_toolsets() == ["kanban", "memory"]
+    # Sorted. Every non-configurable platform toolset whose tools live in
+    # elidia-cli's universe is auto-recovered by _get_platform_tools — that
+    # is `deep_research` and `kanban` today (see toolsets.py); only the
+    # configurable `memory` comes from the saved list.
+    assert server._load_enabled_toolsets() == ["deep_research", "kanban", "memory"]
     err = capsys.readouterr().err
     assert "ignoring disabled MCP servers" in err
     assert "mcp-off" in err
@@ -542,7 +543,7 @@ def test_load_enabled_toolsets_falls_back_when_tui_env_invalid(monkeypatch, caps
         config_mod, "load_config", lambda: {"platform_toolsets": {"cli": ["memory"]}}
     )
 
-    assert server._load_enabled_toolsets() == ["kanban", "memory"]
+    assert server._load_enabled_toolsets() == ["deep_research", "kanban", "memory"]
     assert "using configured CLI toolsets" in capsys.readouterr().err
 
 
@@ -3778,14 +3779,15 @@ def test_session_create_no_race_keeps_worker_alive(monkeypatch):
 
 
 def test_get_db_degrades_cleanly_when_sessiondb_init_fails(monkeypatch):
-    fake_mod = types.ModuleType("elidia_state")
+    # _get_db() opens the store through store.factory.create_session_store();
+    # a failure there must be captured in _db_error rather than raised.
+    fake_mod = types.ModuleType("store.factory")
 
-    class _BrokenSessionDB:
-        def __init__(self):
-            raise RuntimeError("locking protocol")
+    def _broken_create_session_store(*args, **kwargs):
+        raise RuntimeError("locking protocol")
 
-    fake_mod.SessionDB = _BrokenSessionDB
-    monkeypatch.setitem(sys.modules, "elidia_state", fake_mod)
+    fake_mod.create_session_store = _broken_create_session_store
+    monkeypatch.setitem(sys.modules, "store.factory", fake_mod)
     monkeypatch.setattr(server, "_db", None)
     monkeypatch.setattr(server, "_db_error", None)
 
@@ -4710,6 +4712,10 @@ def test_browser_manage_connect_defaults_to_loopback(monkeypatch):
 
 def test_browser_manage_connect_default_local_reports_launch_hint(monkeypatch):
     monkeypatch.delenv("BROWSER_CDP_URL", raising=False)
+    # Pin the platform: on macOS manual_chrome_debug_command() always returns
+    # an `open -a "Google Chrome"` fallback, so the no-executable hint is only
+    # reachable on Linux/Windows. Pinning keeps this assertion platform-neutral.
+    monkeypatch.setattr("platform.system", lambda: "Linux")
     emitted: list[tuple[str, dict]] = []
     monkeypatch.setattr(
         server,

@@ -123,4 +123,7 @@ class TestApiServerAdapterToolset:
             mock_agent_cls.assert_called_once()
             call_kwargs = mock_agent_cls.call_args
             toolsets = call_kwargs.kwargs.get("enabled_toolsets")
-            assert sorted(toolsets) == ["terminal", "web"]
+            # `deep_research` is a non-configurable toolset whose tools are
+            # part of the api_server composite, so _get_platform_tools()
+            # recovers it on top of the user's explicit list.
+            assert sorted(toolsets) == ["deep_research", "terminal", "web"]
