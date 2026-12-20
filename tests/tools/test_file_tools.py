@@ -6,6 +6,7 @@ handling without requiring a running terminal environment.
 
 import json
 import logging
+import os
 from unittest.mock import MagicMock, patch
 
 from tools.file_tools import (
@@ -77,7 +78,7 @@ class TestWriteFileHandler:
         from tools.file_tools import write_file_tool
         result = json.loads(write_file_tool("/tmp/out.txt", "hello world!\n"))
         assert result["status"] == "ok"
-        mock_ops.write_file.assert_called_once_with("/tmp/out.txt", "hello world!\n")
+        mock_ops.write_file.assert_called_once_with(os.path.realpath("/tmp/out.txt"), "hello world!\n")
 
     @patch("tools.file_tools._get_file_ops")
     def test_permission_error_returns_error_json_without_error_log(self, mock_get, caplog):
@@ -155,7 +156,7 @@ class TestPatchHandler:
             old_string="foo", new_string="bar"
         ))
         assert result["status"] == "ok"
-        mock_ops.patch_replace.assert_called_once_with("/tmp/f.py", "foo", "bar", False)
+        mock_ops.patch_replace.assert_called_once_with(os.path.realpath("/tmp/f.py"), "foo", "bar", False)
 
     @patch("tools.file_tools._get_file_ops")
     def test_replace_mode_replace_all_flag(self, mock_get):
@@ -168,7 +169,7 @@ class TestPatchHandler:
         from tools.file_tools import patch_tool
         patch_tool(mode="replace", path="/tmp/f.py",
                    old_string="x", new_string="y", replace_all=True)
-        mock_ops.patch_replace.assert_called_once_with("/tmp/f.py", "x", "y", True)
+        mock_ops.patch_replace.assert_called_once_with(os.path.realpath("/tmp/f.py"), "x", "y", True)
 
     @patch("tools.file_tools._get_file_ops")
     def test_replace_mode_missing_path_errors(self, mock_get):
@@ -486,3 +487,60 @@ class TestPatchSchemaShape:
         params = PATCH_SCHEMA["parameters"]
         assert params["required"] == ["mode"]
         assert "anyOf" not in params and "oneOf" not in params
+
+
+class TestSensitivePathTempExemption:
+    """Writes inside the OS temp root must not be refused.
+
+    macOS resolves /var to /private/var, so every pytest ``tmp_path``
+    (``/private/var/folders/<hash>/T/pytest-*``) fell under the sensitive
+    ``/private/var/`` prefix and every temp-file write was blocked.  The
+    exemption must be scoped to the temp root only.
+    """
+
+    def _pin_config(self, monkeypatch, value=None):
+        monkeypatch.setattr("tools.file_tools._elidia_config_resolved", value)
+        monkeypatch.setattr("tools.file_tools._elidia_config_resolved_loaded", True)
+
+    def test_temp_path_is_not_refused(self, tmp_path, monkeypatch):
+        self._pin_config(monkeypatch)
+        from tools.file_tools import _check_sensitive_path
+        assert _check_sensitive_path(str(tmp_path / "sample.txt")) is None
+
+    def test_temp_root_itself_is_not_refused(self, tmp_path, monkeypatch):
+        self._pin_config(monkeypatch)
+        from tools.file_tools import _check_sensitive_path
+        assert _check_sensitive_path(str(tmp_path)) is None
+
+    def test_system_path_outside_temp_root_is_still_refused(self, monkeypatch):
+        self._pin_config(monkeypatch)
+        monkeypatch.setattr(
+            "tools.file_tools._get_temp_root_resolved",
+            lambda: "/private/var/folders/zz/T",
+        )
+        from tools.file_tools import _check_sensitive_path
+        err = _check_sensitive_path("/private/var/db/launchd.db")
+        assert err is not None
+        assert "sensitive system path" in err
+
+    def test_sibling_sharing_the_temp_root_prefix_is_still_refused(self, monkeypatch):
+        self._pin_config(monkeypatch)
+        monkeypatch.setattr(
+            "tools.file_tools._get_temp_root_resolved",
+            lambda: "/private/var/folders/zz/T",
+        )
+        from tools.file_tools import _check_sensitive_path
+        err = _check_sensitive_path("/private/var/folders/zz/Tevil/x.txt")
+        assert err is not None
+        assert "sensitive system path" in err
+
+    def test_protected_temp_root_does_not_widen_the_exemption(self, monkeypatch):
+        """A TMPDIR pointing at a protected location must not open that location."""
+        self._pin_config(monkeypatch)
+        monkeypatch.setattr("tools.file_tools.tempfile.gettempdir", lambda: "/etc")
+        monkeypatch.setattr("tools.file_tools._temp_root_resolved", None)
+        monkeypatch.setattr("tools.file_tools._temp_root_resolved_loaded", False)
+        from tools.file_tools import _check_sensitive_path
+        err = _check_sensitive_path("/etc/passwd")
+        assert err is not None
+        assert "sensitive system path" in err
