@@ -39,9 +39,6 @@ concurrency:
   group: docker-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  IMAGE_NAME: aiutils/elidia-agent
-
 jobs:
   # ---------------------------------------------------------------------------
   # Build amd64 natively.  This job also runs the smoke tests (basic --help
@@ -62,6 +59,13 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3
 
+      # The image is published to GHCR under this repository's own
+      # namespace.  It is resolved here because GHCR paths must be
+      # lowercase and ``github.repository`` keeps the owner's capitalisation.
+      - name: Resolve the image reference
+        id: image
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
       # Build once, load into the local daemon for smoke testing.  Cached
       # to gha with a per-arch scope; the push step below reuses every
       # layer from this build.
@@ -72,7 +76,7 @@ jobs:
           file: Dockerfile
           load: true
           platforms: linux/amd64
-          tags: ${{ env.IMAGE_NAME }}:test
+          tags: ${{ steps.image.outputs.ref }}:test
           build-args: |
             ELIDIA_GIT_SHA=${{ github.sha }}
           cache-from: type=gha,scope=docker-amd64
@@ -81,7 +85,7 @@ jobs:
       - name: Smoke test image
         uses: ./.github/actions/elidia-smoke-test
         with:
-          image: ${{ env.IMAGE_NAME }}:test
+          image: ${{ steps.image.outputs.ref }}:test
 
       # ---------------------------------------------------------------------
       # Run the docker-integration test suite against the freshly-built
@@ -123,7 +127,7 @@ jobs:
       - name: Run docker integration tests
         env:
           # Skip rebuild; use the image already loaded by the build step.
-          ELIDIA_TEST_IMAGE: ${{ env.IMAGE_NAME }}:test
+          ELIDIA_TEST_IMAGE: ${{ steps.image.outputs.ref }}:test
           # Match the policy in tests.yml :: test job — no accidental
           # real-API calls from inside the harness.
           OPENROUTER_API_KEY: ""
@@ -133,12 +137,13 @@ jobs:
           source .venv/bin/activate
           python -m pytest tests/docker/ -v --tb=short
 
-      - name: Log in to Docker Hub
+      - name: Log in to ghcr.io (publish)
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' || github.event_name == 'release'
         uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121  # v4.1.0
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       # Push amd64 by digest only (no tag).  The merge job assembles the
       # tagged manifest list.  `push-by-digest=true` is docker's recommended
@@ -155,7 +160,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           build-args: |
             ELIDIA_GIT_SHA=${{ github.sha }}
-          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ steps.image.outputs.ref }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=docker-amd64
           cache-to: type=gha,mode=max,scope=docker-amd64
 
@@ -195,6 +200,13 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3
+
+      # The image is published to GHCR under this repository's own
+      # namespace.  It is resolved here because GHCR paths must be
+      # lowercase and ``github.repository`` keeps the owner's capitalisation.
+      - name: Resolve the image reference
+        id: image
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       # The cache ref must live in the repository's own GHCR namespace and be
       # lowercase (Docker rejects uppercase names).  The previously hardcoded
@@ -241,7 +253,7 @@ jobs:
           file: Dockerfile
           load: true
           platforms: linux/arm64
-          tags: ${{ env.IMAGE_NAME }}:test
+          tags: ${{ steps.image.outputs.ref }}:test
           build-args: |
             ELIDIA_GIT_SHA=${{ github.sha }}
           cache-from: type=registry,ref=${{ steps.cache-ref.outputs.ref }}
@@ -257,7 +269,7 @@ jobs:
           file: Dockerfile
           load: true
           platforms: linux/arm64
-          tags: ${{ env.IMAGE_NAME }}:test
+          tags: ${{ steps.image.outputs.ref }}:test
           build-args: |
             ELIDIA_GIT_SHA=${{ github.sha }}
           cache-from: type=registry,ref=${{ steps.cache-ref.outputs.ref }}
@@ -266,14 +278,15 @@ jobs:
       - name: Smoke test image
         uses: ./.github/actions/elidia-smoke-test
         with:
-          image: ${{ env.IMAGE_NAME }}:test
+          image: ${{ steps.image.outputs.ref }}:test
 
-      - name: Log in to Docker Hub
+      - name: Log in to ghcr.io (publish)
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' || github.event_name == 'release'
         uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121  # v4.1.0
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push arm64 by digest
         id: push
@@ -287,7 +300,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           build-args: |
             ELIDIA_GIT_SHA=${{ github.sha }}
-          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ steps.image.outputs.ref }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=registry,ref=${{ steps.cache-ref.outputs.ref }}
           cache-to: type=registry,ref=${{ steps.cache-ref.outputs.ref }},mode=max
 
@@ -331,11 +344,19 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3
 
-      - name: Log in to Docker Hub
+      # The image is published to GHCR under this repository's own
+      # namespace.  It is resolved here because GHCR paths must be
+      # lowercase and ``github.repository`` keeps the owner's capitalisation.
+      - name: Resolve the image reference
+        id: image
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to ghcr.io (publish)
         uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121  # v4.1.0
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create manifest list and push
         working-directory: /tmp/digests
@@ -357,7 +378,7 @@ jobs:
               "${args[@]}"
           fi
         env:
-          IMAGE_NAME: ${{ env.IMAGE_NAME }}
+          IMAGE_NAME: ${{ steps.image.outputs.ref }}
 
       - name: Inspect image
         run: |
@@ -367,4 +388,4 @@ jobs:
             docker buildx imagetools inspect "${IMAGE_NAME}:master"
           fi
         env:
-          IMAGE_NAME: ${{ env.IMAGE_NAME }}
+          IMAGE_NAME: ${{ steps.image.outputs.ref }}

@@ -664,7 +664,7 @@ class TestWebServerEndpoints:
         assert data["name"] == "elidia-update"
         assert data["pid"] is None
         assert data["error"] == "docker_update_unsupported"
-        assert "docker pull aiutils/elidia-agent:latest" in data["message"]
+        assert "docker pull ghcr.io/elidia-technology/elidia-agent:latest" in data["message"]
         assert spawned is False
 
         status = self.client.get("/api/actions/elidia-update/status")
@@ -673,7 +673,7 @@ class TestWebServerEndpoints:
         assert status_data["running"] is False
         assert status_data["exit_code"] == 1
         assert status_data["pid"] is None
-        assert any("docker pull aiutils/elidia-agent:latest" in line for line in status_data["lines"])
+        assert any("docker pull ghcr.io/elidia-technology/elidia-agent:latest" in line for line in status_data["lines"])
 
     def test_update_elidia_spawns_on_non_docker_install(self, monkeypatch):
         import elidia_cli.web_server as web_server
