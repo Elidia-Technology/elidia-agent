@@ -263,3 +263,29 @@ class TestSecureParentDir:
         assert called_with[0] == (str(real_dir), 0o700)
 
 
+
+
+class TestGetElidiaHomeUnreadableHome:
+    """get_elidia_home() must not crash when the calling user's home is unreadable.
+
+    ``Path.exists()`` re-raises EACCES (Python only swallows ENOENT/ENOTDIR/
+    EBADF/ELOOP), so the legacy ~/.hermes migration shim used to abort with
+    PermissionError when HOME pointed at a directory the process cannot read —
+    e.g. a sudo'd system-service install resolving /root, a container, or CI.
+    """
+
+    def test_legacy_probe_permission_error_falls_through(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("ELIDIA_HOME", raising=False)
+        monkeypatch.delenv("HERMES_HOME", raising=False)
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+        original_exists = Path.exists
+
+        def exists_with_unreadable_home(self):
+            if self.name == ".hermes":
+                raise PermissionError(13, "Permission denied", str(self))
+            return original_exists(self)
+
+        monkeypatch.setattr(Path, "exists", exists_with_unreadable_home)
+
+        assert elidia_constants.get_elidia_home() == tmp_path / ".elidia"

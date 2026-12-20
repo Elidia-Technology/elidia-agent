@@ -188,7 +188,7 @@ stdenv.mkDerivation (finalAttrs: {
       '')
       [
         "elidia"
-        "elidia-agent"
+        "elidia-agent-cli"
         "elidia-acp"
       ]
     }

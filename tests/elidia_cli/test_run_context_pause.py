@@ -7,9 +7,26 @@ whether the *content* is usable, not whether a file was written.
 """
 
 import json
+import os
+import sys
 import types
 
 import pytest
+
+# ``aiutils_sdk`` is an optional, lazily-imported package that lives in the
+# AiUtils.io repository, not here (same gating as test_server_billing_errors).
+# ``tools/aiutils_client.handle_sdk_error`` only records a server-declined
+# pause for a real ``InsufficientDTError`` instance, so the declined-path
+# tests cannot run without it — skip just that class on a clean checkout.
+_sdk_path = os.environ.get("AIUTILS_SDK_PATH")
+if _sdk_path:
+    sys.path.insert(0, _sdk_path)
+
+try:
+    import aiutils_sdk.exceptions  # noqa: F401
+    _SDK_MISSING = False
+except ModuleNotFoundError:
+    _SDK_MISSING = True
 
 from tools import aiutils_client, run_context, spend_pause
 
@@ -147,6 +164,10 @@ class TestPauseRecordContent:
         assert record["completed_steps"] == []
 
 
+@pytest.mark.skipif(
+    _SDK_MISSING,
+    reason="optional aiutils_sdk is not installed (set AIUTILS_SDK_PATH to run)",
+)
 class TestServerDeclinedPath:
     def _exc(self, **kwargs):
         from aiutils_sdk.exceptions import InsufficientDTError
