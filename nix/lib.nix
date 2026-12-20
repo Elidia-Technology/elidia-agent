@@ -21,7 +21,11 @@ let
 
   # Single npm deps fetch from the workspace root lockfile.
   # All workspace packages share this derivation.
-  npmDepsHash = "sha256-ZB3IKj929KIi1TUMLRXDVCtyjfQVNUyQAR2I9SJYtuk=";
+  # Taken from `nix build .#tui.npmDeps` (the derivation the flake actually
+  # builds), not from prefetch-npm-deps — the two hash different inputs and
+  # disagree on this lockfile.  fix-lockfiles now verifies against the build
+  # for the same reason.
+  npmDepsHash = "sha256-BNK2NSeZkHIzynncEYPuPpECom/82TwBq7bAsT0cgqI=";
 
   npmDeps = pkgs.fetchNpmDeps {
     inherit src;
@@ -232,6 +236,32 @@ in
 
       OLD_HASH=$(grep -oE 'npmDepsHash = "sha256-[^"]+"' "$LIB_FILE" | head -1 \
         | sed -E 's/npmDepsHash = "(.*)"/\1/')
+
+      # An agreeing prefetch hash is NOT proof that the flake builds:
+      # prefetch-npm-deps and fetchNpmDeps hash different inputs, so they can
+      # disagree on the same lockfile.  Checking only the prefetched value
+      # reported "ok" while `nix flake check` failed on the real derivation,
+      # so verify against the derivation the flake actually builds and trust
+      # its `got:` hash over the prefetched one.
+      VERIFY_OUTPUT=$(nix build ".#${attr}.npmDeps" --no-link --print-build-logs 2>&1)
+      if [ $? -ne 0 ]; then
+        BUILD_HASH=$(echo "$VERIFY_OUTPUT" | awk '/got:/ {print $2; exit}')
+        if [ -n "$BUILD_HASH" ]; then
+          NEW_HASH="$BUILD_HASH"
+        elif echo "$VERIFY_OUTPUT" | grep -qE "throttled|HTTP error 418|substituter .* is disabled|some outputs of .* are not valid"; then
+          echo "skipped (transient cache failure — see primary nix build for real status)" >&2
+          echo "$VERIFY_OUTPUT" | tail -8 >&2
+          exit 0
+        else
+          echo "nix build .#${attr}.npmDeps failed with no hash mismatch:" >&2
+          echo "$VERIFY_OUTPUT" | tail -40 >&2
+          exit 1
+        fi
+      else
+        # The derivation built with the hash already in the file, so that
+        # hash is the correct one whatever the prefetch computed.
+        NEW_HASH="$OLD_HASH"
+      fi
 
       if [ "$NEW_HASH" = "$OLD_HASH" ]; then
         echo "ok"
