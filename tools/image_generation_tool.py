@@ -814,7 +814,18 @@ def check_image_generation_requirements() -> bool:
     the historical behavior: shipping elidia with a FAL key configured
     should still expose the tool. The active selection among ready
     providers is resolved per-call by ``image_gen.provider``.
+
+    Availability probe — runs inside ``lazy_deps.suppress_installs()`` so
+    launching the CLI never pip-installs ``fal-client``. Install it
+    explicitly with ``elidia tools install image``.
     """
+    from tools.lazy_deps import suppress_installs
+
+    with suppress_installs():
+        return _probe_image_generation_requirements()
+
+
+def _probe_image_generation_requirements() -> bool:
     try:
         if check_fal_api_key():
             # Trigger the lazy fal_client import here as the SDK presence

@@ -27,6 +27,190 @@ def _tripwire(what: str):
     return _boom
 
 
+def _pip_tripwire():
+    """Tripwire on the one function that actually runs pip."""
+    return _tripwire("a package")
+
+
+# ---------------------------------------------------------------------------
+# lazy_deps.suppress_installs — the primitive every probe relies on
+# ---------------------------------------------------------------------------
+
+class TestSuppressInstalls:
+    def test_ensure_never_installs_inside_the_context(self, monkeypatch):
+        from tools import lazy_deps
+
+        monkeypatch.setattr(lazy_deps, "feature_missing", lambda feature: ("edge-tts",))
+        monkeypatch.setattr(lazy_deps, "_venv_pip_install", _pip_tripwire())
+
+        with lazy_deps.suppress_installs():
+            with pytest.raises(lazy_deps.FeatureUnavailable) as exc:
+                lazy_deps.ensure("tts.edge", prompt=False)
+
+        assert "suppressed" in str(exc.value)
+
+    def test_flag_is_scoped_and_nestable(self, monkeypatch):
+        from tools import lazy_deps
+
+        monkeypatch.setattr(lazy_deps, "feature_missing", lambda feature: ("edge-tts",))
+        monkeypatch.setattr(lazy_deps, "_venv_pip_install", _pip_tripwire())
+
+        assert lazy_deps.lazy_installs_suppressed() is False
+        with lazy_deps.suppress_installs():
+            assert lazy_deps.lazy_installs_suppressed() is True
+            with lazy_deps.suppress_installs():
+                assert lazy_deps.lazy_installs_suppressed() is True
+            assert lazy_deps.lazy_installs_suppressed() is True
+        assert lazy_deps.lazy_installs_suppressed() is False
+
+    def test_real_use_path_still_installs(self, monkeypatch):
+        """Outside the context ``ensure`` keeps the lazy install."""
+        from tools import lazy_deps
+
+        installs = []
+        monkeypatch.setattr(lazy_deps, "_allow_lazy_installs", lambda: True)
+        monkeypatch.setattr(
+            lazy_deps, "feature_missing", lambda feature: () if installs else ("edge-tts",)
+        )
+        monkeypatch.setattr(
+            lazy_deps,
+            "_venv_pip_install",
+            lambda specs, timeout=300: installs.append(specs) or lazy_deps._InstallResult(
+                success=True, stdout="", stderr=""
+            ),
+        )
+
+        lazy_deps.ensure("tts.edge", prompt=False)
+
+        assert installs == [("edge-tts",)]
+
+
+# ---------------------------------------------------------------------------
+# TTS: check_tts_requirements is a probe
+# ---------------------------------------------------------------------------
+
+class TestTtsProbeDoesNotInstall:
+    @staticmethod
+    def _force_missing(monkeypatch):
+        from tools import lazy_deps
+
+        monkeypatch.setattr(lazy_deps, "feature_missing", lambda feature: ("pkg",))
+        monkeypatch.setattr(lazy_deps, "_venv_pip_install", _pip_tripwire())
+        monkeypatch.setattr("tools.tts_tool._has_any_command_tts_provider", lambda: False)
+        monkeypatch.setattr("tools.tts_tool.get_env_value", lambda name: None)
+        monkeypatch.setattr("tools.tts_tool._check_neutts_available", lambda: False)
+        monkeypatch.setattr("tools.tts_tool._check_kittentts_available", lambda: False)
+        monkeypatch.setattr("tools.tts_tool._check_piper_available", lambda: False)
+
+    def test_probe_reports_missing_without_installing(self, monkeypatch):
+        self._force_missing(monkeypatch)
+
+        from tools.tts_tool import check_tts_requirements
+
+        assert check_tts_requirements() is False
+
+
+# ---------------------------------------------------------------------------
+# Image generation: check_image_generation_requirements is a probe
+# ---------------------------------------------------------------------------
+
+class TestImageProbeDoesNotInstall:
+    def test_probe_reports_missing_without_installing(self, monkeypatch):
+        from tools import lazy_deps
+
+        monkeypatch.setattr(lazy_deps, "feature_missing", lambda feature: ("fal-client",))
+        monkeypatch.setattr(lazy_deps, "_venv_pip_install", _pip_tripwire())
+        monkeypatch.setattr("tools.image_generation_tool.check_fal_api_key", lambda: True)
+        monkeypatch.setattr("tools.image_generation_tool.fal_client", None)
+        monkeypatch.setattr("agent.image_gen_registry.list_providers", lambda: [])
+        monkeypatch.setattr("elidia_cli.plugins._ensure_plugins_discovered", lambda: None)
+
+        from tools.image_generation_tool import check_image_generation_requirements
+
+        assert check_image_generation_requirements() is False
+
+
+# ---------------------------------------------------------------------------
+# Native Anthropic SDK: a probe must not install, and must not poison the cache
+# ---------------------------------------------------------------------------
+
+class TestAnthropicSdkProbe:
+    def test_probe_returns_none_and_leaves_the_cache_open(self, monkeypatch):
+        import sys
+
+        from tools import lazy_deps
+
+        monkeypatch.setattr(lazy_deps, "feature_missing", lambda feature: ("anthropic",))
+        monkeypatch.setattr(lazy_deps, "_venv_pip_install", _pip_tripwire())
+        monkeypatch.setitem(sys.modules, "anthropic", None)  # import → ImportError
+
+        import agent.anthropic_adapter as adapter
+
+        monkeypatch.setattr(adapter, "_anthropic_sdk", ...)
+
+        with lazy_deps.suppress_installs():
+            assert adapter._get_anthropic_sdk() is None
+
+        # A probe must not cache "missing": the real path still gets to install.
+        assert adapter._anthropic_sdk is ...
+
+
+# ---------------------------------------------------------------------------
+# Platform registry: status probes don't install, create_adapter does
+# ---------------------------------------------------------------------------
+
+class TestPlatformRequirementsProbe:
+    @staticmethod
+    def _entry():
+        from gateway.platform_registry import PlatformEntry
+
+        def _check():
+            from tools.lazy_deps import ensure
+
+            ensure("platform.slack", prompt=False)
+            return True
+
+        return PlatformEntry(
+            name="slack-probe-test",
+            label="Slack (probe test)",
+            adapter_factory=lambda cfg: object(),
+            check_fn=_check,
+        )
+
+    def test_probe_does_not_install(self, monkeypatch):
+        from tools import lazy_deps
+        from gateway.platform_registry import probe_requirements
+
+        monkeypatch.setattr(lazy_deps, "feature_missing", lambda feature: ("slack-bolt",))
+        monkeypatch.setattr(lazy_deps, "_venv_pip_install", _pip_tripwire())
+
+        assert probe_requirements(self._entry()) is False
+
+    def test_create_adapter_still_installs(self, monkeypatch):
+        """The real startup path keeps the lazy install."""
+        from tools import lazy_deps
+        from gateway.platform_registry import PlatformRegistry
+
+        installs = []
+        monkeypatch.setattr(lazy_deps, "_allow_lazy_installs", lambda: True)
+        monkeypatch.setattr(
+            lazy_deps, "feature_missing", lambda feature: () if installs else ("slack-bolt",)
+        )
+        monkeypatch.setattr(
+            lazy_deps,
+            "_venv_pip_install",
+            lambda specs, timeout=300: installs.append(specs) or lazy_deps._InstallResult(
+                success=True, stdout="", stderr=""
+            ),
+        )
+
+        registry = PlatformRegistry()
+        registry.register(self._entry())
+
+        assert registry.create_adapter("slack-probe-test", None) is not None
+        assert installs == [("slack-bolt",)]
+
+
 # ---------------------------------------------------------------------------
 # STT: check_voice_requirements is a probe
 # ---------------------------------------------------------------------------

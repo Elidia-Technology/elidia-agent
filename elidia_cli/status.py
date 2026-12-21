@@ -464,9 +464,10 @@ def show_status(args):
 
     # Plugin-registered platforms
     try:
-        from gateway.platform_registry import platform_registry
+        from gateway.platform_registry import platform_registry, probe_requirements
         for entry in platform_registry.plugin_entries():
-            configured = entry.check_fn()
+            # Probe: `elidia status` must not pip-install a platform SDK.
+            configured = probe_requirements(entry)
             status_str = "configured" if configured else "not configured"
             label = entry.label
             print(f"  {label:<12}  {check_mark(configured)} {status_str} (plugin)")

@@ -1005,7 +1005,19 @@ def check_vision_requirements() -> bool:
     Without the auto-fallback step the tool would disappear from the model's
     tool list whenever the explicit provider name was unresolvable, even
     when the auto chain would have served the request (issue #31179).
+
+    Availability probe — runs inside ``lazy_deps.suppress_installs()`` so
+    resolving the client never pip-installs the provider SDK (e.g. the native
+    ``anthropic`` package). Install it explicitly with
+    ``elidia tools install anthropic``.
     """
+    from tools.lazy_deps import suppress_installs
+
+    with suppress_installs():
+        return _probe_vision_requirements()
+
+
+def _probe_vision_requirements() -> bool:
     try:
         from agent.auxiliary_client import resolve_vision_provider_client
     except ImportError:
