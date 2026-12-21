@@ -14,9 +14,11 @@ test under this directory is granted a 180s default via
 """
 from __future__ import annotations
 
+import fcntl
 import os
 import shutil
 import subprocess
+import tempfile
 from collections.abc import Iterator
 
 import pytest
@@ -37,16 +39,76 @@ def _docker_available() -> bool:
         return False
 
 
+def _image_present(tag: str) -> bool:
+    """Return True iff ``tag`` already exists in the local daemon."""
+    try:
+        r = subprocess.run(
+            ["docker", "image", "inspect", tag],
+            capture_output=True, timeout=60,
+        )
+        return r.returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+
+
+def _build_image(tag: str) -> None:
+    """Build ``tag`` from the repo ``Dockerfile``, once across processes.
+
+    The canonical runner starts one pytest process per test file, so every
+    docker file reaches this point at the same time. ``flock`` serialises
+    them: the winner builds, everyone else finds the image already present
+    and returns immediately instead of duplicating a multi-GB build.
+    """
+    repo_root = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", ".."),
+    )
+    safe = tag.replace("/", "_").replace(":", "_")
+    lock_path = os.path.join(tempfile.gettempdir(), f"elidia-docker-{safe}.lock")
+    with open(lock_path, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            if _image_present(tag):
+                return
+            result = subprocess.run(
+                ["docker", "build", "-t", tag, repo_root],
+                capture_output=True, text=True, timeout=7200,
+            )
+            assert result.returncode == 0, (
+                f"docker build failed:\n{result.stderr[-2000:]}"
+            )
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 def pytest_collection_modifyitems(config, items):  # noqa: D401 - pytest hook
-    """Apply docker-suite policy: timeout bump + skip on missing docker."""
+    """Apply docker-suite policy: timeout bump + skip on missing docker.
+
+    A missing image is built here, during collection, because
+    ``pytest-timeout`` arms its 180s timer over the whole runtest protocol —
+    a ``built_image`` fixture that builds inside item setup is killed
+    mid-build and every test errors out (observed: 11 files, 43 tests, all
+    "Timeout (>180.0s)"). Collection is not timed, so the build belongs
+    here. ``ELIDIA_TEST_IMAGE`` (what CI sets) still short-circuits it, and
+    ``--collect-only`` never builds.
+    """
     docker_ok = _docker_available()
     skip_docker = pytest.mark.skip(
         reason="Docker not available or daemon not running",
     )
     extend_timeout = pytest.mark.timeout(180)
-    for item in items:
-        if "tests/docker/" not in str(item.fspath).replace(os.sep, "/"):
-            continue
+    docker_items = [
+        item for item in items
+        if "tests/docker/" in str(item.fspath).replace(os.sep, "/")
+    ]
+    if (
+        docker_items
+        and docker_ok
+        and not os.environ.get("ELIDIA_TEST_IMAGE")
+        and not getattr(config.option, "collectonly", False)
+        and not _image_present(IMAGE_TAG)
+    ):
+        _build_image(IMAGE_TAG)
+    for item in docker_items:
         item.add_marker(extend_timeout)
         if not docker_ok:
             item.add_marker(skip_docker)
@@ -54,23 +116,17 @@ def pytest_collection_modifyitems(config, items):  # noqa: D401 - pytest hook
 
 @pytest.fixture(scope="session")
 def built_image() -> str:
-    """Build the image once per test session.
+    """Return the image the docker tests run against.
 
     Override with ``ELIDIA_TEST_IMAGE`` env var to point at a pre-built
-    image (faster local iteration).
+    image (CI does this); otherwise an existing ``elidia-agent-harness``
+    image is reused and only a missing one is built (the build normally
+    already happened in ``pytest_collection_modifyitems``).
     """
     if os.environ.get("ELIDIA_TEST_IMAGE"):
         return IMAGE_TAG
-    repo_root = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", ".."),
-    )
-    result = subprocess.run(
-        ["docker", "build", "-t", IMAGE_TAG, repo_root],
-        capture_output=True, text=True, timeout=1200,
-    )
-    assert result.returncode == 0, (
-        f"docker build failed:\n{result.stderr[-2000:]}"
-    )
+    if not _image_present(IMAGE_TAG):
+        _build_image(IMAGE_TAG)
     return IMAGE_TAG
 
 
