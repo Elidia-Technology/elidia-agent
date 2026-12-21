@@ -50,8 +50,15 @@ def _get_anthropic_sdk():
             import anthropic as _sdk
             _anthropic_sdk = _sdk
         except ImportError:
-            _anthropic_sdk = None
-    return _anthropic_sdk
+            # A probe (``lazy_deps.suppress_installs()``) reaches this path
+            # without having attempted an install. Do not cache that as
+            # "definitively missing": the real use path must still be able to
+            # install on first call.
+            from tools.lazy_deps import lazy_installs_suppressed
+
+            if not lazy_installs_suppressed():
+                _anthropic_sdk = None
+    return None if _anthropic_sdk is ... else _anthropic_sdk
 
 logger = logging.getLogger(__name__)
 

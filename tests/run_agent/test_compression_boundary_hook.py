@@ -16,6 +16,25 @@ import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _no_feasibility_probe():
+    """Stop ``_compress_context`` from round-tripping a real provider.
+
+    Its first pass calls ``check_compression_model_feasibility``, which asks
+    the auxiliary model to actually summarise something — a live HTTP request
+    to whatever provider the environment points at. That is unrelated to the
+    boundary hook asserted here, and on a loaded machine the round-trip
+    outlives the 30 s pytest-timeout. The summariser itself is already a
+    ``MagicMock`` in every test below.
+    """
+    with patch(
+        "agent.conversation_compression.check_compression_model_feasibility",
+        return_value=None,
+    ):
+        yield
 
 
 class TestCompressionBoundaryHook:

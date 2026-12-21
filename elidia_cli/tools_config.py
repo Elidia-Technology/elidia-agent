@@ -3812,6 +3812,17 @@ _INSTALLABLE_OS_DEPS: Dict[str, str] = {
 # Python extras: installed into the active venv from tools/lazy_deps.py.
 _INSTALLABLE_PY_FEATURES: Dict[str, tuple] = {
     "stt": ("stt.faster_whisper", "speech-to-text (local faster-whisper)"),
+    "tts": ("tts.edge", "text-to-speech (local edge-tts)"),
+    "tts-elevenlabs": ("tts.elevenlabs", "text-to-speech (ElevenLabs)"),
+    "tts-mistral": ("tts.mistral", "text-to-speech (Mistral Voxtral)"),
+    "image": ("image.fal", "image generation (FAL)"),
+    "anthropic": ("provider.anthropic", "native Anthropic SDK (provider=anthropic)"),
+    "discord": ("platform.discord", "Discord gateway"),
+    "slack": ("platform.slack", "Slack gateway"),
+    "telegram": ("platform.telegram", "Telegram gateway"),
+    "matrix": ("platform.matrix", "Matrix gateway"),
+    "dingtalk": ("platform.dingtalk", "DingTalk gateway"),
+    "feishu": ("platform.feishu", "Feishu / Lark gateway"),
 }
 
 

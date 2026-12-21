@@ -159,6 +159,26 @@ class PlatformEntry:
     standalone_sender_fn: Optional[Callable[..., Awaitable[dict]]] = None
 
 
+def probe_requirements(entry: PlatformEntry) -> bool:
+    """Evaluate ``entry.check_fn()`` with lazy installs suppressed.
+
+    A ``check_fn`` may install the platform's SDK on first call — that is the
+    lazy-deps design, and ``create_adapter`` (the real startup path) keeps it.
+    But status surfaces — ``elidia status``, the gateway platform table, the
+    web plugin list — are probes: asking what is installed must not pip-install
+    anything. Returns False when the deps are missing, so those surfaces show
+    "not configured" and the entry's ``install_hint`` names the command.
+    """
+    from tools.lazy_deps import suppress_installs
+
+    try:
+        with suppress_installs():
+            return bool(entry.check_fn())
+    except Exception as exc:  # noqa: BLE001 — a probe never raises upward
+        logger.debug("check_fn for %s raised during probe: %s", entry.name, exc)
+        return False
+
+
 class PlatformRegistry:
     """Central registry of platform adapters.
 

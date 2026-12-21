@@ -4272,9 +4272,12 @@ def _platform_status(platform: dict) -> str:
             # "are deps present" gate. Don't fall back when is_connected
             # is defined and returned False; that would let "SDK is
             # installed" override "no token configured" and incorrectly
-            # report the platform as ready.
+            # report the platform as ready. Probed with installs
+            # suppressed: listing platform status must not pip-install.
             try:
-                configured = bool(entry.check_fn())
+                from gateway.platform_registry import probe_requirements
+
+                configured = probe_requirements(entry)
             except Exception:
                 configured = False
         return "configured" if configured else "not configured"
