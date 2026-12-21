@@ -422,7 +422,13 @@ def _seed_supervise_skeleton(svc_dir: Path) -> None:
         if path.exists():
             return
         path.mkdir(parents=False, exist_ok=False)
-        path.chmod(mode)
+        # chown BEFORE chmod: chown(2) clears the set-group-ID bit whenever it
+        # changes the owner or group ("When the owner or group of an executable
+        # file is changed ... S_ISUID and S_ISGID are cleared"; since Linux
+        # 2.2.13 root is treated like any other user).  The event/ dirs below
+        # are 0o3730 precisely so that both the service user and the logger can
+        # write them — chmod-then-chown silently produced 0o1730, i.e. no
+        # setgid.  Ordering the other way round leaves the bit intact.
         try:
             os.chown(path, _ELIDIA_UID, _ELIDIA_GID)
         except PermissionError:
@@ -431,6 +437,7 @@ def _seed_supervise_skeleton(svc_dir: Path) -> None:
             # swallowing this keeps both root and unprivileged callers
             # on one code path.
             pass
+        path.chmod(mode)
 
     # Top-level event/ dir (this is the s6-svlisten1 event-subscription
     # dir at the service root, distinct from supervise/event/).
@@ -452,11 +459,12 @@ def _seed_supervise_skeleton(svc_dir: Path) -> None:
     control = supervise / "control"
     if not control.exists():
         os.mkfifo(control, 0o660)
-        control.chmod(0o660)
+        # chown before chmod — same chown(2) special-bit rule as _mkdir_owned.
         try:
             os.chown(control, _ELIDIA_UID, _ELIDIA_GID)
         except PermissionError:
             pass
+        control.chmod(0o660)
 
     # If a log/ subdir is present (the canonical s6 logger pattern —
     # see servicedir(7)), it gets its own s6-supervise instance and
