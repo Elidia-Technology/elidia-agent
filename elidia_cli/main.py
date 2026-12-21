@@ -14198,12 +14198,28 @@ Examples:
         help="Platform to apply to (default: cli)",
     )
 
+    # elidia tools install <dependency>
+    tools_install_p = tools_sub.add_parser(
+        "install",
+        help="Install a runtime dependency reported missing (node, browser, ripgrep, ffmpeg, stt)",
+    )
+    tools_install_p.add_argument(
+        "dependency",
+        nargs="?",
+        metavar="DEP",
+        help="Dependency to install: node, browser, ripgrep, ffmpeg, or stt",
+    )
+
     def cmd_tools(args):
         action = getattr(args, "tools_action", None)
         if action in {"list", "disable", "enable"}:
             from elidia_cli.tools_config import tools_disable_enable_command
 
             tools_disable_enable_command(args)
+        elif action == "install":
+            from elidia_cli.tools_config import tools_install_command
+
+            tools_install_command(args)
         else:
             _require_tty("tools")
             from elidia_cli.tools_config import tools_command

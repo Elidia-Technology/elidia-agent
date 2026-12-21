@@ -1131,7 +1131,8 @@ def check_voice_requirements() -> Dict[str, Any]:
     from tools.transcription_tools import _get_provider, _load_stt_config, is_stt_enabled
     stt_config = _load_stt_config()
     stt_enabled = is_stt_enabled(stt_config)
-    stt_provider = _get_provider(stt_config)
+    # Probe only — a requirements check must never pip-install as a side effect.
+    stt_provider = _get_provider(stt_config, allow_lazy_install=False)
     stt_available = stt_enabled and stt_provider != "none"
 
     missing: List[str] = []
@@ -1164,9 +1165,9 @@ def check_voice_requirements() -> Dict[str, Any]:
         details_parts.append("STT provider: OK (OpenAI)")
     else:
         details_parts.append(
-            "STT provider: MISSING (uv pip install faster-whisper — "
-            "`pip install faster-whisper` also works if pip is on PATH, "
-            "or set GROQ_API_KEY / VOICE_TOOLS_OPENAI_KEY)"
+            "STT provider: MISSING (`elidia tools install stt` — "
+            "installs faster-whisper; or set GROQ_API_KEY / "
+            "VOICE_TOOLS_OPENAI_KEY)"
         )
 
     for warning in env_check["warnings"]:

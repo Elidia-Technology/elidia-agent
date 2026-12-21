@@ -3796,3 +3796,68 @@ def tools_disable_enable_command(args):
     if successful:
         verb = "Disabled" if action == "disable" else "Enabled"
         _print_success(f"{verb}: {', '.join(successful)}")
+
+
+# ─── Runtime dependency installation (`elidia tools install <dep>`) ───────────
+
+# Non-Python runtime deps: checked and installed by elidia_cli/dep_ensure.py,
+# whose installation backend is scripts/install.sh (OS/package-manager logic).
+_INSTALLABLE_OS_DEPS: Dict[str, str] = {
+    "node": "Node.js (required for browser tools and the TUI)",
+    "browser": "Browser engine (Chromium, for the web browsing tools)",
+    "ripgrep": "ripgrep (fast file search)",
+    "ffmpeg": "ffmpeg (TTS voice messages, audio conversion)",
+}
+
+# Python extras: installed into the active venv from tools/lazy_deps.py.
+_INSTALLABLE_PY_FEATURES: Dict[str, tuple] = {
+    "stt": ("stt.faster_whisper", "speech-to-text (local faster-whisper)"),
+}
+
+
+def tools_install_command(args):
+    """Install a runtime dependency that an availability probe reported missing.
+
+    Availability probes — ``elidia doctor``, the startup banner, and every
+    ``check_*_requirements()`` — are side-effect free: they report what is
+    missing and name this command.  This is the explicit surface that installs.
+    """
+    name = (getattr(args, "dependency", None) or "").strip()
+    valid = list(_INSTALLABLE_OS_DEPS) + list(_INSTALLABLE_PY_FEATURES)
+
+    if not name or name not in valid:
+        if name:
+            _print_error(f"Unknown dependency '{name}'")
+        _print_info("Usage: elidia tools install <dependency>")
+        print(f"Installable: {', '.join(valid)}")
+        raise SystemExit(1)
+
+    if name in _INSTALLABLE_OS_DEPS:
+        from elidia_cli.dep_ensure import ensure_dependency
+
+        _print_info(f"Installing {_INSTALLABLE_OS_DEPS[name]} ...")
+        if ensure_dependency(name, interactive=False):
+            _print_success(f"{name} is installed")
+            return
+        _print_error(f"Could not install {name}")
+        print(f"Install it manually with: bash scripts/install.sh --ensure {name}")
+        raise SystemExit(1)
+
+    feature, description = _INSTALLABLE_PY_FEATURES[name]
+    from tools.lazy_deps import (
+        FeatureUnavailable,
+        ensure,
+        feature_install_command,
+    )
+
+    _print_info(f"Installing {description} ...")
+    try:
+        # prompt=False: the user already asked for the install explicitly.
+        ensure(feature, prompt=False)
+    except FeatureUnavailable as exc:
+        _print_error(f"Could not install {name}: {exc}")
+        manual = feature_install_command(feature)
+        if manual:
+            print(f"Install it manually with: {manual}")
+        raise SystemExit(1) from exc
+    _print_success(f"{name} is installed")

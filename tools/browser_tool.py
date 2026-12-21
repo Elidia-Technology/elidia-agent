@@ -1766,7 +1766,8 @@ def _find_agent_browser() -> str:
         if _cached_agent_browser is None:
             raise FileNotFoundError(
                 "agent-browser CLI not found (cached). Install it with: "
-                f"{_browser_install_hint()}\n"
+                "`elidia tools install browser` "
+                f"(runs: {_browser_install_hint()})\n"
                 "Or run 'npm install' in the repo root to install locally.\n"
                 "Or ensure npx is available in your PATH."
             )
@@ -1819,33 +1820,14 @@ def _find_agent_browser() -> str:
         _agent_browser_resolved = True
         return _cached_agent_browser
 
-    # Nothing found — try lazy installation before giving up.
-    try:
-        from elidia_cli.dep_ensure import ensure_dependency
-        if ensure_dependency("browser"):
-            recheck = shutil.which("agent-browser")
-            if not recheck and extended_path:
-                recheck = shutil.which("agent-browser", path=extended_path)
-            if not recheck:
-                elidia_nm = str(get_elidia_home() / "node_modules" / ".bin")
-                recheck = shutil.which("agent-browser", path=elidia_nm)
-            if not recheck:
-                elidia_node_bin = str(get_elidia_home() / "node" / "bin")
-                recheck = shutil.which("agent-browser", path=elidia_node_bin)
-            if not recheck:
-                elidia_node_root = str(get_elidia_home() / "node")
-                recheck = shutil.which("agent-browser", path=elidia_node_root)
-            if recheck:
-                _cached_agent_browser = recheck
-                _agent_browser_resolved = True
-                return recheck
-    except Exception:
-        pass
-
+    # Nothing found. Resolution is a pure lookup: it never installs, so the
+    # availability probes (doctor, banner, requirement checks) stay
+    # side-effect-free. Install explicitly with `elidia tools install browser`.
     _agent_browser_resolved = True
     raise FileNotFoundError(
         "agent-browser CLI not found. Install it with: "
-        f"{_browser_install_hint()}\n"
+        "`elidia tools install browser` "
+        f"(runs: {_browser_install_hint()})\n"
         "Or run 'npm install' in the repo root to install locally.\n"
         "Or ensure npx is available in your PATH."
     )
