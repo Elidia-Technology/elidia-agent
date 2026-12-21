@@ -41,6 +41,27 @@ def _load_plugin_router():
     return mod.router
 
 
+_DASHBOARD_BUNDLE = (
+    Path(__file__).resolve().parents[2]
+    / "plugins" / "kanban" / "dashboard" / "dist" / "index.js"
+)
+
+
+@pytest.fixture(autouse=True)
+def _requires_dashboard_bundle(request):
+    """Skip the bundle-assertion tests when the dashboard isn't built.
+
+    ``test_dashboard_*`` assert on the compiled ``dist/index.js`` (and
+    ``dist/style.css``), which is a build artifact: a source checkout that
+    never ran the dashboard build does not have it, so there is nothing to
+    inspect.  The backend tests below run regardless.
+    """
+    if request.node.name.startswith("test_dashboard_") and not _DASHBOARD_BUNDLE.exists():
+        pytest.skip(
+            f"kanban dashboard bundle not built ({_DASHBOARD_BUNDLE} is missing)"
+        )
+
+
 @pytest.fixture
 def kanban_home(tmp_path, monkeypatch):
     """Isolated ELIDIA_HOME with an empty kanban DB."""

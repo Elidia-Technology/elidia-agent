@@ -126,9 +126,16 @@ def _run_switch(raw_input: str, **extra):
         # For other providers, return empty so tests don't depend on them.
         return []
 
-    with patch(
-        "elidia_cli.model_switch.list_provider_models",
-        side_effect=fake_list_provider_models,
+    # The live probe must also be hermetic: with a fake key it 401s, and
+    # validate_requested_model then falls back to the static catalog, which
+    # legitimately auto-corrects names the provider has since renamed.  Pin
+    # the probe to the same catalog so the test exercises the live-match path.
+    with (
+        patch(
+            "elidia_cli.model_switch.list_provider_models",
+            side_effect=fake_list_provider_models,
+        ),
+        patch("elidia_cli.models.fetch_api_models", return_value=list(_OPENCODE_GO_LIVE)),
     ):
         return switch_model(raw_input=raw_input, **defaults)
 
@@ -142,7 +149,12 @@ def test_deepseek_v4_flash_stays_on_opencode_go():
         f"Expected to stay on opencode-go, got {result.target_provider}. "
         f"detect_provider_for_model hijacked the bare name."
     )
-    assert result.new_model == "deepseek-v4-flash"
+    # The id must resolve inside the provider's own live catalog.  A previous
+    # revision pinned ``deepseek-v4.1-flash`` here — the name models.dev
+    # carried for a while — but upstream lists ``deepseek-v4-flash`` again
+    # (https://models.dev/api.json, checked 2026-12-21), so pinning either
+    # spelling just re-breaks on the next upstream catalog edit.
+    assert result.new_model in _OPENCODE_GO_LIVE, result.new_model
 
 
 def test_deepseek_v4_pro_stays_on_opencode_go():

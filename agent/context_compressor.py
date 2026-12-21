@@ -627,6 +627,14 @@ class ContextCompressor(ContextEngine):
             MINIMUM_CONTEXT_LENGTH,
         )
         self.compression_count = 0
+        # Wall-clock time of the last successful compression.  Status surfaces
+        # report it so the user can tell "no compression yet" from "compression
+        # ran a while ago and the window is filling again".
+        self.last_compression_at: Optional[float] = None
+        # How many preflight checks have been deferred since the last
+        # successful compression.  Bounded so a provider that never reports
+        # usage (hard outage) cannot disable preflight compression forever.
+        self._post_compression_deferrals = 0
 
         # Derive token budgets: ratio is relative to the threshold, not total context
         target_tokens = int(self.threshold_tokens * self.summary_target_ratio)
@@ -708,6 +716,20 @@ class ContextCompressor(ContextEngine):
         """
         if rough_tokens < self.threshold_tokens:
             return False
+        if bool(getattr(self, "awaiting_real_usage_after_compression", False)):
+            # The conversation was just compressed.  ``last_real_prompt_tokens``
+            # still holds the *pre*-compression provider count (it is only
+            # refreshed by the next response), so every check below would read
+            # a stale, over-threshold value.  Trusting the rough estimate here
+            # compresses again immediately — the compress → compress → … thrash
+            # that made auto-compression look like it "sometimes works".  Defer
+            # exactly one preflight cycle for the provider to report the real
+            # post-compression prompt size, then fall through so a provider
+            # outage can never suppress compression indefinitely.
+            if self._post_compression_deferrals < 1:
+                self._post_compression_deferrals += 1
+                return True
+            return False
         if self.last_real_prompt_tokens <= 0:
             return False
         if self.last_real_prompt_tokens >= self.threshold_tokens:
@@ -746,6 +768,67 @@ class ContextCompressor(ContextEngine):
                 )
             return False
         return True
+
+    def context_snapshot(self) -> Dict[str, Any]:
+        """Return the truthful context-window picture for status surfaces.
+
+        Three different numbers must never be conflated:
+
+        * ``context_used``   — tokens in the *current* request: the provider's
+          reported ``prompt_tokens`` when a real API call has happened since
+          the last compression, otherwise the rough preflight estimate (which
+          deliberately over-counts tool schemas, so it is flagged by
+          ``context_estimated``).
+        * ``context_max``    — the model's real context window.
+        * ``context_threshold`` — where auto-compression fires.
+
+        Two historical defects are fixed here:
+
+        1. Callers used to fall back to the session's *cumulative* token total
+           when no prompt count was available.  That number grows for the whole
+           session and pins the bar at 100% while the live prompt is well below
+           the limit.
+        2. Right after a compression ``last_prompt_tokens`` is the ``-1``
+           sentinel while ``last_real_prompt_tokens`` still holds the
+           *pre*-compression value, so both readings lie.  While
+           ``awaiting_real_usage_after_compression`` is set the window is
+           genuinely unknown and is reported as 0.
+        """
+        max_tokens = int(getattr(self, "context_length", 0) or 0)
+        threshold = int(getattr(self, "threshold_tokens", 0) or 0)
+        real = int(getattr(self, "last_real_prompt_tokens", 0) or 0)
+        tracked = int(getattr(self, "last_prompt_tokens", 0) or 0)
+        if tracked < 0:  # -1 sentinel written by conversation_compression
+            tracked = 0
+
+        if bool(getattr(self, "awaiting_real_usage_after_compression", False)):
+            used = 0
+            estimated = False
+        elif real > 0:
+            used = real
+            estimated = False
+        else:
+            used = tracked
+            estimated = tracked > 0
+
+        percent = (
+            max(0, min(100, round(used / max_tokens * 100))) if max_tokens else None
+        )
+        threshold_percent = (
+            max(0, min(100, round(threshold / max_tokens * 100)))
+            if max_tokens
+            else None
+        )
+        return {
+            "context_used": used,
+            "context_max": max_tokens or None,
+            "context_percent": percent,
+            "context_threshold": threshold or None,
+            "context_threshold_percent": threshold_percent,
+            "context_estimated": bool(estimated),
+            "compressions": int(getattr(self, "compression_count", 0) or 0),
+            "last_compression_at": getattr(self, "last_compression_at", None),
+        }
 
     # ------------------------------------------------------------------
     # Tool output pruning (cheap pre-pass, no LLM call)
@@ -2043,6 +2126,8 @@ The user has requested that this compaction PRIORITISE preserving all informatio
             compressed.append(msg)
 
         self.compression_count += 1
+        self.last_compression_at = time.time()
+        self._post_compression_deferrals = 0
 
         compressed = self._sanitize_tool_pairs(compressed)
 

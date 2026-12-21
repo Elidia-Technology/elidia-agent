@@ -68,7 +68,7 @@ elidia memory setup        # select "honcho" — runs the Honcho-specific post-s
 
 On a fresh install, configure Honcho directly with `elidia memory setup honcho`. The legacy `elidia honcho setup` command still works (it now redirects to `elidia memory setup`), but is only registered after Honcho is selected as the active memory provider.
 
-**Config:** `$ELIDIA_HOME/honcho.json` (profile-local) or `~/.honcho/config.json` (global). Resolution order: `$ELIDIA_HOME/honcho.json` > `~/.elidia/honcho.json` > `~/.honcho/config.json`. See the [config reference](https://github.com/Elidia-Technology/elidia-agent/blob/main/plugins/memory/honcho/README.md) and the [Honcho integration guide](https://docs.honcho.dev/v3/guides/integrations/elidia).
+**Config:** `$ELIDIA_HOME/honcho.json` (profile-local) or `~/.honcho/config.json` (global). Resolution order: `$ELIDIA_HOME/honcho.json` > `~/.elidia/honcho.json` > `~/.honcho/config.json`. See the [config reference](https://github.com/Elidia-Technology/elidia-agent/blob/master/plugins/memory/honcho/README.md) and the [Honcho integration guide](https://docs.honcho.dev/v3/guides/integrations/elidia).
 
 <details>
 <summary>Full config reference</summary>
@@ -255,7 +255,7 @@ See the [Honcho page](./honcho.md#observation-directional-vs-unified) for the fu
 
 </details>
 
-See the [config reference](https://github.com/Elidia-Technology/elidia-agent/blob/main/plugins/memory/honcho/README.md) and [Honcho integration guide](https://docs.honcho.dev/v3/guides/integrations/elidia).
+See the [config reference](https://github.com/Elidia-Technology/elidia-agent/blob/master/plugins/memory/honcho/README.md) and [Honcho integration guide](https://docs.honcho.dev/v3/guides/integrations/elidia).
 
 
 ---
@@ -366,7 +366,7 @@ The setup wizard installs dependencies automatically and only installs what's ne
 | `retain_assistant_prefix` | `Assistant` | Label used before assistant turns in auto-retained transcripts |
 | `recall_tags` | — | Tags to filter on recall |
 
-See [plugin README](https://github.com/Elidia-Technology/elidia-agent/blob/main/plugins/memory/hindsight/README.md) for the full configuration reference.
+See [plugin README](https://github.com/Elidia-Technology/elidia-agent/blob/master/plugins/memory/hindsight/README.md) for the full configuration reference.
 
 ---
 

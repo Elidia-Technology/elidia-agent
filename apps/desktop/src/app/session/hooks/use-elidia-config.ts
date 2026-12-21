@@ -1,6 +1,6 @@
 import { type MutableRefObject, useCallback, useState } from 'react'
 
-import { getElidiaConfig, getElidiaConfigDefaults } from '@/elidia'
+import { getElidiaConfig, getElidiaConfigDefaults, getPersonas } from '@/elidia'
 import { BUILTIN_PERSONALITIES, normalizePersonalityValue, personalityNamesFromConfig } from '@/lib/chat-runtime'
 import {
   $currentCwd,
@@ -31,7 +31,14 @@ export function useElidiaConfig({ activeSessionIdRef, refreshProjectBranch }: El
 
   const refreshElidiaConfig = useCallback(async () => {
     try {
-      const [config, defaults] = await Promise.all([getElidiaConfig(), getElidiaConfigDefaults().catch(() => ({}))])
+      // The persona catalogue is the source of truth for selectable personas:
+      // the professional built-ins live server-side, so a hardcoded list here
+      // would silently omit them from the composer.
+      const [config, defaults, catalogue] = await Promise.all([
+        getElidiaConfig(),
+        getElidiaConfigDefaults().catch(() => ({})),
+        getPersonas().catch(() => null)
+      ])
 
       const personality = normalizePersonalityValue(
         typeof config.display?.personality === 'string' ? config.display.personality : ''
@@ -45,7 +52,8 @@ export function useElidiaConfig({ activeSessionIdRef, refreshProjectBranch }: El
           'none',
           ...BUILTIN_PERSONALITIES,
           ...personalityNamesFromConfig(defaults),
-          ...personalityNamesFromConfig(config)
+          ...personalityNamesFromConfig(config),
+          ...(catalogue?.personas ?? []).map(persona => persona.name)
         ])
       ])
 

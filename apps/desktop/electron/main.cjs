@@ -35,6 +35,13 @@ const {
   resolveReadableFileForIpc,
   resolveTimeoutMs
 } = require('./hardening.cjs')
+const {
+  DEFAULT_EDITOR_SETTING,
+  buildEditorArgs,
+  listEditors,
+  normalizeEditorSetting,
+  resolveEditor
+} = require('./external-editor.cjs')
 
 let nodePty = null
 
@@ -1722,6 +1729,133 @@ function writeDefaultProjectDir(dir) {
   } catch (error) {
     rememberLog(`[settings] write default project dir failed: ${error.message}`)
   }
+}
+
+// Persisted "external code editor" choice — surfaced in Settings → Development
+// and used by the right-side file tree. Same JSON-in-userData pattern as the
+// project directory above so a self-update keeps the choice.
+const EXTERNAL_EDITOR_CONFIG_FILENAME = 'external-editor.json'
+
+function externalEditorConfigPath() {
+  return path.join(app.getPath('userData'), EXTERNAL_EDITOR_CONFIG_FILENAME)
+}
+
+function readExternalEditorSetting() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(externalEditorConfigPath(), 'utf8'))
+
+    return normalizeEditorSetting(parsed)
+  } catch {
+    return normalizeEditorSetting(DEFAULT_EDITOR_SETTING)
+  }
+}
+
+function writeExternalEditorSetting(next) {
+  const target = externalEditorConfigPath()
+  const payload = JSON.stringify(normalizeEditorSetting(next), null, 2)
+
+  try {
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(target, payload, 'utf8')
+  } catch (error) {
+    rememberLog(`[settings] write external editor failed: ${error.message}`)
+    throw new Error(`Could not save the editor setting: ${error.message}`)
+  }
+
+  return normalizeEditorSetting(next)
+}
+
+function externalEditorContext() {
+  return { env: process.env, isFile: fileExists, platform: process.platform }
+}
+
+// Launch the configured editor with an argument array (never a shell string).
+// Resolves only once the OS reports a successful spawn, so the renderer's
+// "Test"/"Open" buttons report what actually happened.
+function launchExternalEditor(command, args) {
+  return new Promise((resolve, reject) => {
+    let child
+
+    try {
+      child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true })
+    } catch (error) {
+      reject(error)
+      return
+    }
+
+    child.once('error', reject)
+    child.once('spawn', () => {
+      child.unref()
+      resolve()
+    })
+  })
+}
+
+// Probes an editor by asking it for its version. Custom editors are only
+// checked for existence — running an unknown executable with `--version` could
+// launch the whole app (or worse), and the Settings pane says so.
+function probeExternalEditor(editor) {
+  if (!editor) {
+    return Promise.resolve({ ok: false, error: 'No editor found' })
+  }
+
+  if (editor.id === 'custom') {
+    try {
+      fs.accessSync(editor.command, fs.constants.X_OK)
+
+      return Promise.resolve({ ok: true, mode: 'exists', output: editor.command })
+    } catch (error) {
+      return Promise.resolve({ ok: false, mode: 'exists', error: `Cannot execute ${editor.command}: ${error.message}` })
+    }
+  }
+
+  return new Promise(resolve => {
+    let child
+    let settled = false
+    const finish = result => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(result)
+    }
+
+    try {
+      child = spawn(editor.command, ['--version'], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+    } catch (error) {
+      resolve({ ok: false, error: error.message })
+      return
+    }
+
+    const chunks = []
+    const timer = setTimeout(() => {
+      try {
+        child.kill()
+      } catch {
+        // Already gone.
+      }
+
+      finish({ ok: false, error: 'Timed out waiting for the editor to report its version' })
+    }, 8_000)
+
+    child.stdout.on('data', chunk => chunks.push(chunk))
+    child.stderr.on('data', chunk => chunks.push(chunk))
+    child.once('error', error => finish({ ok: false, error: error.message }))
+    child.once('close', code => {
+      const output =
+        Buffer.concat(chunks)
+          .toString('utf8')
+          .split('\n')
+          .map(line => line.trim())
+          .find(Boolean) || ''
+
+      finish({
+        ok: code === 0,
+        exitCode: code,
+        output,
+        error: code === 0 ? null : output || `Editor exited with code ${code}`
+      })
+    })
+  })
 }
 
 function createPythonBackend(root, label, dashboardArgs, options = {}) {
@@ -3848,6 +3982,120 @@ ipcMain.handle('elidia:setting:defaultProjectDir:pick', async () => {
   }
 
   return { canceled: false, dir: result.filePaths[0] }
+})
+
+// External code editor. `list` reports what is actually installed so the
+// Settings pane never claims an editor exists when it does not; `open` is what
+// the right-side file tree calls when a file is clicked.
+ipcMain.handle('elidia:editor:list', async () => ({
+  editors: listEditors(externalEditorContext()),
+  setting: readExternalEditorSetting()
+}))
+
+ipcMain.handle('elidia:editor:set', async (_event, payload) => {
+  const setting = normalizeEditorSetting(payload)
+
+  if (setting.id === 'custom') {
+    if (!setting.command) {
+      throw new Error('Choose the editor executable first')
+    }
+
+    const absolute = path.resolve(setting.command)
+
+    if (!fileExists(absolute)) {
+      throw new Error(`No executable at ${absolute}`)
+    }
+
+    setting.command = absolute
+  }
+
+  return { editors: listEditors(externalEditorContext()), setting: writeExternalEditorSetting(setting) }
+})
+
+ipcMain.handle('elidia:editor:pick', async () => {
+  const properties = ['openFile']
+
+  // macOS bundles (.app) are directories; let the user drill into one.
+  if (IS_MAC) {
+    properties.push('treatPackageAsDirectory')
+  }
+
+  const result = await dialog.showOpenDialog({
+    title: 'Choose your code editor executable',
+    properties,
+    defaultPath: readExternalEditorSetting().command || undefined
+  })
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return { canceled: true, path: null }
+  }
+
+  return { canceled: false, path: result.filePaths[0] }
+})
+
+ipcMain.handle('elidia:editor:test', async (_event, payload) => {
+  const draft = payload && typeof payload === 'object' ? payload : readExternalEditorSetting()
+  const setting = normalizeEditorSetting(draft)
+
+  // Testing an unsaved draft is allowed (the user may be trying an editor out
+  // before committing to it), so fall back to the saved setting when the draft
+  // is just "auto".
+  const editor = resolveEditor(setting.id === 'auto' ? readExternalEditorSetting() : setting, externalEditorContext())
+
+  if (!editor) {
+    return { ok: false, error: 'That editor is not installed, or Elidia cannot find it.' }
+  }
+
+  const result = await probeExternalEditor(editor)
+
+  return { ...result, editor: { id: editor.id, label: editor.label, command: editor.command } }
+})
+
+ipcMain.handle('elidia:editor:reset', async () => ({
+  editors: listEditors(externalEditorContext()),
+  setting: writeExternalEditorSetting(DEFAULT_EDITOR_SETTING)
+}))
+
+ipcMain.handle('elidia:editor:open', async (_event, payload) => {
+  const setting = readExternalEditorSetting()
+
+  if (!setting.openOnClick && !payload?.force) {
+    return { ok: false, reason: 'disabled' }
+  }
+
+  const file = typeof payload?.file === 'string' && payload.file.trim() ? path.resolve(payload.file.trim()) : null
+
+  if (!file || !fileExists(file)) {
+    return { ok: false, reason: 'missing-file', error: 'That file no longer exists.' }
+  }
+
+  const editor = resolveEditor(setting, externalEditorContext())
+
+  if (!editor) {
+    return {
+      ok: false,
+      reason: 'no-editor',
+      error: 'No code editor found. Choose one in Settings → Development.'
+    }
+  }
+
+  let args
+
+  try {
+    args = buildEditorArgs(editor, { cwd: typeof payload?.cwd === 'string' ? payload.cwd : null, file })
+  } catch (error) {
+    return { ok: false, reason: 'invalid-target', error: error.message }
+  }
+
+  try {
+    await launchExternalEditor(editor.command, args)
+  } catch (error) {
+    rememberLog(`[editor] launch failed (${editor.id}): ${error.message}`)
+
+    return { ok: false, reason: 'launch-failed', error: `Could not start ${editor.label}: ${error.message}` }
+  }
+
+  return { ok: true, editor: { id: editor.id, label: editor.label, command: editor.command } }
 })
 
 ipcMain.handle('elidia:fetchLinkTitle', (_event, url) => fetchLinkTitle(url))

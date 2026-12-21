@@ -15,15 +15,13 @@ def _client():
         from starlette.testclient import TestClient
     except ImportError:
         pytest.skip("fastapi/starlette not installed")
-    import elidia_state
-    from elidia_constants import get_elidia_home
     from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
     client = TestClient(app)
     client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
-    # Keep the state DB under the isolated ELIDIA_HOME for any handler that
-    # touches it.
-    elidia_state.DEFAULT_DB_PATH = get_elidia_home() / "state.db"
+    # Handlers that touch the state DB resolve its path at call time through
+    # elidia_state._default_db_path() -> get_elidia_home(), so the autouse
+    # _isolate_elidia_home fixture already keeps them inside the temp home.
     return client, _SESSION_HEADER_NAME
 
 

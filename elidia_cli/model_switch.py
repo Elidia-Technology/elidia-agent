@@ -146,6 +146,9 @@ MODEL_ALIASES: dict[str, ModelIdentity] = {
     # Step Plan (StepFun)
     "step":      ModelIdentity("stepfun", "step"),
 
+    # SenseNova (SenseTime)
+    "sensenova": ModelIdentity("sensenova", "sensenova"),
+
     # Xiaomi
     "mimo":      ModelIdentity("xiaomi", "mimo"),
 

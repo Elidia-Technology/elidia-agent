@@ -41,13 +41,13 @@ pip install elidia-agent
 elidia postinstall     # optional: installs Node.js, browser, ripgrep, ffmpeg + runs setup
 ```
 
-PyPI releases track tagged versions (major/minor releases), not every commit on `main`. For bleeding-edge, use Option B.
+PyPI releases track tagged versions (major/minor releases), not every commit on `master`. For bleeding-edge, use Option B.
 
-**Option B — git installer (tracks main branch):**
+**Option B — git installer (tracks master branch):**
 
 ```bash
 # Linux / macOS / WSL2 / Android (Termux)
-curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash
 ```
 
 Prefer native installers for desktop use?
@@ -115,6 +115,7 @@ Good defaults:
 | **xAI Grok OAuth** | SuperGrok / Premium+ subscription, no API key needed | `elidia model` → xAI Grok OAuth |
 | **NovitaAI** | Multi-model API gateway | Set `NOVITA_API_KEY` |
 | **StepFun** | Step Plan models | Set `STEPFUN_API_KEY` |
+| **SenseNova** | SenseTime SenseNova models via OpenAI-compatible API | Set `SENSENOVA_API_KEY` |
 | **Xiaomi MiMo** | Xiaomi-hosted models | Set `XIAOMI_API_KEY` |
 | **Tencent TokenHub** | Tencent-hosted models | Set `TOKENHUB_API_KEY` |
 | **Ollama Cloud** | Managed Ollama-hosted models | Set `OLLAMA_API_KEY` |

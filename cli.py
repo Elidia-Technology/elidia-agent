@@ -3704,22 +3704,48 @@ class ElidiaCLI:
 
         compressor = getattr(agent, "context_compressor", None)
         if compressor:
-            # last_prompt_tokens is parked at the -1 sentinel right after a
-            # compression, until the next real API call reports a prompt count
-            # (awaiting_real_usage_after_compression). The status bar must not
-            # render that sentinel verbatim — it produced "-1/200K" / "-1%".
-            # Clamp it to 0 so the one transitional turn reads as empty context.
-            context_tokens = getattr(compressor, "last_prompt_tokens", 0) or 0
-            if context_tokens < 0:
-                context_tokens = 0
-            context_length = getattr(compressor, "context_length", 0) or 0
-            if context_length < 0:
-                context_length = 0
-            snapshot["context_tokens"] = context_tokens
-            snapshot["context_length"] = context_length or None
-            snapshot["compressions"] = getattr(compressor, "compression_count", 0) or 0
-            if context_length:
-                snapshot["context_percent"] = max(0, min(100, round((context_tokens / context_length) * 100)))
+            # Delegate to the compressor's snapshot so the status bar reports the
+            # provider-measured prompt size (not the deliberately-overcounting
+            # preflight estimate when a real count exists), the real model
+            # window, and the threshold where compression actually fires.
+            # Falls back to raw attributes for custom/plugin compressors.
+            context_info = None
+            _snapshot_fn = getattr(compressor, "context_snapshot", None)
+            if callable(_snapshot_fn):
+                try:
+                    context_info = _snapshot_fn()
+                except Exception:
+                    context_info = None
+            if not isinstance(context_info, dict):
+                # last_prompt_tokens is parked at the -1 sentinel right after a
+                # compression, until the next real API call reports a prompt
+                # count (awaiting_real_usage_after_compression). The status bar
+                # must not render that sentinel verbatim — it produced
+                # "-1/200K" / "-1%". Clamp it to 0.
+                context_tokens = getattr(compressor, "last_prompt_tokens", 0) or 0
+                if context_tokens < 0:
+                    context_tokens = 0
+                context_length = getattr(compressor, "context_length", 0) or 0
+                if context_length < 0:
+                    context_length = 0
+                context_info = {
+                    "context_used": context_tokens,
+                    "context_max": context_length or None,
+                    "context_percent": (
+                        max(0, min(100, round((context_tokens / context_length) * 100)))
+                        if context_length
+                        else None
+                    ),
+                    "context_threshold": getattr(compressor, "threshold_tokens", 0) or None,
+                    "compressions": getattr(compressor, "compression_count", 0) or 0,
+                }
+            snapshot["context_tokens"] = context_info.get("context_used", 0) or 0
+            snapshot["context_length"] = context_info.get("context_max")
+            snapshot["context_percent"] = context_info.get("context_percent")
+            snapshot["context_threshold"] = context_info.get("context_threshold")
+            snapshot["context_estimated"] = bool(context_info.get("context_estimated", False))
+            snapshot["compressions"] = context_info.get("compressions", 0) or 0
+            snapshot["last_compression_at"] = context_info.get("last_compression_at")
 
         return snapshot
 

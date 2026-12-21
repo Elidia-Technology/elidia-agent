@@ -81,7 +81,7 @@ python $ELIDIA_HOME/skills/devops/watchers/scripts/watch_rss.py \
 
 ```bash
 python $ELIDIA_HOME/skills/devops/watchers/scripts/watch_github.py \
-  --name elidia-issues --repo AiUtils/elidia-agent --scope issues
+  --name elidia-issues --repo Elidia-Technology/elidia-agent --scope issues
 ```
 
 轮询任意 JSON API：

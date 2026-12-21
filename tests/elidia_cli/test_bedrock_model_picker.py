@@ -20,11 +20,34 @@ from contextlib import contextmanager
 from types import ModuleType
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 
 # ---------------------------------------------------------------------------
 # Shared helpers / fixtures
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _offline_model_catalog():
+    """Keep ``list_authenticated_providers()`` off the network.
+
+    It calls ``fetch_models_dev()`` (in-mem → disk → network), the remote
+    Elidia catalog manifest, and the Ollama Cloud live listing. On a cold
+    cache with no route to those hosts the TLS attempt outlives the 30 s
+    ``pytest-timeout`` budget — an environment artefact, not a behaviour of
+    the Bedrock overlay under test. ``{}`` makes the picker fall back to the
+    in-repo static tables, which is what an offline user sees too.
+    """
+    from elidia_cli.models import _PROVIDER_MODELS
+
+    with patch("agent.models_dev.fetch_models_dev", return_value={}), \
+         patch(
+             "elidia_cli.models.get_curated_elidia_model_ids",
+             return_value=list(_PROVIDER_MODELS.get("elidia", [])),
+         ), \
+         patch("elidia_cli.models.fetch_ollama_cloud_models", return_value=[]):
+        yield
 
 
 

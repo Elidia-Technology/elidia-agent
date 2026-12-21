@@ -35,11 +35,11 @@ No clone needed. Nix fetches, builds, and runs everything:
 
 ```bash
 # Run directly (builds on first use, cached after)
-nix run github:AiUtils/elidia-agent -- setup
-nix run github:AiUtils/elidia-agent -- chat
+nix run github:Elidia-Technology/elidia-agent -- setup
+nix run github:Elidia-Technology/elidia-agent -- chat
 
 # Or install persistently
-nix profile install github:AiUtils/elidia-agent
+nix profile install github:Elidia-Technology/elidia-agent
 elidia setup
 elidia chat
 ```
@@ -50,13 +50,13 @@ After `nix profile install`, `elidia`, `elidia-agent`, and `elidia-acp` are on y
 The default package doesn't include messaging platform libraries — they were moved to on-demand installation, which can't work in Nix's read-only environment. If you plan to connect the agent to Discord, Telegram, or Slack, install the `messaging` variant:
 
 ```bash
-nix profile install github:AiUtils/elidia-agent#messaging
+nix profile install github:Elidia-Technology/elidia-agent#messaging
 ```
 
 For all optional extras (voice, all providers, all platforms):
 
 ```bash
-nix profile install github:AiUtils/elidia-agent#full
+nix profile install github:Elidia-Technology/elidia-agent#full
 ```
 
 The `full` variant adds ~700 MB to the closure. If you only need messaging platforms, `#messaging` adds just ~33 MB.
@@ -91,7 +91,7 @@ This module requires NixOS. For non-NixOS systems (macOS, other Linux distros), 
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    elidia-agent.url = "github:AiUtils/elidia-agent";
+    elidia-agent.url = "github:Elidia-Technology/elidia-agent";
   };
 
   outputs = { nixpkgs, elidia-agent, ... }: {
@@ -730,7 +730,7 @@ External flakes can override the package directly:
 
 ```nix
 {
-  inputs.elidia-agent.url = "github:AiUtils/elidia-agent";
+  inputs.elidia-agent.url = "github:Elidia-Technology/elidia-agent";
   outputs = { elidia-agent, nixpkgs, ... }: {
     nixpkgs.overlays = [ elidia-agent.overlays.default ];
     # Then:

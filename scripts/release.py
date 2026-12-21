@@ -1557,17 +1557,50 @@ def _update_acp_registry_versions(semver: str) -> None:
 
     Skips silently if the manifest is missing — older release branches predate
     the ACP Registry assets.
+
+    The edit is textual so the manifest keeps its hand-maintained formatting
+    (compact ``["AiUtils"]`` / ``["elidia-acp"]`` arrays) instead of being
+    re-serialised. Only the ``==<version>`` tail of the pin is replaced: the
+    distribution name must stay whatever the registry was published under
+    (``elidia-agent-cli``), which the previous hardcoded rewrite silently
+    changed to a different package.
     """
-    if ACP_REGISTRY_MANIFEST.exists():
-        manifest = json.loads(ACP_REGISTRY_MANIFEST.read_text(encoding="utf-8"))
-        manifest["version"] = semver
-        uvx = manifest.get("distribution", {}).get("uvx", {})
-        if "package" in uvx:
-            uvx["package"] = f"elidia-agent[acp]=={semver}"
-        # Preserve trailing newline + 2-space indent the file already uses.
-        ACP_REGISTRY_MANIFEST.write_text(
-            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    if not ACP_REGISTRY_MANIFEST.exists():
+        return
+    manifest = json.loads(ACP_REGISTRY_MANIFEST.read_text(encoding="utf-8"))
+    text = ACP_REGISTRY_MANIFEST.read_text(encoding="utf-8")
+
+    old_version = manifest.get("version")
+    if old_version:
+        text, replaced = re.subn(
+            rf'("version"\s*:\s*)"{re.escape(old_version)}"',
+            rf'\g<1>"{semver}"',
+            text,
+            count=1,
         )
+        if replaced != 1:
+            raise RuntimeError(
+                f"{ACP_REGISTRY_MANIFEST}: could not locate the version field"
+            )
+
+    uvx = manifest.get("distribution", {}).get("uvx", {})
+    package = uvx.get("package")
+    if package:
+        pinned = f"{package}=={semver}" if "==" not in package else re.sub(
+            r"==[^=]*$", f"=={semver}", package
+        )
+        text, replaced = re.subn(
+            rf'("package"\s*:\s*)"{re.escape(package)}"',
+            rf'\g<1>"{pinned}"',
+            text,
+            count=1,
+        )
+        if replaced != 1:
+            raise RuntimeError(
+                f"{ACP_REGISTRY_MANIFEST}: could not locate the package pin"
+            )
+
+    ACP_REGISTRY_MANIFEST.write_text(text, encoding="utf-8")
 
 
 def build_release_artifacts(semver: str) -> list[Path]:
@@ -1951,6 +1984,11 @@ def main():
             add_files = [str(VERSION_FILE), str(PYPROJECT_FILE)]
             if ACP_REGISTRY_MANIFEST.exists():
                 add_files.append(str(ACP_REGISTRY_MANIFEST))
+            # update_version_files() also bumps the desktop package manifest;
+            # leaving it out of the release commit stranded the change locally.
+            desktop_pkg_manifest = REPO_ROOT / "apps" / "desktop" / "package.json"
+            if desktop_pkg_manifest.exists():
+                add_files.append(str(desktop_pkg_manifest))
             add_result = git_result("add", *add_files)
             if add_result.returncode != 0:
                 print(f"  ✗ Failed to stage version files: {add_result.stderr.strip()}")

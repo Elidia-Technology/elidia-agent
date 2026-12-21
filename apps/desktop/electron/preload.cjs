@@ -36,6 +36,14 @@ contextBridge.exposeInMainWorld('elidiaDesktop', {
     setDefaultProjectDir: dir => ipcRenderer.invoke('elidia:setting:defaultProjectDir:set', dir),
     pickDefaultProjectDir: () => ipcRenderer.invoke('elidia:setting:defaultProjectDir:pick')
   },
+  editor: {
+    get: () => ipcRenderer.invoke('elidia:editor:list'),
+    set: payload => ipcRenderer.invoke('elidia:editor:set', payload),
+    pick: () => ipcRenderer.invoke('elidia:editor:pick'),
+    reset: () => ipcRenderer.invoke('elidia:editor:reset'),
+    test: payload => ipcRenderer.invoke('elidia:editor:test', payload),
+    open: payload => ipcRenderer.invoke('elidia:editor:open', payload)
+  },
   revealLogs: () => ipcRenderer.invoke('elidia:logs:reveal'),
   getRecentLogs: () => ipcRenderer.invoke('elidia:logs:recent'),
   readDir: dirPath => ipcRenderer.invoke('elidia:fs:readDir', dirPath),

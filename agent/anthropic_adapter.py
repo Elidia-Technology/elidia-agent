@@ -50,8 +50,15 @@ def _get_anthropic_sdk():
             import anthropic as _sdk
             _anthropic_sdk = _sdk
         except ImportError:
-            _anthropic_sdk = None
-    return _anthropic_sdk
+            # A probe (``lazy_deps.suppress_installs()``) reaches this path
+            # without having attempted an install. Do not cache that as
+            # "definitively missing": the real use path must still be able to
+            # install on first call.
+            from tools.lazy_deps import lazy_installs_suppressed
+
+            if not lazy_installs_suppressed():
+                _anthropic_sdk = None
+    return None if _anthropic_sdk is ... else _anthropic_sdk
 
 logger = logging.getLogger(__name__)
 
@@ -695,6 +702,13 @@ def build_anthropic_client(
     from httpx import Timeout
 
     normalized_base_url = _normalize_base_url_text(base_url)
+    # Strip any trailing /v1 — the Anthropic SDK appends /v1/messages, so an
+    # OpenAI-style custom endpoint configured as https://host/v1 would be
+    # called as https://host/v1/v1/messages (404). Mirrors the bearer-hook
+    # sibling above and the opencode / azure resolvers in runtime_provider.
+    if normalized_base_url:
+        import re as _re
+        normalized_base_url = _re.sub(r"/v1/?$", "", normalized_base_url.rstrip("/"))
     _read_timeout = timeout if (isinstance(timeout, (int, float)) and timeout > 0) else 900.0
     kwargs = {
         "timeout": Timeout(timeout=float(_read_timeout), connect=10.0),

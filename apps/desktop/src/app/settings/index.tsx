@@ -3,7 +3,19 @@ import { useEffect, useRef, useState } from 'react'
 
 import { getElidiaConfigDefaults, getElidiaConfigRecord, saveElidiaConfig } from '@/elidia'
 import { triggerHaptic } from '@/lib/haptics'
-import { Archive, Globe, Info, KeyRound, Wrench } from '@/lib/icons'
+import {
+  Activity,
+  Archive,
+  FolderOpen,
+  Globe,
+  Info,
+  KeyRound,
+  Package,
+  SlidersHorizontal,
+  Terminal,
+  Users,
+  Wrench
+} from '@/lib/icons'
 import { notifyError } from '@/store/notifications'
 
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
@@ -15,19 +27,30 @@ import { OverlayView } from '../overlays/overlay-view'
 import { AboutSettings } from './about-settings'
 import { AppearanceSettings } from './appearance-settings'
 import { ConfigSettings } from './config-settings'
-import { SEARCH_PLACEHOLDER, SECTIONS } from './constants'
+import { ALL_SETTINGS_SECTION_ID, SEARCH_PLACEHOLDER, SECTIONS } from './constants'
+import { DevelopmentSettings } from './development-settings'
 import { GatewaySettings } from './gateway-settings'
+import { HotFolderSettings } from './hot-folder-settings'
 import { KeysSettings } from './keys-settings'
+import { MarketplaceSettings } from './marketplace-settings'
 import { McpSettings } from './mcp-settings'
+import { OrchestrationSettings } from './orchestration-settings'
+import { PersonasSettings } from './personas-settings'
 import { SessionsSettings } from './sessions-settings'
 import type { SettingsPageProps, SettingsQueryKey, SettingsView as SettingsViewId } from './types'
 
 const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   ...SECTIONS.map(s => `config:${s.id}` as SettingsViewId),
+  `config:${ALL_SETTINGS_SECTION_ID}` as SettingsViewId,
   'gateway',
   'keys',
+  'marketplace',
   'mcp',
+  'orchestration',
+  'personas',
+  'documents',
   'sessions',
+  'development',
   'about'
 ]
 
@@ -37,9 +60,14 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
   const [queries, setQueries] = useState<Record<SettingsQueryKey, string>>({
     about: '',
     config: '',
+    development: '',
+    documents: '',
     gateway: '',
     keys: '',
+    marketplace: '',
     mcp: '',
+    orchestration: '',
+    personas: '',
     sessions: ''
   })
 
@@ -48,7 +76,20 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
 
   const queryKey: SettingsQueryKey = activeView.startsWith('config:') ? 'config' : (activeView as SettingsQueryKey)
   const query = queries[queryKey]
-  const setQuery = (next: string) => setQueries(c => ({ ...c, [queryKey]: next }))
+
+  const setQuery = (next: string) => {
+    setQueries(c => ({ ...c, [queryKey]: next }))
+
+    // The Appearance tab has no list to filter, so a search typed there would
+    // silently do nothing. Send it to the full settings list instead.
+    if (activeView === 'config:appearance' && next.trim()) {
+      setActiveView(`config:${ALL_SETTINGS_SECTION_ID}` as SettingsViewId)
+    }
+  }
+
+  // About and Gateway are single forms; a search box that filters nothing
+  // reads as a broken control, so it is only shown where it does something.
+  const searchableView = activeView !== 'about' && activeView !== 'gateway'
 
   const exportConfig = async () => {
     try {
@@ -99,13 +140,15 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
     <OverlayView
       closeLabel="Close settings"
       headerContent={
-        <OverlaySearchInput
-          containerClassName="w-[min(36rem,calc(100vw-32rem))] min-w-80"
-          inputRef={searchInputRef}
-          onChange={setQuery}
-          placeholder={SEARCH_PLACEHOLDER[queryKey]}
-          value={query}
-        />
+        searchableView ? (
+          <OverlaySearchInput
+            containerClassName="w-[min(36rem,calc(100vw-32rem))] min-w-80"
+            inputRef={searchInputRef}
+            onChange={setQuery}
+            placeholder={SEARCH_PLACEHOLDER[queryKey]}
+            value={query}
+          />
+        ) : undefined
       }
       onClose={onClose}
     >
@@ -124,6 +167,12 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
               />
             )
           })}
+          <OverlayNavItem
+            active={activeView === `config:${ALL_SETTINGS_SECTION_ID}` && !queries.config.trim()}
+            icon={SlidersHorizontal}
+            label="All settings"
+            onClick={() => setActiveView(`config:${ALL_SETTINGS_SECTION_ID}` as SettingsViewId)}
+          />
           <div className="my-2 h-px bg-border/30" />
           <OverlayNavItem
             active={activeView === 'gateway'}
@@ -138,16 +187,46 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             onClick={() => setActiveView('keys')}
           />
           <OverlayNavItem
+            active={activeView === 'marketplace'}
+            icon={Package}
+            label="Marketplace"
+            onClick={() => setActiveView('marketplace')}
+          />
+          <OverlayNavItem
             active={activeView === 'mcp'}
             icon={Wrench}
             label="MCP"
             onClick={() => setActiveView('mcp')}
           />
           <OverlayNavItem
+            active={activeView === 'orchestration'}
+            icon={Activity}
+            label="Run plan"
+            onClick={() => setActiveView('orchestration')}
+          />
+          <OverlayNavItem
+            active={activeView === 'personas'}
+            icon={Users}
+            label="Personas"
+            onClick={() => setActiveView('personas')}
+          />
+          <OverlayNavItem
+            active={activeView === 'documents'}
+            icon={FolderOpen}
+            label="Documents"
+            onClick={() => setActiveView('documents')}
+          />
+          <OverlayNavItem
             active={activeView === 'sessions'}
             icon={Archive}
             label="Archived Chats"
             onClick={() => setActiveView('sessions')}
+          />
+          <OverlayNavItem
+            active={activeView === 'development'}
+            icon={Terminal}
+            label="Development"
+            onClick={() => setActiveView('development')}
           />
           <div className="my-2 h-px bg-border/30" />
           <OverlayNavItem
@@ -199,8 +278,22 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             />
           ) : activeView === 'keys' ? (
             <KeysSettings query={queries.keys} />
+          ) : activeView === 'marketplace' ? (
+            <MarketplaceSettings
+              gateway={gateway}
+              onConfigSaved={onConfigSaved}
+              query={queries.marketplace}
+            />
           ) : activeView === 'mcp' ? (
             <McpSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.mcp} />
+          ) : activeView === 'orchestration' ? (
+            <OrchestrationSettings query={queries.orchestration} />
+          ) : activeView === 'personas' ? (
+            <PersonasSettings gateway={gateway} onConfigSaved={onConfigSaved} query={queries.personas} />
+          ) : activeView === 'documents' ? (
+            <HotFolderSettings query={queries.documents} />
+          ) : activeView === 'development' ? (
+            <DevelopmentSettings query={queries.development} />
           ) : (
             <SessionsSettings query={queries.sessions} />
           )}

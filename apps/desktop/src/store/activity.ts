@@ -15,6 +15,16 @@ export interface RailTask {
   detail: string
   status: RailTaskStatus
   updatedAt: number
+  /** Runtime session id for session rows — lets the activity view open or
+   *  interrupt the exact session that is running. */
+  sessionId?: string
+  /** Model reported by the stored session, when known. */
+  model?: string
+  /** Workspace the session runs in, when known. */
+  cwd?: string
+  /** Captured output of a background desktop action (already redacted by the
+   *  action runner), so the activity view can show logs without a new RPC. */
+  lines?: string[]
 }
 
 export interface DesktopActionTask {
@@ -44,7 +54,10 @@ export function buildRailTasks(
       label: session ? sessionTitle(session) : 'Session task',
       detail: 'Agent task running',
       status: 'running',
-      updatedAt: session?.last_active || Date.now() - index
+      updatedAt: session?.last_active || Date.now() - index,
+      sessionId: id,
+      model: session?.model ?? undefined,
+      cwd: session?.cwd ?? undefined
     }
   })
 
@@ -61,13 +74,20 @@ export function buildRailTasks(
       ]
     : []
 
-  const actions: RailTask[] = Object.values(actionTasks).map(({ status, updatedAt }) => ({
-    id: `action:${status.name}`,
-    label: status.name,
-    detail: actionDetail(status),
-    status: actionStatus(status),
-    updatedAt
-  }))
+  // Pruning runs on write, so a finished action whose TTL elapsed while the
+  // user sat still would otherwise linger here forever. Expire on read too.
+  const now = Date.now()
+
+  const actions: RailTask[] = Object.values(actionTasks)
+    .filter(({ status, updatedAt }) => status.running || now - updatedAt <= COMPLETED_TTL_MS)
+    .map(({ status, updatedAt }) => ({
+      id: `action:${status.name}`,
+      label: status.name,
+      detail: actionDetail(status),
+      status: actionStatus(status),
+      updatedAt,
+      lines: status.lines
+    }))
 
   return [...sessionTasks, ...previewTasks, ...actions].sort((left, right) => right.updatedAt - left.updatedAt)
 }

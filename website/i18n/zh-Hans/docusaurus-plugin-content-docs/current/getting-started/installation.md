@@ -12,10 +12,10 @@ description: "在 Linux、macOS、WSL2、原生 Windows 或通过 Termux 在 And
 
 ### 一行安装命令（Linux / macOS / WSL2）
 
-基于 git 的安装方式，跟踪 `main` 分支，可立即获取最新变更：
+基于 git 的安装方式，跟踪 `master` 分支，可立即获取最新变更：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash
 ```
 
 ### Windows（原生，PowerShell）
@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main
 打开 PowerShell 并运行：
 
 ```powershell
-iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.ps1)
+iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1)
 ```
 
 安装程序处理**一切**：`uv`、Python 3.11、Node.js 22、`ripgrep`、`ffmpeg`，**以及一个便携式 Git Bash**（PortableGit——一个自包含的 Git-for-Windows 发行版，附带 `bash.exe` 和 Elidia 用于 shell 命令的完整 POSIX 工具链；在 32 位 Windows 上安装程序会回退到 MinGit，后者缺少 bash，终端工具和 agent 浏览器功能将被禁用）。它将仓库克隆到 `%LOCALAPPDATA%\elidia\elidia-agent`，创建虚拟环境，并将 `elidia` 添加到**用户 PATH**。安装完成后请重启终端（或打开新的 PowerShell 窗口）以使 PATH 生效。
@@ -47,7 +47,7 @@ iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/s
 Elidia 现在也提供 Termux 感知的安装路径：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash
 ```
 
 安装程序会自动检测 Termux 并切换到经过测试的 Android 流程：
@@ -161,12 +161,12 @@ elidia setup --portal
 
 2. **以非特权服务用户身份**，运行常规安装程序。它会检测到缺少 sudo，跳过 `--with-deps`，并将 Chromium 安装到用户本地的 Playwright 缓存中：
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash
    ```
 
    如果想完全跳过 Playwright 步骤——例如在无头环境中运行且不需要浏览器自动化——传入 `--skip-browser`：
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash -s -- --skip-browser
+   curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash -s -- --skip-browser
    ```
 
 3. **使 `elidia` 对服务用户的 shell 可用。** 安装程序将启动器写入 `~/.local/bin/elidia`。系统服务账户通常具有不包含 `~/.local/bin` 的最小 PATH。可以将其添加到用户环境，或将启动器符号链接到系统位置：

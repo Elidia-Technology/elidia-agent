@@ -67,6 +67,18 @@ DOMAIN_PACKS: Dict[str, List[str]] = {
     "writer": ["research-paper-writing"],
     "student": ["arxiv"],
     "musician": [],
+    # Professional personas — the registry grew past the original ten, and a
+    # persona with no pack entry is offered as a lens with no grounding at all.
+    "accountant": ["3-statement-model", "excel-author", "searxng-search"],
+    "data_analyst": ["jupyter-live-kernel", "excel-author", "searxng-search"],
+    "sales": ["searxng-search", "domain-intel", "airtable", "google-workspace"],
+    "marketing_manager": ["searxng-search", "youtube-content", "xurl", "blogwatcher"],
+    "seo_specialist": ["searxng-search", "duckduckgo-search", "scrapling"],
+    "product_manager": ["linear", "notion", "writing-plans", "searxng-search"],
+    "project_manager": ["linear", "notion", "google-workspace", "kanban-orchestrator"],
+    "operations_manager": ["airtable", "excel-author", "linear", "searxng-search"],
+    "hr_manager": ["searxng-search", "himalaya"],
+    "customer_support": ["searxng-search", "notion", "himalaya"],
 }
 
 # Where a persona's work is grounded beyond the open web. Descriptive, so the
@@ -97,6 +109,37 @@ PACK_NOTES: Dict[str, str] = {
     "writer": "Open web, scholarly sources, and academic writing structure.",
     "student": "Open web, arXiv, and all scholarly sources (OpenAlex/Crossref).",
     "musician": "Open web and scholarly sources for musicology and audio research.",
+    "accountant": "Reported financials from SEC EDGAR XBRL company facts (10-K/10-Q statements), "
+                  "accounting-standard text from the standard setters' public pages (US GAAP ASC, "
+                  "IFRS), and OpenAlex for accounting literature. Every figure names its filing; "
+                  "nothing is quoted from memory.",
+    "data_analyst": "Public statistical series — FRED (St. Louis Fed), World Bank, OECD, Eurostat, "
+                    "UN Comtrade, US Census and BLS — plus the user's own CSV/Excel exports for "
+                    "anything internal. A number without its series and vintage is not evidence.",
+    "sales": "Firmographics from public filings and the open web, hiring activity from public job "
+             "postings as a buying signal, and contact/CRM records only from systems the user has "
+             "connected. Contact details are never invented.",
+    "marketing_manager": "Ad-library transparency data (Meta Ad Library API, Google Ads Transparency "
+                         "Center), search interest via Google Trends, social platforms through their "
+                         "own APIs, and the user's analytics exports for anything about their audience.",
+    "seo_specialist": "Google Search Console and Bing Webmaster APIs for properties the user owns, "
+                      "keyword and ranking data from SEO tools the user has configured, and public "
+                      "crawl data (sitemaps, robots.txt, page markup) for competitors.",
+    "product_manager": "Issue trackers (Linear/Jira) for backlog and delivery evidence, product "
+                       "analytics the user connects, public app-store listings and review corpora, "
+                       "and competitor changelogs. Prioritisation rests on these, not on recall.",
+    "project_manager": "Issue trackers (Linear/Jira), calendars and documents via Google Workspace or "
+                       "Microsoft 365, and repository activity via the GitHub/GitLab APIs — delivery "
+                       "claims are checked against these, never assumed.",
+    "operations_manager": "Trade and logistics references (UN Comtrade, World Bank logistics data), "
+                          "carrier and vendor documentation, and internal runbooks the user supplies. "
+                          "Process claims are anchored to a document.",
+    "hr_manager": "Labour-law text from national labour ministries and EUR-Lex for EU directives, "
+                  "wage data from BLS OEWS, and workforce statistics from ILO and OECD. Research "
+                  "support only — never legal advice.",
+    "customer_support": "The product's own documentation and help centre, the ticket history the user "
+                        "exports, and vendor status pages (statuspage.io) so an outage is correlated "
+                        "instead of blamed on the customer.",
 }
 
 

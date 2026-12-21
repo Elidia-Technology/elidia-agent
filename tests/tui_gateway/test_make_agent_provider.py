@@ -60,10 +60,8 @@ def test_make_agent_passes_resolved_provider():
         assert call_kwargs.kwargs["api_mode"] == "anthropic_messages"
 
 
-def test_make_agent_ignores_display_personality_without_system_prompt():
-    """The TUI matches the classic CLI: personality only becomes active once
-    it has been saved to agent.system_prompt."""
-
+def _make_agent_with_config(cfg, session_id):
+    """Build an agent against `cfg` and return the AIAgent mock."""
     fake_runtime = {
         "provider": "openrouter",
         "base_url": "https://api.synthetic.new/v1",
@@ -73,17 +71,9 @@ def test_make_agent_ignores_display_personality_without_system_prompt():
         "args": None,
         "credential_pool": None,
     }
-    fake_cfg = {
-        "agent": {
-            "system_prompt": "",
-            "personalities": {"kawaii": "sparkle system prompt"},
-        },
-        "display": {"personality": "kawaii"},
-        "model": {"default": "glm-5"},
-    }
 
     with (
-        patch("tui_gateway.server._load_cfg", return_value=fake_cfg),
+        patch("tui_gateway.server._load_cfg", return_value=cfg),
         patch("tui_gateway.server._get_db", return_value=MagicMock()),
         patch(
             "elidia_cli.runtime_provider.resolve_runtime_provider",
@@ -93,9 +83,44 @@ def test_make_agent_ignores_display_personality_without_system_prompt():
     ):
         from tui_gateway.server import _make_agent
 
-        _make_agent("sid-default-personality", "key-default-personality")
+        _make_agent(session_id, f"key-{session_id}")
 
-        assert mock_agent.call_args.kwargs["ephemeral_system_prompt"] is None
+        return mock_agent
+
+
+def test_make_agent_applies_display_personality_without_a_saved_system_prompt():
+    """``display.personality`` must actually reach the agent.
+
+    It used to be a label only — choosing a persona wrote the key while the
+    agent read just ``agent.system_prompt``, so the selection did nothing.
+    """
+
+    cfg = {
+        "agent": {
+            "system_prompt": "",
+            "personalities": {"kawaii": "sparkle system prompt"},
+        },
+        "display": {"personality": "kawaii"},
+        "model": {"default": "glm-5"},
+    }
+
+    mock_agent = _make_agent_with_config(cfg, "sid-default-personality")
+
+    assert mock_agent.call_args.kwargs["ephemeral_system_prompt"] == "sparkle system prompt"
+
+
+def test_make_agent_skips_an_unknown_display_personality():
+    """A typo must not inject a prompt, and must not raise either."""
+
+    cfg = {
+        "agent": {"system_prompt": "", "personalities": {"kawaii": "sparkle"}},
+        "display": {"personality": "definitely_not_a_persona_xyz"},
+        "model": {"default": "glm-5"},
+    }
+
+    mock_agent = _make_agent_with_config(cfg, "sid-unknown-personality")
+
+    assert mock_agent.call_args.kwargs["ephemeral_system_prompt"] is None
 
 
 def test_make_agent_honors_tui_launch_env_flags():
@@ -153,7 +178,8 @@ def test_probe_config_health_flags_null_sections():
     assert "model" not in msg
 
 
-def test_probe_config_health_flags_null_personalities_with_active_personality():
+def test_probe_config_health_accepts_a_builtin_persona_with_null_config_map():
+    """Built-ins are always resolvable, so a null user map is not a problem."""
     from tui_gateway.server import _probe_config_health
 
     msg = _probe_config_health(
@@ -163,8 +189,22 @@ def test_probe_config_health_flags_null_personalities_with_active_personality():
             "model": {},
         }
     )
+    assert "display.personality" not in msg
+
+
+def test_probe_config_health_flags_an_unknown_persona():
+    """Only an unresolvable name leaves the overlay silently unapplied."""
+    from tui_gateway.server import _probe_config_health
+
+    msg = _probe_config_health(
+        {
+            "agent": {"personalities": {}},
+            "display": {"personality": "definitely_not_a_persona_xyz"},
+            "model": {},
+        }
+    )
     assert "display.personality" in msg
-    assert "agent.personalities" in msg
+    assert "definitely_not_a_persona_xyz" in msg
 
 
 def test_make_agent_tolerates_null_config_sections():

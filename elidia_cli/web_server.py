@@ -102,7 +102,23 @@ _log = logging.getLogger(__name__)
 async def _lifespan(app: "FastAPI"):
     app.state.event_channels = {}  # dict[str, set]
     app.state.event_lock = asyncio.Lock()
-    yield
+    # The Hot Folder watcher only runs while this process is up (the desktop
+    # app's backend). It is a no-op unless the user enabled it in settings.
+    try:
+        from elidia_cli import hot_folder
+
+        hot_folder.start_watcher_if_enabled()
+    except Exception:
+        _log.warning("hot folder watcher did not start", exc_info=True)
+    try:
+        yield
+    finally:
+        try:
+            from elidia_cli import hot_folder
+
+            hot_folder.stop_watcher()
+        except Exception:
+            _log.warning("hot folder watcher did not stop cleanly", exc_info=True)
 
 
 def _get_event_state(app: "FastAPI"):
@@ -5985,6 +6001,93 @@ async def search_skills_hub(q: str = "", source: str = "all", limit: int = 20):
 
 
 # ---------------------------------------------------------------------------
+# Marketplace endpoints — one catalogue for personas, skills and MCP, with
+# installs gated by a key the AiUtils DC API itself accepts.
+#
+# The access check is a real ``GET /v1/account`` call (see
+# ``elidia_cli/marketplace.py``), so an outage is reported as an outage and a
+# revoked key as a rejection. Browsing is allowed without a key so the UI can
+# explain the gate; installing is not. Installs delegate to the existing
+# handlers — one implementation, so the marketplace cannot drift from them.
+# ---------------------------------------------------------------------------
+
+
+class MarketplaceInstallRequest(BaseModel):
+    kind: str
+    identifier: str = ""
+    name: str = ""
+    category: str = ""
+    enable: bool = True
+
+
+@app.get("/api/marketplace")
+async def get_marketplace(request: Request):
+    _log.debug("Entered into get_marketplace")
+    _require_token(request)
+    from elidia_cli import marketplace
+
+    access = await asyncio.to_thread(marketplace.verify_access)
+    catalogue = await asyncio.to_thread(marketplace.catalogue)
+    return {"access": access, **catalogue}
+
+
+@app.post("/api/marketplace/verify")
+async def verify_marketplace_access(request: Request):
+    """Re-check the key now, bypassing the cache (the Verify button)."""
+    _require_token(request)
+    from elidia_cli import marketplace
+
+    return {"access": await asyncio.to_thread(marketplace.verify_access, True)}
+
+
+@app.post("/api/marketplace/install")
+async def install_from_marketplace(request: Request, body: MarketplaceInstallRequest):
+    """Install a skill or MCP entry, but only for a key the DC API accepts."""
+    _require_token(request)
+    from elidia_cli import marketplace
+
+    try:
+        await asyncio.to_thread(marketplace.require_access)
+    except marketplace.MarketplaceAccessError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+
+    kind = (body.kind or "").strip().lower()
+    identifier = (body.identifier or body.name or "").strip()
+    if not identifier:
+        raise HTTPException(status_code=400, detail="identifier is required")
+
+    if kind == "skill":
+        return await install_skill_hub(SkillInstallRequest(identifier=identifier))
+    if kind == "mcp":
+        return await install_mcp_catalog_entry(
+            MCPCatalogInstall(name=identifier, env={}, enable=body.enable)
+        )
+    raise HTTPException(status_code=400, detail="kind must be 'skill' or 'mcp'")
+
+
+# ---------------------------------------------------------------------------
+# Unified run plan — what the next agent run will actually use.
+#
+# Persona, preloaded skills, MCP servers/toolsets and provider/model were
+# resolved in four places; ``elidia_cli.orchestration`` resolves them once and
+# the gateway now builds its agent from that plan. This endpoint exposes the
+# same plan so the desktop can show the truth instead of re-deriving it.
+# ``public_plan`` strips prompts, runtime credentials and any raw base URL —
+# only the hostname is reported.
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/orchestration")
+async def get_orchestration_plan(request: Request):
+    _log.debug("Entered into get_orchestration_plan")
+    _require_token(request)
+    from elidia_cli import orchestration
+
+    plan = await asyncio.to_thread(orchestration.resolve_plan, bump_usage=False)
+    return orchestration.public_plan(plan)
+
+
+# ---------------------------------------------------------------------------
 # Profile management endpoints (minimal — list/create/rename/delete + SOUL.md)
 # ---------------------------------------------------------------------------
 
@@ -6445,16 +6548,57 @@ class SkillToggle(BaseModel):
     enabled: bool
 
 
+@app.get("/api/personas")
+async def get_personas():
+    """Persona catalogue for the desktop/web UI.
+
+    Built-in professional personas overlaid with the user's own
+    ``agent.personalities`` entries. System prompts are deliberately excluded —
+    the UI selects a persona by name and the gateway resolves the prompt, so the
+    catalogue cannot be used to read a custom prompt back out.
+
+    ``skills`` on each row is a *recommendation*. ``skills_available`` and
+    ``skills_missing`` report what is actually installed, so the UI never
+    implies a capability the install does not have.
+    """
+    from elidia_cli.personas import catalogue_categories, persona_catalogue
+
+    config = load_config()
+    user_personalities = (config.get("agent") or {}).get("personalities") or {}
+    personas = persona_catalogue(user_personalities)
+
+    try:
+        from tools.skills_tool import _find_all_skills
+
+        installed = {skill.get("name") for skill in _find_all_skills(skip_disabled=True)}
+    except Exception:
+        installed = set()
+
+    for entry in personas:
+        wanted = entry.get("skills") or []
+        entry["skills_available"] = [name for name in wanted if name in installed]
+        entry["skills_missing"] = [name for name in wanted if name not in installed]
+
+    return {
+        "personas": personas,
+        "categories": catalogue_categories(personas),
+        "selected": str((config.get("display") or {}).get("personality") or ""),
+    }
+
+
 @app.get("/api/skills")
 async def get_skills():
-    from tools.skills_tool import _find_all_skills
-    from elidia_cli.skills_config import get_disabled_skills
-    config = load_config()
-    disabled = get_disabled_skills(config)
-    skills = _find_all_skills(skip_disabled=True)
-    for s in skills:
-        s["enabled"] = s["name"] not in disabled
-    return skills
+    """Installed skills, with prerequisites and persona recommendations.
+
+    The plain listing (name/description/category/enabled) is unchanged; the
+    added ``requirements`` block says whether a skill's declared env vars,
+    commands and credential files actually exist, so the UI can show
+    "needs setup" instead of promising a skill that cannot run.
+    """
+    _log.debug("Entered into get_skills")
+    from elidia_cli.skill_catalogue import build_skill_catalogue
+
+    return build_skill_catalogue(load_config())
 
 
 @app.put("/api/skills/toggle")
@@ -6468,6 +6612,51 @@ async def toggle_skill(body: SkillToggle):
         disabled.add(body.name)
     save_disabled_skills(config, disabled)
     return {"ok": True, "name": body.name, "enabled": body.enabled}
+
+
+@app.get("/api/hot-folder")
+async def get_hot_folder():
+    """Hot folder configuration, watcher state and recent ingest results.
+
+    Read-only and cheap: the desktop settings page polls this while a scan
+    runs, so it must not touch the network.
+    """
+    _log.debug("Entered into get_hot_folder")
+    from elidia_cli import hot_folder
+
+    return hot_folder.status()
+
+
+@app.put("/api/hot-folder")
+async def update_hot_folder(body: Dict[str, Any], request: Request):
+    """Update the hot folder settings.
+
+    Only the keys present in the body are changed, so the desktop can toggle
+    ``enabled`` without re-sending the folder. Validation failures are 400
+    with a message meant for the user.
+    """
+    _require_token(request)
+    _log.debug("Entered into update_hot_folder")
+    from elidia_cli import hot_folder
+
+    current = hot_folder.normalize_hot_folder_config(load_config().get(hot_folder.CONFIG_SECTION))
+    updates = {key: body[key] for key in body if key in current}
+    try:
+        cfg = hot_folder.save_hot_folder_config({**current, **updates})
+    except hot_folder.HotFolderError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    hot_folder.apply_config(cfg)
+    return hot_folder.status()
+
+
+@app.post("/api/hot-folder/scan")
+async def scan_hot_folder(request: Request):
+    """Start a scan now. Returns immediately; poll GET /api/hot-folder."""
+    _require_token(request)
+    _log.debug("Entered into scan_hot_folder")
+    from elidia_cli import hot_folder
+
+    return hot_folder.request_scan()
 
 
 @app.get("/api/tools/toolsets")

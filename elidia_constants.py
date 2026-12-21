@@ -73,13 +73,18 @@ def get_elidia_home() -> Path:
     if legacy_env:
         return Path(legacy_env)
 
-    legacy_dir = Path.home() / ".hermes"
-    elidia_dir = Path.home() / ".elidia"
-    if legacy_dir.exists() and not elidia_dir.exists():
-        try:
+    # The whole probe is best-effort: ``Path.exists()`` re-raises EACCES (only
+    # ENOENT/ENOTDIR/EBADF/ELOOP are swallowed), so when the calling user
+    # cannot read their own home — a sudo'd service install resolving root's
+    # home, a container, CI — an unguarded ``exists()`` would abort
+    # get_elidia_home() with PermissionError instead of falling through.
+    try:
+        legacy_dir = Path.home() / ".hermes"
+        elidia_dir = Path.home() / ".elidia"
+        if legacy_dir.exists() and not elidia_dir.exists():
             legacy_dir.rename(elidia_dir)
-        except OSError:
-            pass  # best-effort; fall through to the default below
+    except OSError:
+        pass  # best-effort; fall through to the default below
 
     # Guard: if a non-default profile is sticky-active, warn once that
     # the fallback to the default profile is almost certainly wrong.
@@ -478,3 +483,11 @@ FINISH_REASON_LENGTH = "length"
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OPENROUTER_MODELS_URL = f"{OPENROUTER_BASE_URL}/models"
+
+# The branch the published repository ships on (both GitHub remotes default
+# to ``master``; there is no ``main``). `elidia update` targets it and the
+# update banner compares against ``origin/<branch>``. A hard-coded "main"
+# made both paths fail — the archive URL 404'd and ``git rev-list
+# HEAD..origin/main`` raised "unknown revision". Keep this the single source
+# of truth; --branch still overrides it per invocation.
+DEFAULT_UPDATE_BRANCH = "master"

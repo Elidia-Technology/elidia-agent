@@ -51,6 +51,7 @@ Adding a new backend:
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import re
@@ -166,6 +167,15 @@ LAZY_DEPS: dict[str, tuple[str, ...]] = {
     ),
     "skill.youtube": ("youtube-transcript-api==1.2.4",),
 
+    # ─── Document text extraction (Hot Folder) ─────────────────────────────
+    # One entry per format so a user who only drops PDFs never installs the
+    # Word/Excel/PowerPoint parsers. Specs match the `documents` extra in
+    # pyproject.toml; bump both together.
+    "documents.pdf": ("pypdf==7.4.1",),
+    "documents.docx": ("python-docx==1.2.0",),
+    "documents.xlsx": ("openpyxl==3.1.5",),
+    "documents.pptx": ("python-pptx==1.0.2",),
+
     # ─── Tools ─────────────────────────────────────────────────────────────
     # ACP adapter (VS Code / Zed / JetBrains integration)
     "tool.acp": ("agent-client-protocol==0.9.0",),
@@ -229,7 +239,12 @@ def _allow_lazy_installs() -> bool:
     Defaults to True. If config is unreadable we fail open (allow), because
     refusing to install would lock people out of their own backends; the
     decision to block is an explicit user opt-in.
+
+    Always False inside :func:`suppress_installs` — an availability probe must
+    never install, whatever the config says.
     """
+    if _install_suppression_depth > 0:
+        return False
     if os.environ.get("ELIDIA_DISABLE_LAZY_INSTALLS") == "1":
         return False
     try:
@@ -240,6 +255,41 @@ def _allow_lazy_installs() -> bool:
     sec = cfg.get("security") or {}
     val = sec.get("allow_lazy_installs", True)
     return bool(val)
+
+
+# Depth of nested :func:`suppress_installs` blocks. 0 = installs allowed.
+_install_suppression_depth = 0
+
+
+@contextlib.contextmanager
+def suppress_installs():
+    """Run a block with lazy installs disabled.
+
+    Availability probes — every ``check_*_requirements()``, ``elidia doctor``,
+    the startup banner, ``elidia --list-tools`` — answer "is this available?"
+    and are reachable from a plain CLI launch. A probe that pip-installs the
+    moment the question is asked mutates the user's venv as a side effect and,
+    on a cold machine, blocks the launch for minutes.
+
+    Inside this context :func:`ensure` raises :class:`FeatureUnavailable`
+    instead of installing, so each adapter's existing "not available" path is
+    taken and the probe simply reports the dependency as missing. The real use
+    path (first send, first generate, gateway startup) is untouched: it calls
+    the same adapters outside the context and keeps the lazy install.
+
+    Nestable; the install gate re-opens when the outermost block exits.
+    """
+    global _install_suppression_depth
+    _install_suppression_depth += 1
+    try:
+        yield
+    finally:
+        _install_suppression_depth -= 1
+
+
+def lazy_installs_suppressed() -> bool:
+    """True while a :func:`suppress_installs` block is active."""
+    return _install_suppression_depth > 0
 
 
 def _spec_is_safe(spec: str) -> bool:
@@ -444,6 +494,13 @@ def ensure(feature: str, *, prompt: bool = True) -> None:
                 feature, missing,
                 f"refusing to install unsafe spec {spec!r}"
             )
+
+    if _install_suppression_depth > 0:
+        raise FeatureUnavailable(
+            feature, missing,
+            "install suppressed during an availability probe — run "
+            "`elidia tools install` to install it explicitly"
+        )
 
     if not _allow_lazy_installs():
         raise FeatureUnavailable(

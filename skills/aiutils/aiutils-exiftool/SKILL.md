@@ -5,6 +5,8 @@ version: 1.0.0
 author: Elidia Agent
 license: MIT
 platforms: [linux, macos, windows]
+prerequisites:
+  tools: [terminal, read_file]
 metadata:
   elidia:
     tags: [forensics, metadata, exif, gps, exiftool, local-only, privacy, evidence]

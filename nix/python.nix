@@ -97,5 +97,9 @@ let
       ]);
 in
 pythonSet.mkVirtualEnv "elidia-agent-env" {
-  elidia-agent = dependency-groups;
+  # uv2nix keys workspace members by their normalized `[project] name`
+  # (PEP 503), not by the distribution's pname.  The 3.0.0 rename made that
+  # `elidia-agent-cli`; the old `elidia-agent` key no longer exists and the
+  # resolver fails with `attribute 'elidia-agent' missing`.
+  elidia-agent-cli = dependency-groups;
 }

@@ -1,14 +1,21 @@
 import {
   Brain,
+  Cpu,
+  FileText,
+  Globe,
   type IconComponent,
+  Layers3,
   Lock,
   MessageCircle,
   Mic,
   Monitor,
   Moon,
   Palette,
+  Settings2,
   Sparkles,
   Sun,
+  Terminal,
+  Users,
   Wrench
 } from '@/lib/icons'
 import type { ThemeMode } from '@/themes/context'
@@ -42,7 +49,8 @@ export const PROVIDER_GROUPS: ProviderPrefix[] = [
   { prefix: 'OPENCODE_GO_', name: 'OpenCode Go', priority: 10 },
   { prefix: 'OPENCODE_ZEN_', name: 'OpenCode Zen', priority: 11 },
   { prefix: 'OPENROUTER_', name: 'OpenRouter', priority: 12 },
-  { prefix: 'XIAOMI_', name: 'Xiaomi MiMo', priority: 13 }
+  { prefix: 'XIAOMI_', name: 'Xiaomi MiMo', priority: 13 },
+  { prefix: 'SENSENOVA_', name: 'SenseNova (SenseTime)', priority: 14 }
 ]
 
 export const BUILTIN_PERSONALITIES = [
@@ -148,7 +156,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   model: 'Used for new chats unless you pick a different model in the composer.',
   model_context_length: "Leave at 0 to use the selected model's detected context window.",
   fallback_providers: 'Backup provider:model entries to try if the default model fails.',
-  'display.personality': 'Default assistant style for new sessions.',
+  'display.personality': 'Set from the Personas tab — one place owns persona selection.',
   timezone: 'Used when Elidia needs local time context. Blank uses the system timezone.',
   'display.show_reasoning': 'Show reasoning sections when the backend provides them.',
   'agent.image_input_mode': 'Controls how image attachments are sent to the model.',
@@ -171,6 +179,62 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   'agent.max_turns': 'Upper bound for tool-calling turns before Elidia stops a run.'
 }
 
+// The schema covers every key the backend exposes; the curated sections above
+// are shortcuts. "All settings" renders the rest, grouped by the schema's own
+// categories, so no key is reachable only by editing JSON by hand.
+export const ALL_SETTINGS_SECTION_ID = 'all'
+
+// Keys another pane already owns. Rendering them here as well would give one
+// value two editors, so they stay out of "All settings".
+export const OTHER_OWNER_KEYS = [
+  'model',
+  'display.personality',
+  'hot_folder.collection',
+  'hot_folder.enabled',
+  'hot_folder.path',
+  'hot_folder.poll_seconds',
+  'hot_folder.recursive'
+]
+
+// Config keys whose values are credentials. "All settings" renders these as
+// masked inputs so a secret is never shown in the clear on screen.
+export const SECRET_CONFIG_KEY = /(^|\.)(api_key|access_token|auth_token|password|secret|token)$/
+
+export const CATEGORY_LABELS: Record<string, string> = {  agent: 'Agent',
+  auxiliary: 'Auxiliary models',
+  browser: 'Browser',
+  compression: 'Compression',
+  delegation: 'Delegation',
+  discord: 'Discord',
+  display: 'Display',
+  general: 'General',
+  logging: 'Logging',
+  memory: 'Memory',
+  security: 'Security',
+  stt: 'Speech to text',
+  terminal: 'Terminal',
+  tts: 'Text to speech',
+  voice: 'Voice'
+}
+
+export const CATEGORY_ICONS: Record<string, IconComponent> = {
+  agent: Sparkles,
+  auxiliary: Cpu,
+  browser: Globe,
+  compression: Layers3,
+  delegation: Users,
+  discord: MessageCircle,
+  display: Palette,
+  general: Settings2,
+  logging: FileText,
+  memory: Brain,
+  security: Lock,
+  stt: Mic,
+  terminal: Terminal,
+  tts: Mic,
+  voice: Mic
+}
+
 // Curated desktop config surface: only fields a user might tune from the app.
 export const SECTIONS: DesktopConfigSection[] = [
   {
@@ -183,7 +247,7 @@ export const SECTIONS: DesktopConfigSection[] = [
     id: 'chat',
     label: 'Chat',
     icon: MessageCircle,
-    keys: ['display.personality', 'timezone', 'display.show_reasoning', 'agent.image_input_mode']
+    keys: ['timezone', 'display.show_reasoning', 'agent.image_input_mode']
   },
   {
     id: 'appearance',
@@ -299,11 +363,29 @@ export const MODE_OPTIONS: ModeOption[] = [
   { id: 'system', label: 'System', description: 'Follow OS appearance', icon: Monitor }
 ]
 
-export const SEARCH_PLACEHOLDER: Record<'about' | 'config' | 'gateway' | 'keys' | 'mcp' | 'sessions', string> = {
+export const SEARCH_PLACEHOLDER: Record<
+  | 'about'
+  | 'config'
+  | 'development'
+  | 'documents'
+  | 'gateway'
+  | 'keys'
+  | 'marketplace'
+  | 'mcp'
+  | 'orchestration'
+  | 'personas'
+  | 'sessions',
+  string
+> = {
   about: 'About Elidia Desktop',
   config: 'Search settings...',
+  development: 'Search editors...',
+  documents: 'Search ingested documents...',
   gateway: 'Gateway connection...',
   keys: 'Search API keys...',
+  marketplace: 'Search personas, skills, MCP...',
   mcp: 'Search MCP servers...',
+  orchestration: 'Search persona, skills, tools, provider...',
+  personas: 'Search personas, inputs, outputs...',
   sessions: 'Search archived sessions...'
 }

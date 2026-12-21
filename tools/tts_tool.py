@@ -2157,9 +2157,21 @@ def check_tts_requirements() -> bool:
     is installed, TTS is available. A user-declared command provider
     also satisfies the requirement.
 
+    Availability probe — runs inside ``lazy_deps.suppress_installs()`` so a
+    plain CLI launch (banner, ``elidia doctor``, ``--list-tools``) never
+    pip-installs a TTS SDK. Install one explicitly with
+    ``elidia tools install tts`` (or ``tts-elevenlabs`` / ``tts-mistral``).
+
     Returns:
         bool: True if at least one provider can work.
     """
+    from tools.lazy_deps import suppress_installs
+
+    with suppress_installs():
+        return _probe_tts_requirements()
+
+
+def _probe_tts_requirements() -> bool:
     # Any configured command provider counts as available.
     if _has_any_command_tts_provider():
         return True

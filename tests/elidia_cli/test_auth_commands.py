@@ -165,7 +165,11 @@ def test_auth_add_elidia_default_invokes_key_store_path(tmp_path, monkeypatch):
 
     # Mock only the OS-keychain write (and the terminal prompt path, which
     # isn't reached because api_key is supplied) — not the dispatch logic
-    # under test.
+    # under test.  backend_available() is stubbed True because headless CI
+    # (and any box without a keychain) has no OS credential store, and
+    # cmd_key_store() would otherwise refuse before reaching store().
+    monkeypatch.setattr("elidia_cli.key_store.backend_available", lambda: True)
+    monkeypatch.setattr("elidia_cli.key_store.backend_name", lambda: "test")
     monkeypatch.setattr("elidia_cli.key_store.store", _fake_store)
 
     def _must_not_be_called(**kwargs):
@@ -211,6 +215,10 @@ def test_auth_add_elidia_portal_alias_uses_key_store_path(tmp_path, monkeypatch)
     _write_auth_store(tmp_path, {"version": 1, "providers": {}})
 
     stored_keys = []
+    # Stub the keychain probe: headless CI has no OS credential store, and
+    # cmd_key_store() refuses before calling store() when none is present.
+    monkeypatch.setattr("elidia_cli.key_store.backend_available", lambda: True)
+    monkeypatch.setattr("elidia_cli.key_store.backend_name", lambda: "test")
     monkeypatch.setattr(
         "elidia_cli.key_store.store",
         lambda key: (stored_keys.append(key), (True, None))[1],

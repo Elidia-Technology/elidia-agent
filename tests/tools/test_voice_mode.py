@@ -1,13 +1,22 @@
 """Tests for tools.voice_mode -- all mocked, no real microphone or API calls."""
 
 import os
+import shutil
 import struct
+import tempfile
 import time
 import wave
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+
+# ``check_voice_requirements()`` resolves the STT provider, and the local
+# provider path calls ``_try_lazy_install_stt()`` — a venv pip install gated
+# only by ``security.allow_lazy_installs`` (default true). Without this opt-out
+# these tests hit the network and blow past pytest-timeout. The suite ships
+# the fixture for exactly this.
+pytestmark = pytest.mark.usefixtures("disable_lazy_stt_install")
 
 
 def _non_wsl_proc_version(real_open):
@@ -25,6 +34,23 @@ def _non_wsl_proc_version(real_open):
 # ============================================================================
 # Fixtures
 # ============================================================================
+
+@pytest.fixture
+def short_sock_root():
+    """A short directory to bind AF_UNIX sockets under.
+
+    ``sun_path`` is capped at 104 bytes on macOS (108 on Linux), and pytest's
+    ``tmp_path`` routinely exceeds that, so binding there raises
+    ``OSError: AF_UNIX path too long`` before the probe under test ever runs.
+    """
+    short_base = Path("/tmp")
+    if not short_base.is_dir():
+        pytest.skip("no short-path directory available for AF_UNIX sockets")
+    root = Path(tempfile.mkdtemp(prefix="elidia-sock-", dir=str(short_base)))
+    try:
+        yield root
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
 
 @pytest.fixture
 def sample_wav(tmp_path):
@@ -80,10 +106,10 @@ class TestPulseSocketReachable:
         from tools.voice_mode import _pulse_socket_reachable
         assert _pulse_socket_reachable() is False
 
-    def test_stale_socket_file_not_reachable(self, monkeypatch, tmp_path):
+    def test_stale_socket_file_not_reachable(self, monkeypatch, short_sock_root):
         """A socket file with no listener should not count as reachable."""
         import socket as _socket
-        sock_path = tmp_path / "pulse" / "native"
+        sock_path = short_sock_root / "pulse" / "native"
         sock_path.parent.mkdir(parents=True)
         # Create + bind, then close so the path is a stale socket file.
         s = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
@@ -91,14 +117,14 @@ class TestPulseSocketReachable:
         s.close()
         monkeypatch.delenv("PULSE_SERVER", raising=False)
         monkeypatch.delenv("PULSE_RUNTIME_PATH", raising=False)
-        monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+        monkeypatch.setenv("XDG_RUNTIME_DIR", str(short_sock_root))
         from tools.voice_mode import _pulse_socket_reachable
         assert _pulse_socket_reachable() is False
 
-    def test_listening_socket_reachable_via_xdg_runtime(self, monkeypatch, tmp_path):
+    def test_listening_socket_reachable_via_xdg_runtime(self, monkeypatch, short_sock_root):
         """A live PulseAudio-style socket under XDG_RUNTIME_DIR is reachable (#35622)."""
         import socket as _socket
-        sock_path = tmp_path / "pulse" / "native"
+        sock_path = short_sock_root / "pulse" / "native"
         sock_path.parent.mkdir(parents=True)
         server = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
         server.bind(str(sock_path))
@@ -106,15 +132,15 @@ class TestPulseSocketReachable:
         try:
             monkeypatch.delenv("PULSE_SERVER", raising=False)
             monkeypatch.delenv("PULSE_RUNTIME_PATH", raising=False)
-            monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+            monkeypatch.setenv("XDG_RUNTIME_DIR", str(short_sock_root))
             from tools.voice_mode import _pulse_socket_reachable
             assert _pulse_socket_reachable() is True
         finally:
             server.close()
 
-    def test_listening_socket_reachable_via_pulse_server_env(self, monkeypatch, tmp_path):
+    def test_listening_socket_reachable_via_pulse_server_env(self, monkeypatch, short_sock_root):
         import socket as _socket
-        sock_path = tmp_path / "native"
+        sock_path = short_sock_root / "native"
         server = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
         server.bind(str(sock_path))
         server.listen(1)
@@ -447,7 +473,7 @@ class TestCheckVoiceRequirements:
         monkeypatch.setattr("tools.voice_mode._termux_microphone_command", lambda: "/data/data/com.termux/files/usr/bin/termux-microphone-record")
         monkeypatch.setattr("tools.voice_mode._termux_api_app_installed", lambda: True)
         monkeypatch.setattr("tools.voice_mode.detect_audio_environment", lambda: {"available": True, "warnings": [], "notices": ["Termux:API microphone recording available"]})
-        monkeypatch.setattr("tools.transcription_tools._get_provider", lambda cfg: "openai")
+        monkeypatch.setattr("tools.transcription_tools._get_provider", lambda cfg, **kw: "openai")
 
         from tools.voice_mode import check_voice_requirements
         result = check_voice_requirements()
@@ -461,7 +487,7 @@ class TestCheckVoiceRequirements:
         monkeypatch.setattr("tools.voice_mode._audio_available", lambda: True)
         monkeypatch.setattr("tools.voice_mode.detect_audio_environment",
                             lambda: {"available": True, "warnings": []})
-        monkeypatch.setattr("tools.transcription_tools._get_provider", lambda cfg: "openai")
+        monkeypatch.setattr("tools.transcription_tools._get_provider", lambda cfg, **kw: "openai")
 
         from tools.voice_mode import check_voice_requirements
 
@@ -489,7 +515,7 @@ class TestCheckVoiceRequirements:
         monkeypatch.setattr("tools.voice_mode._audio_available", lambda: True)
         monkeypatch.setattr("tools.voice_mode.detect_audio_environment",
                             lambda: {"available": True, "warnings": []})
-        monkeypatch.setattr("tools.transcription_tools._get_provider", lambda cfg: "none")
+        monkeypatch.setattr("tools.transcription_tools._get_provider", lambda cfg, **kw: "none")
 
         from tools.voice_mode import check_voice_requirements
 

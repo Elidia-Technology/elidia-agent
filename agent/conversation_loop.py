@@ -419,17 +419,26 @@ def run_conversation(
     # main model (e.g. vision_analyze's native fast path) so they see
     # the CLI/gateway override instead of the stale config.yaml
     # default. Idempotent — fine to call every turn.
-    try:
-        from agent.auxiliary_client import set_runtime_main
-        set_runtime_main(
-            getattr(agent, "provider", "") or "",
-            getattr(agent, "model", "") or "",
-            base_url=getattr(agent, "base_url", "") or "",
-            api_key=getattr(agent, "api_key", "") or "",
-            api_mode=getattr(agent, "api_mode", "") or "",
-        )
-    except Exception:
-        pass
+    #
+    # NOT for the background agent-improvement review fork. That fork runs on
+    # its own daemon thread (``background_review._run_review_in_thread``) while
+    # the foreground turn is still live, and ``_RUNTIME_MAIN_*`` is
+    # process-global rather than thread-local — so publishing the review
+    # agent's model here silently repoints every auxiliary/vision call made
+    # afterwards at the review model instead of the user's active one. The
+    # write-origin flag is the fork's existing identity marker.
+    if getattr(agent, "_memory_write_origin", "") != "background_review":
+        try:
+            from agent.auxiliary_client import set_runtime_main
+            set_runtime_main(
+                getattr(agent, "provider", "") or "",
+                getattr(agent, "model", "") or "",
+                base_url=getattr(agent, "base_url", "") or "",
+                api_key=getattr(agent, "api_key", "") or "",
+                api_mode=getattr(agent, "api_mode", "") or "",
+            )
+        except Exception:
+            pass
 
     # Tag all log records on this thread with the session ID so
     # ``elidia logs --session <id>`` can filter a single conversation.

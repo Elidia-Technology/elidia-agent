@@ -2,7 +2,7 @@ name: Nix Lockfile Fix
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - 'package-lock.json'
       - 'package.json'
@@ -26,9 +26,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # ── Auto-fix on main ───────────────────────────────────────────────
-  # Fires when a push to main touches package.json or package-lock.json.
-  # Runs fix-lockfiles and pushes the hash update commit directly to main
+  # ── Auto-fix on master ──────────────────────────────────────────
+  # Fires when a push to master touches package.json or package-lock.json.
+  # Runs fix-lockfiles and pushes the hash update commit directly to master
   # so Nix builds never stay broken.
   #
   # Safety invariants:
@@ -37,7 +37,7 @@ jobs:
   #   2. An explicit file-whitelist check before commit aborts if
   #      fix-lockfiles ever modifies unexpected files.
   #   3. Job-level concurrency with cancel-in-progress: true ensures
-  #      back-to-back pushes collapse to the newest; ref: main checkout
+  #      back-to-back pushes collapse to the newest; ref: master checkout
   #      always operates on the latest branch state.
   #   4. Uses a GitHub App token (not GITHUB_TOKEN) so the fix commit
   #      triggers downstream nix.yml verification.
@@ -48,18 +48,28 @@ jobs:
     concurrency:
       group: auto-fix-main
       cancel-in-progress: true
+    # `secrets` cannot be read from an `if:` expression, so the App
+    # credentials are lifted into job env first.  Without the App the job
+    # still runs on GITHUB_TOKEN: the fix lands, but the push made with that
+    # token does not re-trigger nix.yml (GitHub suppresses downstream runs
+    # from GITHUB_TOKEN pushes), so the next push verifies it instead of
+    # failing this job outright.
+    env:
+      APP_ID: ${{ secrets.APP_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
     steps:
       - name: Generate GitHub App token
         id: app-token
+        if: env.APP_ID != ''
         uses: actions/create-github-app-token@7bfa3a4717ef143a604ee0a99d859b8886a96d00  # v1.9.3
         with:
-          app-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          app-id: ${{ env.APP_ID }}
+          private-key: ${{ env.APP_PRIVATE_KEY }}
 
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
-          ref: main
-          token: ${{ steps.app-token.outputs.token }}
+          ref: master
+          token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
 
       - uses: ./.github/actions/nix-setup
         with:
@@ -77,7 +87,7 @@ jobs:
 
           # Ensure only nix files were modified — prevents accidental
           # self-triggering if fix-lockfiles ever touches package files.
-          unexpected="$(git diff --name-only | grep -Ev '^nix/(tui|web)\.nix$' || true)"
+          unexpected="$(git diff --name-only | grep -Ev '^nix/(tui|web|lib)\.nix$' || true)"
           if [ -n "$unexpected" ]; then
             echo "::error::Unexpected modified files: $unexpected"
             exit 1
@@ -89,26 +99,26 @@ jobs:
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add nix/tui.nix nix/web.nix
+          git add nix/tui.nix nix/web.nix nix/lib.nix
           git commit -m "fix(nix): auto-refresh npm lockfile hashes" \
             -m "Source: $GITHUB_SHA" \
             -m "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
-          # Retry push with rebase in case main advanced with an unrelated
+          # Retry push with rebase in case master advanced with an unrelated
           # commit during the nix build. Without this, a non-fast-forward
           # rejection silently loses the fix. If package files changed during
           # the rebase, abort — a fresh auto-fix run will handle the new state.
           for attempt in 1 2 3; do
-            if git push origin HEAD:main; then
+            if git push origin HEAD:master; then
               exit 0
             fi
             echo "::warning::Push attempt $attempt failed (non-fast-forward?), rebasing…"
-            git fetch origin main
+            git fetch origin master
 
-            # If package files changed between our base and the new main,
+            # If package files changed between our base and the new master,
             # our computed hashes are stale. Abort and let the next triggered
             # run recompute from the correct package-lock state.
-            pkg_changed="$(git diff --name-only "$BASE_SHA"..origin/main -- \
+            pkg_changed="$(git diff --name-only "$BASE_SHA"..origin/master -- \
               'package-lock.json' 'package.json' \
               'ui-tui/package.json' 'apps/desktop/package.json' || true)"
             if [ -n "$pkg_changed" ]; then
@@ -116,7 +126,7 @@ jobs:
               exit 0
             fi
 
-            git rebase origin/main
+            git rebase origin/master
           done
           echo "::error::Failed to push after 3 rebase attempts"
           exit 1
@@ -133,6 +143,13 @@ jobs:
        && !contains(github.event.changes.body.from, '[x] **Apply lockfile fix**'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Same reasoning as auto-fix-main: a hash fix pushed with GITHUB_TOKEN does
+    # not re-trigger nix.yml, so master would carry an unverified hash. Lift
+    # the App credentials into job env (the `secrets` context is unavailable
+    # in `if:`) and push with the App token when one is configured.
+    env:
+      APP_ID: ${{ secrets.APP_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
     steps:
       - name: Authorize & resolve PR
         id: resolve
@@ -194,11 +211,19 @@ jobs:
 
             Triggered by @${{ github.actor }} — [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
 
+      - name: Generate GitHub App token
+        id: app-token
+        if: env.APP_ID != ''
+        uses: actions/create-github-app-token@7bfa3a4717ef143a604ee0a99d859b8886a96d00  # v1.9.3
+        with:
+          app-id: ${{ env.APP_ID }}
+          private-key: ${{ env.APP_PRIVATE_KEY }}
+
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
           repository: ${{ steps.resolve.outputs.owner }}/${{ steps.resolve.outputs.repo }}
           ref: ${{ steps.resolve.outputs.ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
       - uses: ./.github/actions/nix-setup
@@ -216,7 +241,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add nix/tui.nix nix/web.nix
+          git add nix/tui.nix nix/web.nix nix/lib.nix
           git commit -m "fix(nix): refresh npm lockfile hashes"
           git push
 

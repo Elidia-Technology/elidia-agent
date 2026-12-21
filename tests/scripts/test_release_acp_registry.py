@@ -44,7 +44,7 @@ def _write_manifest(root: Path, version: str) -> None:
                 "description": "test",
                 "distribution": {
                     "uvx": {
-                        "package": f"elidia-agent[acp]=={version}",
+                        "package": f"elidia-agent-cli[acp]=={version}",
                         "args": ["elidia-acp"],
                     }
                 },
@@ -66,7 +66,7 @@ def test_update_acp_registry_versions_bumps_manifest_and_pin(monkeypatch, tmp_pa
         (tmp_path / "acp_registry" / "agent.json").read_text(encoding="utf-8")
     )
     assert manifest["version"] == "0.14.0"
-    assert manifest["distribution"]["uvx"]["package"] == "elidia-agent[acp]==0.14.0"
+    assert manifest["distribution"]["uvx"]["package"] == "elidia-agent-cli[acp]==0.14.0"
     # args stay untouched so we don't accidentally rewrite them.
     assert manifest["distribution"]["uvx"]["args"] == ["elidia-acp"]
 
@@ -110,4 +110,55 @@ def test_update_version_files_bumps_manifest_alongside_pyproject(
         (tmp_path / "acp_registry" / "agent.json").read_text(encoding="utf-8")
     )
     assert manifest["version"] == "0.14.0"
-    assert manifest["distribution"]["uvx"]["package"] == "elidia-agent[acp]==0.14.0"
+    assert manifest["distribution"]["uvx"]["package"] == "elidia-agent-cli[acp]==0.14.0"
+
+
+def test_manifest_bump_keeps_the_published_distribution_name(monkeypatch, tmp_path):
+    """The pin must keep naming the distribution the registry publishes.
+
+    The bump once hardcoded ``elidia-agent[acp]==`` — a different distribution
+    from the ``elidia-agent-cli`` the manifest ships — which would have pointed
+    every ACP editor's launcher at a package that does not exist. Only the
+    ``==<version>`` tail may change.
+    """
+    _write_manifest(tmp_path, "0.13.0")
+    manifest_path = tmp_path / "acp_registry" / "agent.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["distribution"]["uvx"]["package"] = "some-other-dist[acp]==0.13.0"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    module = _load_release_module(monkeypatch, tmp_path)
+    module._update_acp_registry_versions("0.14.0")
+
+    bumped = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert bumped["distribution"]["uvx"]["package"] == "some-other-dist[acp]==0.14.0"
+
+
+def test_manifest_bump_leaves_compact_arrays_alone(monkeypatch, tmp_path):
+    """Re-serialising the manifest rewrote hand-maintained formatting; the
+    bump is textual now, so compact arrays survive untouched."""
+    manifest_dir = tmp_path / "acp_registry"
+    manifest_dir.mkdir(parents=True)
+    (manifest_dir / "agent.json").write_text(
+        '{\n'
+        '  "id": "elidia-agent",\n'
+        '  "version": "0.13.0",\n'
+        '  "authors": ["AiUtils"],\n'
+        '  "distribution": {\n'
+        '    "uvx": {\n'
+        '      "package": "elidia-agent-cli[acp]==0.13.0",\n'
+        '      "args": ["elidia-acp"]\n'
+        '    }\n'
+        '  }\n'
+        '}\n',
+        encoding="utf-8",
+    )
+
+    module = _load_release_module(monkeypatch, tmp_path)
+    module._update_acp_registry_versions("0.14.0")
+
+    text = (manifest_dir / "agent.json").read_text(encoding="utf-8")
+    assert '"version": "0.14.0"' in text
+    assert '"package": "elidia-agent-cli[acp]==0.14.0"' in text
+    assert '"authors": ["AiUtils"]' in text
+    assert '"args": ["elidia-acp"]' in text

@@ -30,6 +30,22 @@ _EXAMPLE_PLUGIN_FIXTURE = (
 )
 
 
+def _pin_state_db(monkeypatch):
+    """Pin ``SessionDB`` to the isolated ELIDIA_HOME for this test.
+
+    ``elidia_state`` no longer exposes a ``DEFAULT_DB_PATH`` constant — the
+    path is resolved at call time by ``_default_db_path()`` so an ELIDIA_HOME
+    override takes effect. Patch that function instead; patching a constant
+    that no longer exists aborted every fixture in this module.
+    """
+    import elidia_state
+    from elidia_constants import get_elidia_home
+
+    monkeypatch.setattr(
+        elidia_state, "_default_db_path", lambda: get_elidia_home() / "state.db"
+    )
+
+
 @pytest.fixture
 def _install_example_plugin(_isolate_elidia_home):
     """Drop the example-dashboard fixture into the per-test ELIDIA_HOME
@@ -230,7 +246,7 @@ class TestWebServerEndpoints:
         from elidia_constants import get_elidia_home
         from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db")
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
@@ -648,7 +664,7 @@ class TestWebServerEndpoints:
         assert data["name"] == "elidia-update"
         assert data["pid"] is None
         assert data["error"] == "docker_update_unsupported"
-        assert "docker pull aiutils/elidia-agent:latest" in data["message"]
+        assert "docker pull ghcr.io/elidia-technology/elidia-agent:latest" in data["message"]
         assert spawned is False
 
         status = self.client.get("/api/actions/elidia-update/status")
@@ -657,7 +673,7 @@ class TestWebServerEndpoints:
         assert status_data["running"] is False
         assert status_data["exit_code"] == 1
         assert status_data["pid"] is None
-        assert any("docker pull aiutils/elidia-agent:latest" in line for line in status_data["lines"])
+        assert any("docker pull ghcr.io/elidia-technology/elidia-agent:latest" in line for line in status_data["lines"])
 
     def test_update_elidia_spawns_on_non_docker_install(self, monkeypatch):
         import elidia_cli.web_server as web_server
@@ -770,6 +786,26 @@ class TestWebServerEndpoints:
         assert resp.status_code == 200
         defaults = resp.json()
         assert "model" in defaults
+
+    def test_get_personas_exposes_the_catalogue_without_prompts(self):
+        resp = self.client.get("/api/personas")
+        assert resp.status_code == 200
+        data = resp.json()
+
+        names = {row["name"] for row in data["personas"]}
+        assert {"accountant", "seo_specialist", "sales"} <= names
+
+        for row in data["personas"]:
+            # The UI selects by name; it never needs (or gets) the prompt.
+            assert "system_prompt" not in row
+            assert row["title"]
+            assert row["category"]
+            # Skills are a recommendation, so availability is reported
+            # separately and must agree with the recommendation list.
+            assert set(row["skills_available"]) | set(row["skills_missing"]) == set(row["skills"])
+
+        assert data["categories"]
+        assert "selected" in data
 
     def test_get_env_vars(self):
         resp = self.client.get("/api/env")
@@ -1341,7 +1377,7 @@ class TestNewEndpoints:
         from elidia_constants import get_elidia_home
         from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db")
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
@@ -1718,42 +1754,258 @@ class TestNewEndpoints:
             assert "name" in skills[0]
             assert "enabled" in skills[0]
 
-    def test_skills_list_includes_disabled_skills(self, monkeypatch):
+    def test_skills_list_includes_disabled_skills(self, monkeypatch, tmp_path):
         import tools.skills_tool as skills_tool
-        import elidia_cli.skills_config as skills_config
         import elidia_cli.web_server as web_server
 
-        def _fake_find_all_skills(*, skip_disabled=False):
-            if skip_disabled:
-                return [
-                    {"name": "active-skill", "description": "active", "category": "demo"},
-                    {"name": "disabled-skill", "description": "disabled", "category": "demo"},
-                ]
-            return [
-                {"name": "active-skill", "description": "active", "category": "demo"},
-            ]
+        skills_root = tmp_path / "skills"
+        for name in ("active-skill", "disabled-skill"):
+            skill_dir = skills_root / "demo" / name
+            skill_dir.mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: {name}\n---\n\nBody\n",
+                encoding="utf-8",
+            )
 
-        monkeypatch.setattr(skills_tool, "_find_all_skills", _fake_find_all_skills)
-        monkeypatch.setattr(skills_config, "get_disabled_skills", lambda config: {"disabled-skill"})
-        monkeypatch.setattr(web_server, "load_config", lambda: {"skills": {"disabled": ["disabled-skill"]}})
+        monkeypatch.setattr(skills_tool, "SKILLS_DIR", skills_root)
+        monkeypatch.setattr("agent.skill_utils.get_external_skills_dirs", lambda: [])
+        monkeypatch.setattr(
+            web_server,
+            "load_config",
+            lambda: {"skills": {"disabled": ["disabled-skill"]}},
+        )
 
         resp = self.client.get("/api/skills")
 
         assert resp.status_code == 200
-        assert resp.json() == [
-            {
-                "name": "active-skill",
-                "description": "active",
-                "category": "demo",
-                "enabled": True,
-            },
-            {
-                "name": "disabled-skill",
-                "description": "disabled",
-                "category": "demo",
-                "enabled": False,
-            },
+        rows = resp.json()
+        assert [(row["name"], row["enabled"]) for row in rows] == [
+            ("active-skill", True),
+            ("disabled-skill", False),
         ]
+        # The listing must stay honest about what the skill needs to run.
+        assert rows[0]["requirements"]["status"] == "ready"
+
+    def test_hot_folder_status_defaults_off(self):
+        resp = self.client.get("/api/hot-folder")
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["config"]["enabled"] is False
+        assert body["config"]["path"] is None
+        assert body["files"] == []
+        assert body["last_summary"] is None
+        assert ".pdf" in body["supported_extensions"]
+
+    def test_hot_folder_update_rejects_missing_folder(self, tmp_path):
+        resp = self.client.put(
+            "/api/hot-folder",
+            json={"enabled": True, "path": str(tmp_path / "not-here")},
+        )
+
+        assert resp.status_code == 400
+        assert "does not exist" in resp.json()["detail"]
+
+    def test_hot_folder_update_persists_and_reports(self, tmp_path):
+        import elidia_cli.hot_folder as hot_folder
+
+        folder = tmp_path / "inbox"
+        folder.mkdir()
+
+        try:
+            resp = self.client.put(
+                "/api/hot-folder",
+                json={"enabled": True, "path": str(folder), "collection": "desk"},
+            )
+
+            assert resp.status_code == 200
+            body = resp.json()
+            assert body["config"]["enabled"] is True
+            assert body["config"]["path"] == str(folder.resolve())
+            assert body["config"]["collection"] == "desk"
+
+            # A partial update must not reset the folder or the collection.
+            partial = self.client.put("/api/hot-folder", json={"poll_seconds": 60})
+
+            assert partial.status_code == 200
+            assert partial.json()["config"]["path"] == str(folder.resolve())
+            assert partial.json()["config"]["collection"] == "desk"
+            assert partial.json()["config"]["poll_seconds"] == 60
+        finally:
+            hot_folder.stop_watcher()
+            self.client.put("/api/hot-folder", json={"enabled": False})
+
+    def test_hot_folder_scan_requires_the_session_token(self, tmp_path):
+        from starlette.testclient import TestClient
+
+        from elidia_cli.web_server import app
+
+        unauth_client = TestClient(app)
+
+        assert unauth_client.post("/api/hot-folder/scan").status_code == 401
+        assert unauth_client.put("/api/hot-folder", json={"enabled": False}).status_code == 401
+
+    def test_marketplace_requires_the_session_token(self):
+        from starlette.testclient import TestClient
+
+        from elidia_cli.web_server import app
+
+        unauth_client = TestClient(app)
+
+        assert unauth_client.get("/api/marketplace").status_code == 401
+        assert unauth_client.post("/api/marketplace/verify").status_code == 401
+        assert (
+            unauth_client.post(
+                "/api/marketplace/install", json={"kind": "skill", "identifier": "x"}
+            ).status_code
+            == 401
+        )
+
+    def test_marketplace_reports_access_and_a_real_catalogue(self, monkeypatch):
+        from elidia_cli import marketplace
+
+        monkeypatch.setattr(
+            marketplace,
+            "verify_access",
+            lambda force=False: {
+                "status": "no_key",
+                "message": "No AiUtils Developer API key is set.",
+                "checked_at": "2026-12-19T00:00:00+00:00",
+                "account": None,
+            },
+        )
+
+        resp = self.client.get("/api/marketplace")
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["access"]["status"] == "no_key"
+        assert data["counts"]["personas"] == len(data["personas"])
+        assert data["counts"]["mcp"] == len(data["mcp"])
+
+    def test_marketplace_install_without_a_valid_key_is_refused(self, monkeypatch):
+        from elidia_cli import marketplace
+        import elidia_cli.web_server as web_server
+
+        monkeypatch.setattr(
+            marketplace,
+            "verify_access",
+            lambda force=False: {
+                "status": "invalid",
+                "message": "The AiUtils Developer API rejected this key (401).",
+                "checked_at": "2026-12-19T00:00:00+00:00",
+                "account": None,
+            },
+        )
+        monkeypatch.setattr(
+            web_server,
+            "_spawn_elidia_action",
+            lambda *a, **k: pytest.fail("a refused install must not start anything"),
+        )
+
+        resp = self.client.post(
+            "/api/marketplace/install", json={"kind": "skill", "identifier": "pdf"}
+        )
+
+        assert resp.status_code == 403
+        assert "rejected" in resp.json()["detail"]
+
+    def test_marketplace_install_delegates_to_the_existing_skill_installer(self, monkeypatch):
+        from elidia_cli import marketplace
+        import elidia_cli.web_server as web_server
+
+        monkeypatch.setattr(
+            marketplace,
+            "verify_access",
+            lambda force=False: {
+                "status": "valid",
+                "message": "Connected to AiUtils.",
+                "checked_at": "2026-12-19T00:00:00+00:00",
+                "account": {"id": "acct_1", "display_name": None, "account_type": None},
+            },
+        )
+        seen = {}
+
+        async def _stub(body):
+            seen["identifier"] = body.identifier
+            return {"ok": True, "pid": 123, "name": "skills-install"}
+
+        monkeypatch.setattr(web_server, "install_skill_hub", _stub)
+
+        resp = self.client.post(
+            "/api/marketplace/install", json={"kind": "skill", "identifier": "pdf"}
+        )
+
+        assert resp.status_code == 200
+        assert resp.json()["ok"] is True
+        assert seen["identifier"] == "pdf"
+
+    def test_orchestration_requires_the_session_token(self):
+        from starlette.testclient import TestClient
+
+        from elidia_cli.web_server import app
+
+        unauth_client = TestClient(app)
+
+        assert unauth_client.get("/api/orchestration").status_code == 401
+
+    def test_orchestration_plan_matches_the_run_and_hides_secrets(self, monkeypatch):
+        import elidia_cli.runtime_provider as runtime_provider
+
+        monkeypatch.setattr(
+            runtime_provider,
+            "resolve_runtime_provider",
+            lambda **kwargs: {
+                "provider": "sensenova",
+                "base_url": "https://token.sensenova.ai/v1",
+                "api_key": "sk-should-never-be-sent",
+                "model": "sensenova-6.9-flash",
+                "api_mode": "chat",
+                "source": "config",
+            },
+        )
+
+        resp = self.client.get("/api/orchestration")
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert set(data) >= {"generated_at", "persona", "skills", "mcp", "provider", "warnings"}
+        assert data["persona"]["source"] in {"config_prompt", "user", "builtin", "tone", "none"}
+        assert isinstance(data["skills"]["preloaded"], list)
+        assert data["provider"]["provider"] == "sensenova"
+        assert data["provider"]["base_url_host"] == "token.sensenova.ai"
+        assert data["provider"]["credential_present"] is True
+        # The plan is what the run executes; the public copy must not carry the
+        # resolved key, the raw runtime or the persona prompt text.
+        assert "_runtime" not in data
+        assert "sk-should-never-be-sent" not in resp.text
+        assert "prompt" not in data["persona"]
+        assert "prompt" not in data["skills"]
+
+    def test_orchestration_route_is_read_only(self, monkeypatch):
+        """Reading the plan must not record skill usage — the pane asks again on
+        every visit, and Curator lifecycle counters are not a view counter."""
+        import elidia_cli.orchestration as orchestration
+
+        seen: dict = {}
+
+        def fake_resolve_plan(*args, **kwargs):
+            seen.update(kwargs)
+            return {
+                "generated_at": "",
+                "persona": {},
+                "skills": {},
+                "mcp": {},
+                "provider": {},
+                "warnings": [],
+            }
+
+        monkeypatch.setattr(orchestration, "resolve_plan", fake_resolve_plan)
+
+        resp = self.client.get("/api/orchestration")
+
+        assert resp.status_code == 200
+        assert seen.get("bump_usage") is False
 
     def test_toolsets_list(self):
         resp = self.client.get("/api/tools/toolsets")
@@ -2881,9 +3133,7 @@ class TestBulkDeleteSessionsEndpoint:
         from elidia_constants import get_elidia_home
         from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
-        monkeypatch.setattr(
-            elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db"
-        )
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.auth_client = TestClient(app)
@@ -3007,9 +3257,7 @@ class TestDeleteEmptySessionsEndpoint:
 
         # Pin the SessionDB to the isolated ELIDIA_HOME so each test
         # starts with a clean state.db.
-        monkeypatch.setattr(
-            elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db"
-        )
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.auth_client = TestClient(app)
@@ -3141,7 +3389,7 @@ class TestPluginAPIAuth:
         from elidia_constants import get_elidia_home
         from elidia_cli.web_server import app, _SESSION_HEADER_NAME, _SESSION_TOKEN
 
-        monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", get_elidia_home() / "state.db")
+        _pin_state_db(monkeypatch)
 
         self.client = TestClient(app)
         self.auth_client = TestClient(app)

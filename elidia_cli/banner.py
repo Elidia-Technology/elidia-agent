@@ -11,7 +11,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from elidia_constants import get_elidia_home
+from elidia_constants import DEFAULT_UPDATE_BRANCH, get_elidia_home
 from typing import TYPE_CHECKING, Dict, List, Optional
 
 # rich and prompt_toolkit are imported lazily (inside the functions that use
@@ -127,14 +127,14 @@ _UPSTREAM_REPO_URL = "https://github.com/Elidia-Technology/elidia-agent.git"
 
 
 def _check_via_rev(local_rev: str) -> Optional[int]:
-    """Compare an embedded git revision to upstream main via ls-remote.
+    """Compare an embedded git revision to upstream HEAD via ls-remote.
 
     Returns 0 if up-to-date, ``UPDATE_AVAILABLE_NO_COUNT`` if behind,
     or ``None`` on failure.
     """
     try:
         result = subprocess.run(
-            ["git", "ls-remote", _UPSTREAM_REPO_URL, "refs/heads/main"],
+            ["git", "ls-remote", _UPSTREAM_REPO_URL, f"refs/heads/{DEFAULT_UPDATE_BRANCH}"],
             capture_output=True, text=True, timeout=10,
         )
     except Exception:
@@ -148,7 +148,7 @@ def _check_via_rev(local_rev: str) -> Optional[int]:
 
 
 def _check_via_local_git(repo_dir: Path) -> Optional[int]:
-    """Count commits behind origin/main in a local checkout."""
+    """Count commits behind origin/<DEFAULT_UPDATE_BRANCH> in a local checkout."""
     try:
         subprocess.run(
             ["git", "fetch", "origin", "--quiet"],
@@ -160,7 +160,7 @@ def _check_via_local_git(repo_dir: Path) -> Optional[int]:
 
     try:
         result = subprocess.run(
-            ["git", "rev-list", "--count", "HEAD..origin/main"],
+            ["git", "rev-list", "--count", f"HEAD..origin/{DEFAULT_UPDATE_BRANCH}"],
             capture_output=True, text=True, timeout=5,
             cwd=str(repo_dir),
         )
@@ -217,8 +217,8 @@ def check_for_updates() -> Optional[int]:
     """Check whether an Elidia update is available.
 
     Two paths: if ``ELIDIA_REVISION`` is set (nix builds embed it), compare
-    it to upstream main via ``git ls-remote``. Otherwise look for a local
-    git checkout and count commits behind ``origin/main``.
+    it to upstream HEAD via ``git ls-remote``. Otherwise look for a local
+    git checkout and count commits behind ``origin/<DEFAULT_UPDATE_BRANCH>``.
 
     Returns the number of commits behind, ``UPDATE_AVAILABLE_NO_COUNT`` (-1)
     if behind but the count is unknown, ``0`` if up-to-date, or ``None`` if
@@ -327,10 +327,10 @@ def get_git_banner_state(repo_dir: Optional[Path] = None) -> Optional[dict]:
             pass
         return None
 
-    upstream = _git_short_hash(repo_dir, "origin/main")
+    upstream = _git_short_hash(repo_dir, f"origin/{DEFAULT_UPDATE_BRANCH}")
     local = _git_short_hash(repo_dir, "HEAD")
     if not upstream or not local:
-        # Live-git lookup failed (e.g. shallow clone without origin/main).
+        # Live-git lookup failed (e.g. shallow clone without origin/<default>).
         # Fall back to the baked build SHA if available.
         try:
             from elidia_cli.build_info import get_build_sha
@@ -344,7 +344,7 @@ def get_git_banner_state(repo_dir: Optional[Path] = None) -> Optional[dict]:
     ahead = 0
     try:
         result = subprocess.run(
-            ["git", "rev-list", "--count", "origin/main..HEAD"],
+            ["git", "rev-list", "--count", f"origin/{DEFAULT_UPDATE_BRANCH}..HEAD"],
             capture_output=True,
             text=True,
             timeout=5,
@@ -367,7 +367,7 @@ def get_latest_release_tag(repo_dir: Optional[Path] = None) -> Optional[tuple]:
 
     Local-only — runs ``git describe --tags --abbrev=0`` against the
     Elidia checkout. Cached per-process. Release URL always points at the
-    canonical AiUtils/elidia-agent repo (forks don't get a link).
+    canonical Elidia-Technology/elidia-agent repo (forks don't get a link).
     """
     global _latest_release_cache
     if _latest_release_cache is not None:

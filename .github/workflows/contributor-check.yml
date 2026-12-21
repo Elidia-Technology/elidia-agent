@@ -2,7 +2,7 @@ name: Contributor Attribution Check
 
 on:
   pull_request:
-    branches: [main]
+    branches: [master]
   # No paths filter — the job must always run so the required check
   # reports a status (path-gated workflows leave checks "pending" forever
   # when no matching files change, which blocks merge).
@@ -34,8 +34,8 @@ jobs:
       - name: Check for unmapped contributor emails
         if: steps.filter.outputs.run == 'true'
         run: |
-          # Get the merge base between this PR and main
-          MERGE_BASE=$(git merge-base origin/main HEAD)
+          # Get the merge base between this PR and the default branch
+          MERGE_BASE=$(git merge-base origin/master HEAD)
 
           # Find any new author emails in this PR's commits
           NEW_EMAILS=$(git log ${MERGE_BASE}..HEAD --format='%ae' --no-merges | sort -u)

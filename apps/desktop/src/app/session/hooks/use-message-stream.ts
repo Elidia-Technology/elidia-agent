@@ -20,8 +20,8 @@ import { setClarifyRequest } from '@/store/clarify'
 import { notify } from '@/store/notifications'
 import { requestDesktopOnboarding } from '@/store/onboarding'
 import {
+  adoptSessionCwd,
   setCurrentBranch,
-  setCurrentCwd,
   setCurrentFastMode,
   setCurrentModel,
   setCurrentPersonality,
@@ -664,7 +664,10 @@ export function useMessageStream({
           }
 
           if (typeof payload?.cwd === 'string') {
-            setCurrentCwd(payload.cwd)
+            // session.info always carries a cwd (the gateway falls back to its
+            // own launch directory), so this is a broadcast echo, not a user
+            // choice — it must never replace the remembered workspace.
+            adoptSessionCwd(payload.cwd)
             runtimeInfo.cwd = payload.cwd
           }
 

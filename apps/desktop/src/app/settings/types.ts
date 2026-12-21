@@ -4,8 +4,30 @@ import type { ElidiaGateway } from '@/elidia'
 import type { IconComponent } from '@/lib/icons'
 import type { EnvVarInfo } from '@/types/elidia'
 
-export type SettingsView = 'about' | 'gateway' | 'keys' | 'mcp' | 'sessions' | `config:${string}`
-export type SettingsQueryKey = 'about' | 'config' | 'gateway' | 'keys' | 'mcp' | 'sessions'
+export type SettingsView =
+  | 'about'
+  | 'development'
+  | 'documents'
+  | 'gateway'
+  | 'keys'
+  | 'marketplace'
+  | 'mcp'
+  | 'orchestration'
+  | 'personas'
+  | 'sessions'
+  | `config:${string}`
+export type SettingsQueryKey =
+  | 'about'
+  | 'config'
+  | 'development'
+  | 'documents'
+  | 'gateway'
+  | 'keys'
+  | 'marketplace'
+  | 'mcp'
+  | 'orchestration'
+  | 'personas'
+  | 'sessions'
 export type EnvPatch = Partial<Pick<EnvVarInfo, 'is_set' | 'redacted_value'>>
 
 export interface SettingsPageProps {

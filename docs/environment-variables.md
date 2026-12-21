@@ -17,7 +17,7 @@ All variables go in `~/.elidia/.env`. You can also set them with `elidia config 
 | `ELIDIA_BASE_URL` | Override Elidia Portal base URL (rarely needed; development/testing only) |
 | `ELIDIA_INFERENCE_BASE_URL` | Override Elidia inference endpoint directly |
 | `OPENAI_API_KEY` | API key for custom OpenAI-compatible endpoints (used with `OPENAI_BASE_URL`) |
-| `OPENAI_BASE_URL` | Base URL for custom endpoint (VLLM, SGLang, etc.) |
+| `OPENAI_BASE_URL` | Base URL for a custom OpenAI-compatible endpoint (VLLM, SGLang, gateways). Honoured by the `openai-api` provider; `provider: custom` reads `model.base_url` from config.yaml instead. |
 | `COPILOT_GITHUB_TOKEN` | GitHub token for Copilot API — first priority (OAuth `gho_*` or fine-grained PAT `github_pat_*`; classic PATs `ghp_*` are **not supported**) |
 | `GH_TOKEN` | GitHub token — second priority for Copilot (also used by `gh` CLI) |
 | `GITHUB_TOKEN` | GitHub token — third priority for Copilot |
@@ -64,7 +64,8 @@ All variables go in `~/.elidia/.env`. You can also set them with `elidia config 
 | `ELIDIA_GEMINI_CLIENT_ID` | OAuth client ID for `google-gemini-cli` PKCE login (optional; defaults to Google's public gemini-cli client) |
 | `ELIDIA_GEMINI_CLIENT_SECRET` | OAuth client secret for `google-gemini-cli` (optional) |
 | `ELIDIA_GEMINI_PROJECT_ID` | GCP project ID for paid Gemini tiers (free tier auto-provisions) |
-| `ANTHROPIC_API_KEY` | Anthropic Console API key ([console.anthropic.com](https://console.anthropic.com/)) |
+| `ANTHROPIC_API_KEY` | Anthropic Console API key ([console.anthropic.com](https://console.anthropic.com/)); also the credential sent to a custom Anthropic-compatible endpoint |
+| `ANTHROPIC_BASE_URL` | Base URL for an Anthropic Messages-compatible endpoint used with `provider: anthropic` (gateways, Claude proxies, self-hosted servers). Enter the root URL — Elidia appends `/v1/messages`, so a trailing `/v1` is stripped. `model.base_url` in config.yaml wins when both are set. |
 | `ANTHROPIC_TOKEN` | Manual or legacy Anthropic OAuth/setup-token override |
 | `DASHSCOPE_API_KEY` | Qwen Cloud (Alibaba DashScope) API key for Qwen models ([modelstudio.console.alibabacloud.com](https://modelstudio.console.alibabacloud.com/)) |
 | `DASHSCOPE_BASE_URL` | Custom DashScope base URL (default: `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`; use `https://dashscope.aliyuncs.com/compatible-mode/v1` for mainland-China region) |
@@ -76,6 +77,8 @@ All variables go in `~/.elidia/.env`. You can also set them with `elidia config 
 | `NVIDIA_BASE_URL` | Override NVIDIA base URL (default: `https://integrate.api.nvidia.com/v1`; set to `http://localhost:8000/v1` for a local NIM endpoint) |
 | `STEPFUN_API_KEY` | StepFun API key — Step-series models ([platform.stepfun.com](https://platform.stepfun.com)) |
 | `STEPFUN_BASE_URL` | Override StepFun base URL (default: `https://api.stepfun.com/v1`) |
+| `SENSENOVA_API_KEY` | SenseNova (SenseTime) API key — OpenAI-compatible chat completions ([platform.sensenova.ai](https://platform.sensenova.ai/)) |
+| `SENSENOVA_BASE_URL` | Override SenseNova base URL (default: `https://token.sensenova.ai/v1`; mainland China: `https://token.sensenova.cn/v1`) |
 | `OLLAMA_API_KEY` | Ollama Cloud API key — managed Ollama catalog without local GPU ([ollama.com/settings/keys](https://ollama.com/settings/keys)) |
 | `OLLAMA_BASE_URL` | Override Ollama Cloud base URL (default: `https://ollama.com/v1`) |
 | `XAI_API_KEY` | xAI (Grok) API key for chat + TTS + web search ([console.x.ai](https://console.x.ai/)) |

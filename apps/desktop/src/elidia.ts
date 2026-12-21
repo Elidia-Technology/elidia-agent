@@ -15,7 +15,13 @@ import type {
   ElidiaConfig,
   ElidiaConfigRecord,
   EnvVarInfo,
+  HotFolderConfig,
+  HotFolderScanResponse,
+  HotFolderStatus,
   LogsResponse,
+  MarketplaceAccess,
+  MarketplaceCatalogue,
+  MarketplaceInstallResponse,
   MessagingPlatformsResponse,
   MessagingPlatformTestResponse,
   MessagingPlatformUpdate,
@@ -27,13 +33,16 @@ import type {
   OAuthProvidersResponse,
   OAuthStartResponse,
   OAuthSubmitResponse,
+  OrchestrationPlan,
   PaginatedSessions,
+  PersonaCatalogueResponse,
   ProfileCreatePayload,
   ProfileSetupCommand,
   ProfileSoul,
   ProfilesResponse,
   SessionMessagesResponse,
   SessionSearchResponse,
+  SkillHubResult,
   SkillInfo,
   StatusResponse,
   ToolsetConfig,
@@ -66,7 +75,15 @@ export type {
   ElidiaConfigRecord,
   EnvVarInfo,
   GatewayReadyPayload,
+  HotFolderConfig,
+  HotFolderFileRow,
+  HotFolderScanResponse,
+  HotFolderScanSummary,
+  HotFolderStatus,
   LogsResponse,
+  MarketplaceAccess,
+  MarketplaceCatalogue,
+  MarketplaceInstallResponse,
   MessagingEnvVarInfo,
   MessagingHomeChannel,
   MessagingPlatformInfo,
@@ -79,6 +96,9 @@ export type {
   ModelOptionProvider,
   ModelOptionsResponse,
   PaginatedSessions,
+  PersonaCatalogueEntry,
+  PersonaCatalogueResponse,
+  PersonaCategory,
   ProfileCreatePayload,
   ProfileInfo,
   ProfileSetupCommand,
@@ -93,6 +113,7 @@ export type {
   SessionRuntimeInfo,
   SessionSearchResponse,
   SessionSearchResult,
+  SkillHubResult,
   SkillInfo,
   StatusResponse,
   ToolsetConfig,
@@ -320,11 +341,132 @@ export function getSkills(): Promise<SkillInfo[]> {
   })
 }
 
+/**
+ * The persona catalogue: built-in professional personas plus the user's own
+ * entries, with per-persona recommended skills split into installed/missing.
+ * Rows never carry a system prompt — selecting a persona sends its name to the
+ * gateway, which owns the prompt.
+ */
+export function getPersonas(): Promise<PersonaCatalogueResponse> {
+  return window.elidiaDesktop.api<PersonaCatalogueResponse>({
+    path: '/api/personas'
+  })
+}
+
 export function toggleSkill(name: string, enabled: boolean): Promise<{ ok: boolean; name: string; enabled: boolean }> {
   return window.elidiaDesktop.api<{ ok: boolean; name: string; enabled: boolean }>({
     path: '/api/skills/toggle',
     method: 'PUT',
     body: { name, enabled }
+  })
+}
+
+/**
+ * Search the skills hub. Network-bound and multi-source, so it is a deliberate
+ * action rather than something to fire on every keystroke.
+ */
+export function searchSkillsHub(query: string, source = 'all', limit = 20): Promise<{ results: SkillHubResult[] }> {
+  return window.elidiaDesktop.api<{ results: SkillHubResult[] }>({
+    path: `/api/skills/hub/search?q=${encodeURIComponent(query)}&source=${encodeURIComponent(source)}&limit=${Math.max(1, limit)}`
+  })
+}
+
+/**
+ * Install a hub skill in the background. The returned action is polled through
+ * `getActionStatus('skills-install')`; the new skill only appears in the list
+ * once that action exits 0.
+ */
+export function installSkillFromHub(identifier: string): Promise<ActionResponse> {
+  return window.elidiaDesktop.api<ActionResponse>({
+    path: '/api/skills/hub/install',
+    method: 'POST',
+    body: { identifier }
+  })
+}
+
+export function updateSkillsFromHub(): Promise<ActionResponse> {
+  return window.elidiaDesktop.api<ActionResponse>({
+    path: '/api/skills/hub/update',
+    method: 'POST'
+  })
+}
+
+/**
+ * Hot folder configuration, watcher state and the most recent document
+ * results. Cheap enough to poll while a scan runs.
+ */
+export function getHotFolderStatus(): Promise<HotFolderStatus> {
+  return window.elidiaDesktop.api<HotFolderStatus>({
+    path: '/api/hot-folder'
+  })
+}
+
+/**
+ * Update the hot folder settings. Only the keys sent change, so toggling
+ * `enabled` does not re-send the folder. A rejected folder comes back as a
+ * 400 whose message is meant to be shown to the user.
+ */
+export function updateHotFolderSettings(
+  payload: Partial<Pick<HotFolderConfig, 'collection' | 'enabled' | 'path' | 'poll_seconds' | 'recursive'>>
+): Promise<HotFolderStatus> {
+  return window.elidiaDesktop.api<HotFolderStatus>({
+    path: '/api/hot-folder',
+    method: 'PUT',
+    body: payload
+  })
+}
+
+/** Start a scan now. Returns immediately; poll `getHotFolderStatus()`. */
+export function scanHotFolder(): Promise<HotFolderScanResponse> {
+  return window.elidiaDesktop.api<HotFolderScanResponse>({
+    path: '/api/hot-folder/scan',
+    method: 'POST'
+  })
+}
+
+/**
+ * The marketplace catalogue (personas, skills, MCP) plus the DC API's verdict
+ * on the configured key. Reading it never needs the network for the
+ * catalogue; the access check does, and reports an outage as an outage.
+ */
+export function getMarketplace(): Promise<MarketplaceCatalogue> {
+  return window.elidiaDesktop.api<MarketplaceCatalogue>({
+    path: '/api/marketplace'
+  })
+}
+
+/**
+ * The plan the next run executes — persona, skills, MCP servers and the
+ * provider endpoint — resolved by the same module the agent is built from.
+ * Carries no prompt text and no key.
+ */
+export function getOrchestrationPlan(): Promise<OrchestrationPlan> {
+  return window.elidiaDesktop.api<OrchestrationPlan>({
+    path: '/api/orchestration'
+  })
+}
+
+/** Re-check the key now, bypassing the backend's short cache. */
+export function verifyMarketplaceKey(): Promise<{ access: MarketplaceAccess }> {
+  return window.elidiaDesktop.api<{ access: MarketplaceAccess }>({
+    path: '/api/marketplace/verify',
+    method: 'POST'
+  })
+}
+
+/**
+ * Install a skill or MCP entry. The backend refuses with 403 unless the DC
+ * API accepts the configured key, so the UI gate is not the only one.
+ */
+export function installFromMarketplace(payload: {
+  identifier: string
+  kind: 'mcp' | 'skill'
+  name?: string
+}): Promise<MarketplaceInstallResponse> {
+  return window.elidiaDesktop.api<MarketplaceInstallResponse>({
+    path: '/api/marketplace/install',
+    method: 'POST',
+    body: payload
   })
 }
 

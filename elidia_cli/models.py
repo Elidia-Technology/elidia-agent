@@ -293,6 +293,10 @@ _PROVIDER_MODELS: dict[str, list[str]] = {
         "step-3.5-flash",
         "step-3.5-flash-2603",
     ],
+    "sensenova": [
+        "sensenova-6.9-flash",
+        "sensenova-6.8-flash-lite",
+    ],
     "moonshot": [
         "kimi-k2.6",
         "kimi-k2.5",
@@ -925,6 +929,7 @@ CANONICAL_PROVIDERS: list[ProviderEntry] = [
     ProviderEntry("kimi-coding",    "Kimi / Kimi Coding Plan",  "Kimi Coding Plan (api.kimi.com & Moonshot API)"),
     ProviderEntry("kimi-coding-cn", "Kimi / Moonshot (China)",  "Kimi / Moonshot China (Domestic direct API)"),
     ProviderEntry("stepfun",        "StepFun Step Plan",       "StepFun Step Plan (Agent / coding models via Step Plan API)"),
+    ProviderEntry("sensenova",      "SenseNova (SenseTime)",    "SenseNova (SenseTime, OpenAI-compatible chat completions via token.sensenova.ai)"),
     ProviderEntry("minimax",        "MiniMax",                  "MiniMax (Global direct API)"),
     ProviderEntry("minimax-oauth",  "MiniMax (OAuth)",          "MiniMax via OAuth browser login (Coding Plan, minimax.io)"),
     ProviderEntry("minimax-cn",     "MiniMax (China)",          "MiniMax China (Domestic direct API)"),
@@ -1086,6 +1091,9 @@ _PROVIDER_ALIASES = {
     "moonshot-cn": "kimi-coding-cn",
     "step": "stepfun",
     "stepfun-coding-plan": "stepfun",
+    "sense-nova": "sensenova",
+    "sensetime": "sensenova",
+    "sensenova-ai": "sensenova",
     "arcee-ai": "arcee",
     "arceeai": "arcee",
     "gmi-cloud": "gmi",
@@ -2057,8 +2065,11 @@ def truncate_keeping_curated_floor(
     the very models that exist so a known-good choice stays reachable when the
     live catalog is incomplete or unreachable.
 
-    Keeps the first ``max_models`` entries and swaps the tail for any
-    curated-only entry that fell past the cut, preserving order.
+    Every floor member that is already in ``model_ids`` keeps its place in
+    the window and the remaining slots are filled from the top of the list,
+    so the picker always offers the provider's whole curated floor whenever
+    the cap can hold it.  Only when the floor alone exceeds the cap does the
+    plain head slice win.
     """
     if not max_models or max_models <= 0 or len(model_ids) <= max_models:
         return list(model_ids)
@@ -2072,12 +2083,17 @@ def truncate_keeping_curated_floor(
     if not curated:
         return list(model_ids[:max_models])
     curated_keys = {str(mid).lower() for mid in curated}
-    head = list(model_ids[:max_models])
-    rescued = [mid for mid in model_ids[max_models:] if str(mid).lower() in curated_keys]
-    if not rescued:
-        return head
-    keep = head[: max(0, max_models - len(rescued))]
-    return keep + rescued
+    floor_indexes = [
+        i for i, mid in enumerate(model_ids) if str(mid).lower() in curated_keys
+    ]
+    if not floor_indexes or len(floor_indexes) >= max_models:
+        return list(model_ids[:max_models])
+    keep = set(floor_indexes)
+    for i in range(len(model_ids)):
+        if len(keep) >= max_models:
+            break
+        keep.add(i)
+    return [mid for i, mid in enumerate(model_ids) if i in keep][:max_models]
 
 
 def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) -> list[str]:

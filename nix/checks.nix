@@ -80,7 +80,7 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
           set -e
           echo "=== Checking binaries ==="
           test -x ${elidia-agent}/bin/elidia || (echo "FAIL: elidia binary missing"; exit 1)
-          test -x ${elidia-agent}/bin/elidia-agent || (echo "FAIL: elidia-agent binary missing"; exit 1)
+          test -x ${elidia-agent}/bin/elidia-agent-cli || (echo "FAIL: elidia-agent-cli binary missing"; exit 1)
           echo "PASS: All binaries present"
 
           echo "=== Checking version ==="
@@ -96,7 +96,7 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         entry-points-sync = pkgs.runCommand "elidia-entry-points-sync" { } ''
           set -e
           echo "=== Checking entry points match pyproject.toml [project.scripts] ==="
-          for bin in elidia elidia-agent elidia-acp; do
+          for bin in elidia elidia-agent-cli elidia-acp; do
             test -x ${elidia-agent}/bin/$bin || (echo "FAIL: $bin binary missing from Nix package"; exit 1)
             echo "PASS: $bin present"
           done

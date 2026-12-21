@@ -6,7 +6,7 @@ on:
     - cron: '0 6,18 * * *'
   workflow_dispatch:  # Manual trigger
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - 'scripts/build_skills_index.py'
       - '.github/workflows/skills-index.yml'
@@ -18,7 +18,7 @@ permissions:
 jobs:
   build-index:
     # Only run on the upstream repository, not on forks
-    if: github.repository == 'AiUtils/elidia-agent'
+    if: github.repository == 'Elidia-Technology/elidia-agent'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2

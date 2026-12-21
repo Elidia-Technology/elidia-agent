@@ -35,11 +35,11 @@ Elidia Agent 提供了一个 Nix flake，支持三个层级的集成：
 
 ```bash
 # 直接运行（首次使用时构建，之后使用缓存）
-nix run github:AiUtils/elidia-agent -- setup
-nix run github:AiUtils/elidia-agent -- chat
+nix run github:Elidia-Technology/elidia-agent -- setup
+nix run github:Elidia-Technology/elidia-agent -- chat
 
 # 或持久化安装
-nix profile install github:AiUtils/elidia-agent
+nix profile install github:Elidia-Technology/elidia-agent
 elidia setup
 elidia chat
 ```
@@ -75,7 +75,7 @@ nix build
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    elidia-agent.url = "github:AiUtils/elidia-agent";
+    elidia-agent.url = "github:Elidia-Technology/elidia-agent";
   };
 
   outputs = { nixpkgs, elidia-agent, ... }: {
@@ -685,7 +685,7 @@ services.elidia-agent = {
 
 ```nix
 {
-  inputs.elidia-agent.url = "github:AiUtils/elidia-agent";
+  inputs.elidia-agent.url = "github:Elidia-Technology/elidia-agent";
   outputs = { elidia-agent, nixpkgs, ... }: {
     nixpkgs.overlays = [ elidia-agent.overlays.default ];
     # 然后：

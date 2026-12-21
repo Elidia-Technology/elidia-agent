@@ -295,8 +295,8 @@ def detect_install_method(project_root: Optional[Path] = None) -> str:
     container detection here:
       - the curl installer (scripts/install.sh, the README/website install
         command) git-clones the repo and stamps ``git``;
-      - the published ``aiutils/elidia-agent`` image stamps ``docker``
-        at boot via ``docker/stage2-hook.sh``.
+      - the published ``ghcr.io/elidia-technology/elidia-agent`` image
+        stamps ``docker`` at boot via ``docker/stage2-hook.sh``.
     An unsupported manual install dropped into a container (no stamp) was
     wrongly classified as the published image by bare container detection,
     so ``elidia update`` bailed with "doesn't apply inside the Docker
@@ -365,7 +365,7 @@ def recommended_update_command_for_method(method: str) -> str:
     if method == "homebrew":
         return "brew upgrade elidia-agent"
     if method == "docker":
-        return "docker pull aiutils/elidia-agent:latest"
+        return "docker pull ghcr.io/elidia-technology/elidia-agent:latest"
     if method == "pip":
         if is_uv_tool_install():
             return "uv tool upgrade elidia-agent"
@@ -403,23 +403,25 @@ def recommended_update_command() -> str:
 _DOCKER_UPDATE_MESSAGE = """\
 ✗ ``elidia update`` doesn't apply inside the Docker container.
 
-Elidia Agent runs as a published image (aiutils/elidia-agent), not a
-git checkout — the container has no working tree to pull into.  Update by
-pulling a fresh image and restarting your container instead:
+Elidia Agent runs as a published image
+(ghcr.io/elidia-technology/elidia-agent), not a git checkout — the container
+has no working tree to pull into.  Update by pulling a fresh image and
+restarting your container instead:
 
-  docker pull aiutils/elidia-agent:latest
+  docker pull ghcr.io/elidia-technology/elidia-agent:latest
   # then restart whatever started the container, e.g.:
   docker compose up -d --force-recreate elidia-agent
   # or, for ad-hoc runs, exit the current container and `docker run` again
 
 Verify the new version after restart:
-  docker run --rm aiutils/elidia-agent:latest --version
+  docker run --rm ghcr.io/elidia-technology/elidia-agent:latest --version
 
 Notes:
   • If you pinned a specific tag (e.g. ``:v0.14.0``) the ``:latest`` tag
     won't move your container — pull the newer tag you actually want, or
-    switch to ``:latest`` / ``:main`` for rolling updates.  See available
-    tags at https://hub.docker.com/r/aiutils/elidia-agent/tags
+    switch to ``:latest`` / ``:master`` for rolling updates.  See the
+    published tags at
+    https://github.com/Elidia-Technology/elidia-agent/pkgs/container/elidia-agent
   • Your config and session history live under ``$ELIDIA_HOME`` (``/opt/data``
     in the container, typically bind-mounted from the host) and persist
     across image upgrades — re-pulling doesn't lose any state.
@@ -1653,6 +1655,23 @@ DEFAULT_CONFIG = {
         "guard_agent_created": False,
     },
 
+    # Hot Folder — ingest documents dropped into one folder into the user's
+    # AiUtils RAG knowledge base. Off by default: nothing is read or sent
+    # anywhere until the user picks a folder and turns it on.
+    #
+    # ``collection`` names the RAG collection the documents land in. The
+    # watcher rescans every ``poll_seconds`` while the dashboard is running;
+    # a file is re-ingested only when its size or mtime changes. See
+    # elidia_cli/hot_folder.py for the skip rules (hidden files, credential
+    # names, symlinks, Elidia's own home) and the size caps.
+    "hot_folder": {
+        "enabled": False,
+        "path": None,
+        "collection": "hot-folder",
+        "recursive": False,
+        "poll_seconds": 30,
+    },
+
     # Curator — background skill maintenance.
     #
     # Periodically reviews AGENT-CREATED skills (never bundled or
@@ -2473,6 +2492,25 @@ OPTIONAL_ENV_VARS = {
     "STEPFUN_BASE_URL": {
         "description": "StepFun Step Plan base URL override",
         "prompt": "StepFun Step Plan base URL (leave empty for default)",
+        "url": None,
+        "password": False,
+        "category": "provider",
+        "advanced": True,
+    },
+    "SENSENOVA_API_KEY": {
+        "description": "SenseNova (SenseTime) API key",
+        "prompt": "SenseNova API key",
+        "url": "https://platform.sensenova.ai/",
+        "password": True,
+        "category": "provider",
+        "advanced": True,
+    },
+    "SENSENOVA_BASE_URL": {
+        "description": (
+            "SenseNova base URL override (default: https://token.sensenova.ai/v1; "
+            "Mainland China: https://token.sensenova.cn/v1)"
+        ),
+        "prompt": "SenseNova base URL (leave empty for default)",
         "url": None,
         "password": False,
         "category": "provider",

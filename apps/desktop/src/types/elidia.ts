@@ -309,6 +309,9 @@ export interface SessionRuntimeInfo {
   config_warning?: string
   credential_warning?: string
   cwd?: string
+  /** True when the session chose this cwd; false when it is the gateway's
+   *  launch directory. Implicit cwds must never replace the user's workspace. */
+  cwd_explicit?: boolean
   desktop_contract?: number
   fast?: boolean
   model?: string
@@ -326,11 +329,18 @@ export interface SessionRuntimeInfo {
 
 export interface UsageStats {
   calls: number
+  compressions?: number
+  context_estimated?: boolean
   context_max?: number
   context_percent?: number
+  /** Token count where auto-compression fires. */
+  context_threshold?: number
+  context_threshold_percent?: number
   context_used?: number
   cost_usd?: number
   input: number
+  /** Wall-clock seconds (unix epoch) of the last successful compression. */
+  last_compression_at?: number | null
   output: number
   total: number
 }
@@ -459,11 +469,278 @@ export interface ProfilesResponse {
   profiles: ProfileInfo[]
 }
 
+/** One prerequisite item and whether this machine satisfies it. */
+export interface SkillRequirementItem {
+  help: string
+  name: string
+  present: boolean
+}
+
+export interface SkillCredentialFileRequirement {
+  description: string
+  path: string
+  present: boolean
+}
+
+/**
+ * A skill's declared prerequisites. `status` is the server's verdict — the UI
+ * must not compute readiness itself, because only the backend knows where the
+ * profile `.env` and credential files live.
+ */
+export interface SkillRequirements {
+  commands: SkillRequirementItem[]
+  credential_files: SkillCredentialFileRequirement[]
+  env_vars: (SkillRequirementItem & { optional: boolean })[]
+  missing: { help: string; kind: 'env_var' | 'command' | 'credential_file'; name: string }[]
+  status: 'ready' | 'setup_needed'
+}
+
+export interface SkillRecommendation {
+  name: string
+  title: string
+}
+
 export interface SkillInfo {
   category: string
   description: string
   enabled: boolean
   name: string
+  recommended_by?: SkillRecommendation[]
+  requirements?: SkillRequirements
+  source?: 'local' | 'external'
+  tags?: string[]
+  version?: string
+}
+
+/** One result from the skills hub (remote catalogue search). */
+export interface SkillHubResult {
+  description: string
+  identifier: string
+  name: string
+  repo: string | null
+  source: string
+  tags: string[]
+  trust_level: string
+}
+
+/**
+ * Hot folder settings — one folder whose documents are ingested into the
+ * user's AiUtils RAG knowledge base. The watcher only runs while the desktop
+ * backend is up; a file is re-ingested only when its size or mtime changes.
+ */
+export interface HotFolderConfig {
+  collection: string
+  enabled: boolean
+  path: null | string
+  poll_seconds: number
+  recursive: boolean
+}
+
+/** One document the hot folder has seen, newest first. */
+export interface HotFolderFileRow {
+  at: string | null
+  chunks: number
+  name: string
+  path: string
+  reason: null | string
+  status: 'failed' | 'ingested' | 'missing' | 'skipped'
+}
+
+export interface HotFolderScanSummary {
+  collection?: string
+  failed: number
+  files?: HotFolderFileRow[]
+  ingested: number
+  last_scan_at?: string
+  scanned?: number
+  skipped: number
+  status: string
+  unchanged?: number
+}
+
+export interface HotFolderStatus {
+  aiutils_ready: boolean
+  config: HotFolderConfig
+  files: HotFolderFileRow[]
+  last_error: null | string
+  last_scan_at: null | string
+  last_summary: HotFolderScanSummary | null
+  limits: { max_files_per_scan: number; max_office_mb: number; max_text_mb: number }
+  scanning: boolean
+  supported_extensions: string[]
+  watcher_running: boolean
+}
+
+export interface HotFolderScanResponse {
+  message?: string
+  running: boolean
+  started: boolean
+}
+
+/** Whether the configured AiUtils key is accepted by the DC API itself. */
+export interface MarketplaceAccess {
+  account: null | { account_type: null | string; display_name: null | string; id: string }
+  checked_at: string
+  /** Written by the backend — safe to show; never a raw API response body. */
+  message: string
+  status: 'invalid' | 'no_key' | 'no_sdk' | 'throttled' | 'unreachable' | 'valid'
+}
+
+export interface MarketplacePersonaRow {
+  builtin: boolean
+  category: string
+  description: string
+  name: string
+  selected: boolean
+  skills_missing: string[]
+  title: string
+}
+
+export interface MarketplaceSkillRow {
+  category: string
+  description: string
+  enabled: boolean
+  name: string
+  recommended_by: string[]
+  state: 'ready' | 'setup_needed'
+  tags: string[]
+  version: string
+}
+
+export interface MarketplaceMcpRow {
+  auth_type: string
+  description: string
+  enabled: boolean
+  installed: boolean
+  name: string
+  needs_install: boolean
+  required_env: { name: string; prompt: string; required: boolean }[]
+  transport: string
+}
+
+export interface MarketplaceCatalogue {
+  access: MarketplaceAccess
+  counts: {
+    mcp: number
+    mcp_available: number
+    personas: number
+    skills: number
+    skills_setup_needed: number
+  }
+  generated_at: string
+  mcp: MarketplaceMcpRow[]
+  personas: MarketplacePersonaRow[]
+  skills: MarketplaceSkillRow[]
+  sources: { mcp: string; personas: string; skills: string }
+}
+
+export interface MarketplaceInstallResponse {
+  action?: string
+  background?: boolean
+  name: string
+  ok: boolean
+  pid?: number
+}
+
+/**
+ * The plan a run will execute: persona, skills, MCP servers and provider,
+ * resolved by the same code the agent is built from. Never carries a prompt
+ * or an API key — the backend strips both before sending.
+ */
+export interface OrchestrationPersona {
+  applied: boolean
+  category: string
+  requested: string
+  resolved: string
+  source: 'builtin' | 'config_prompt' | 'none' | 'tone' | 'user'
+  title: string
+}
+
+export interface OrchestrationPreloadedSkill {
+  identifier: string
+  status: 'loaded' | 'missing'
+}
+
+export interface OrchestrationPersonaSkill {
+  enabled: boolean
+  installed: boolean
+  missing_count: number
+  name: string
+  status: string
+}
+
+export interface OrchestrationSkills {
+  disabled_count: number
+  installed_count: number
+  persona_recommended: OrchestrationPersonaSkill[]
+  preloaded: OrchestrationPreloadedSkill[]
+  ready_count: number
+  setup_needed_count: number
+}
+
+export interface OrchestrationMcp {
+  configured: number
+  disabled: string[]
+  enabled: string[]
+  /** `null` means every toolset the platform enables; a list is a restriction. */
+  toolsets: null | string[]
+}
+
+export interface OrchestrationProvider {
+  api_mode: string
+  aux: { model: string; provider: string; task: string }
+  base_url_host: string
+  credential_present: boolean
+  /** The exception type only, when credentials could not be resolved. */
+  error?: string
+  model: string
+  provider: string
+  requested_provider: string
+  source: string
+}
+
+export interface OrchestrationWarning {
+  code: string
+  message: string
+}
+
+export interface OrchestrationPlan {
+  generated_at: string
+  mcp: OrchestrationMcp
+  persona: OrchestrationPersona
+  provider: OrchestrationProvider
+  skills: OrchestrationSkills
+  warnings: OrchestrationWarning[]
+}
+
+
+/** One row of the persona catalogue. Never carries a system prompt. */
+export interface PersonaCatalogueEntry {
+  builtin: boolean
+  category: string
+  description: string
+  inputs: string[]
+  name: string
+  outputs: string[]
+  skills: string[]
+  /** Recommended skills that are installed on this machine. */
+  skills_available: string[]
+  /** Recommended skills that are not installed; the UI must not imply them. */
+  skills_missing: string[]
+  style: string
+  title: string
+  tone: string
+}
+
+export interface PersonaCategory {
+  id: string
+  label: string
+}
+
+export interface PersonaCatalogueResponse {
+  categories: PersonaCategory[]
+  personas: PersonaCatalogueEntry[]
+  selected: string
 }
 
 export interface ToolsetInfo {

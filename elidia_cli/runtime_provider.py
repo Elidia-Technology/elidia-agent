@@ -86,6 +86,10 @@ def _detect_api_mode_for_url(base_url: str) -> Optional[str]:
     - Kimi Code's ``api.kimi.com/coding`` endpoint also speaks the
       Anthropic Messages protocol (the /coding route accepts Claude
       Code's native request shape).
+    - ``api.anthropic.com`` is the native Anthropic endpoint — a custom
+      provider entry pointing at it must use ``anthropic_messages``
+      (mirrors ``determine_api_mode`` in elidia_cli/providers.py and
+      ``_endpoint_speaks_anthropic_messages`` in agent/auxiliary_client.py).
     """
     normalized = (base_url or "").strip().lower().rstrip("/")
     hostname = base_url_hostname(base_url)
@@ -93,11 +97,26 @@ def _detect_api_mode_for_url(base_url: str) -> Optional[str]:
         return "codex_responses"
     if hostname == "api.openai.com":
         return "codex_responses"
-    if normalized.endswith("/anthropic"):
+    if normalized.endswith("/anthropic") or hostname == "api.anthropic.com":
         return "anthropic_messages"
     if hostname == "api.kimi.com" and "/coding" in normalized:
         return "anthropic_messages"
     return None
+
+
+def _strip_v1_for_anthropic_messages(base_url: str, api_mode: Optional[str]) -> str:
+    """Drop a trailing ``/v1`` when the transport is ``anthropic_messages``.
+
+    The Anthropic SDK appends its own ``/v1/messages`` to ``base_url``. A
+    custom endpoint configured the OpenAI way — ``https://host/v1`` — would
+    therefore be called as ``https://host/v1/v1/messages`` and 404. Strip the
+    suffix for the Anthropic transport, exactly as the opencode, azure-foundry
+    and Entra-bearer paths already do; leave every other transport untouched
+    (OpenAI-compatible clients need the ``/v1``).
+    """
+    if api_mode != "anthropic_messages":
+        return base_url
+    return re.sub(r"/v1/?$", "", (base_url or "").rstrip("/"))
 
 
 def _host_derived_api_key(base_url: str) -> str:
@@ -401,10 +420,11 @@ def _resolve_runtime_from_pool_entry(
 
     # OpenCode base URLs end with /v1 for OpenAI-compatible models, but the
     # Anthropic SDK prepends its own /v1/messages to the base_url.  Strip the
-    # trailing /v1 so the SDK constructs the correct path (e.g.
-    # https://opencode.ai/zen/go/v1/messages instead of .../v1/v1/messages).
-    if api_mode == "anthropic_messages" and provider in {"opencode-zen", "opencode-go"}:
-        base_url = re.sub(r"/v1/?$", "", base_url)
+    # trailing /v1 for every anthropic_messages transport (opencode, azure,
+    # and custom Anthropic-compatible gateways) so the SDK constructs the
+    # correct path (e.g. https://opencode.ai/zen/go/v1/messages instead of
+    # .../v1/v1/messages).
+    base_url = _strip_v1_for_anthropic_messages(base_url, api_mode)
 
     # Optional opt-in: route OpenAI/Codex turns through `codex app-server`.
     # Inert when `model.openai_runtime` is unset or "auto".
@@ -462,10 +482,11 @@ def _try_resolve_from_custom_pool(
         pool_api_key = getattr(entry, "runtime_api_key", None) or getattr(entry, "access_token", "")
         if not pool_api_key:
             return None
+        pool_api_mode = api_mode_override or _detect_api_mode_for_url(base_url) or "chat_completions"
         return {
             "provider": provider_label,
-            "api_mode": api_mode_override or _detect_api_mode_for_url(base_url) or "chat_completions",
-            "base_url": base_url,
+            "api_mode": pool_api_mode,
+            "base_url": _strip_v1_for_anthropic_messages(base_url, pool_api_mode),
             "api_key": pool_api_key,
             "source": f"pool:{pool_key}",
             "credential_pool": pool,
@@ -680,10 +701,11 @@ def _resolve_named_custom_runtime(
             (c for c in api_key_candidates if has_usable_secret(c)),
             "",
         ) or "no-key-required"
+        direct_alias_api_mode = _detect_api_mode_for_url(base_url) or "chat_completions"
         return {
             "provider": "custom",
-            "api_mode": _detect_api_mode_for_url(base_url) or "chat_completions",
-            "base_url": base_url,
+            "api_mode": direct_alias_api_mode,
+            "base_url": _strip_v1_for_anthropic_messages(base_url, direct_alias_api_mode),
             "api_key": api_key,
             "source": "direct-alias",
             "requested_provider": requested_provider,
@@ -732,12 +754,15 @@ def _resolve_named_custom_runtime(
     ]
     api_key = next((candidate for candidate in api_key_candidates if has_usable_secret(candidate)), "")
 
+    named_custom_api_mode = (
+        custom_provider.get("api_mode")
+        or _detect_api_mode_for_url(base_url)
+        or "chat_completions"
+    )
     result = {
         "provider": "custom",
-        "api_mode": custom_provider.get("api_mode")
-        or _detect_api_mode_for_url(base_url)
-        or "chat_completions",
-        "base_url": base_url,
+        "api_mode": named_custom_api_mode,
+        "base_url": _strip_v1_for_anthropic_messages(base_url, named_custom_api_mode),
         "api_key": api_key or "no-key-required",
         "source": f"custom_provider:{custom_provider.get('name', requested_provider)}",
     }
@@ -880,12 +905,15 @@ def _resolve_openrouter_runtime(
     if effective_provider == "custom" and not api_key and not _is_openrouter_url:
         api_key = "no-key-required"
 
+    openrouter_runtime_api_mode = (
+        _parse_api_mode(model_cfg.get("api_mode"))
+        or _detect_api_mode_for_url(base_url)
+        or "chat_completions"
+    )
     return {
         "provider": effective_provider,
-        "api_mode": _parse_api_mode(model_cfg.get("api_mode"))
-        or _detect_api_mode_for_url(base_url)
-        or "chat_completions",
-        "base_url": base_url,
+        "api_mode": openrouter_runtime_api_mode,
+        "base_url": _strip_v1_for_anthropic_messages(base_url, openrouter_runtime_api_mode),
         "api_key": api_key,
         "source": source,
     }
@@ -1092,7 +1120,7 @@ def _resolve_explicit_runtime(
         return {
             "provider": "anthropic",
             "api_mode": "anthropic_messages",
-            "base_url": base_url,
+            "base_url": _strip_v1_for_anthropic_messages(base_url, "anthropic_messages"),
             "api_key": api_key,
             "source": "explicit",
             "requested_provider": requested_provider,
@@ -1203,7 +1231,7 @@ def _resolve_explicit_runtime(
         return {
             "provider": provider,
             "api_mode": api_mode,
-            "base_url": base_url.rstrip("/"),
+            "base_url": _strip_v1_for_anthropic_messages(base_url, api_mode),
             "api_key": api_key,
             "source": "explicit",
             "requested_provider": requested_provider,
@@ -1245,7 +1273,7 @@ def resolve_runtime_provider(
         return {
             "provider": "anthropic",
             "api_mode": "anthropic_messages",
-            "base_url": _eff_base.rstrip("/"),
+            "base_url": _strip_v1_for_anthropic_messages(_eff_base, "anthropic_messages"),
             "api_key": _azure_key,
             "source": "azure-explicit",
             "requested_provider": requested_provider,
@@ -1483,7 +1511,17 @@ def resolve_runtime_provider(
         cfg_base_url = ""
         if cfg_provider == "anthropic":
             cfg_base_url = (model_cfg.get("base_url") or "").strip().rstrip("/")
-        base_url = cfg_base_url or "https://api.anthropic.com"
+        # ANTHROPIC_BASE_URL is the provider's declared base-URL env var
+        # (elidia_cli/auth.py ProviderConfig.base_url_env_var) and the var the
+        # official Anthropic SDK itself honours, so an Anthropic-compatible
+        # gateway configured only through .env must reach the wire here —
+        # otherwise the setting is silently inert. config.yaml model.base_url
+        # still wins when it is set.
+        env_base_url = os.getenv("ANTHROPIC_BASE_URL", "").strip().rstrip("/")
+        base_url = cfg_base_url or env_base_url or "https://api.anthropic.com"
+        # The Messages client appends /v1/messages itself; a gateway URL
+        # entered as ".../v1" would otherwise be requested as /v1/v1/messages.
+        base_url = _strip_v1_for_anthropic_messages(base_url, "anthropic_messages")
 
         # For Microsoft Foundry endpoints, use ANTHROPIC_API_KEY directly —
         # Claude Code OAuth tokens (sk-ant-oat01) are not accepted by Azure.
@@ -1526,7 +1564,18 @@ def resolve_runtime_provider(
                 )
         else:
             from agent.anthropic_adapter import resolve_anthropic_token
-            token = resolve_anthropic_token()
+
+            # A non-default endpoint (config.yaml model.base_url or
+            # ANTHROPIC_BASE_URL) is an Anthropic-compatible gateway that
+            # expects its own credential. resolve_anthropic_token() prefers
+            # Claude Code OAuth tokens (priority 3), which such a gateway
+            # rejects — the same shadowing the Azure branch above guards
+            # against. When a custom endpoint is configured and
+            # ANTHROPIC_API_KEY is set, use it directly.
+            _custom_endpoint = bool(cfg_base_url or env_base_url)
+            token = (
+                os.getenv("ANTHROPIC_API_KEY", "").strip() if _custom_endpoint else ""
+            ) or resolve_anthropic_token()
             if not token:
                 raise AuthError(
                     "No Anthropic credentials found. Set ANTHROPIC_TOKEN or ANTHROPIC_API_KEY, "
@@ -1654,9 +1703,10 @@ def resolve_runtime_provider(
                 detected = _detect_api_mode_for_url(base_url)
                 if detected:
                     api_mode = detected
-        # Strip trailing /v1 for OpenCode Anthropic models (see comment above).
-        if api_mode == "anthropic_messages" and provider in {"opencode-zen", "opencode-go"}:
-            base_url = re.sub(r"/v1/?$", "", base_url)
+        # Strip a trailing /v1 for every anthropic_messages transport — the
+        # Anthropic SDK appends /v1/messages to base_url (see the shared
+        # helper's docstring).
+        base_url = _strip_v1_for_anthropic_messages(base_url, api_mode)
         return {
             "provider": provider,
             "api_mode": api_mode,

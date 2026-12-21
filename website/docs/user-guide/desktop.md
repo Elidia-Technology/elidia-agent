@@ -31,7 +31,7 @@ Pick whichever fits the moment. They share state, so you can start a session in 
 Add `--include-desktop` to the regular install script.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash -s -- --include-desktop
+curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash -s -- --include-desktop
 ```
 
 ### With an existing Elidia installation

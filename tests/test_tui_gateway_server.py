@@ -518,10 +518,11 @@ def test_load_enabled_toolsets_rejects_disabled_mcp_env(monkeypatch, capsys):
         config_mod, "load_config", lambda: {"platform_toolsets": {"cli": ["memory"]}}
     )
 
-    # Sorted: ["kanban", "memory"]. `kanban` is auto-recovered by
-    # _get_platform_tools because it's a non-configurable platform toolset
-    # whose tools live in elidia-cli's universe (see toolsets.py).
-    assert server._load_enabled_toolsets() == ["kanban", "memory"]
+    # Sorted. Every non-configurable platform toolset whose tools live in
+    # elidia-cli's universe is auto-recovered by _get_platform_tools — that
+    # is `deep_research` and `kanban` today (see toolsets.py); only the
+    # configurable `memory` comes from the saved list.
+    assert server._load_enabled_toolsets() == ["deep_research", "kanban", "memory"]
     err = capsys.readouterr().err
     assert "ignoring disabled MCP servers" in err
     assert "mcp-off" in err
@@ -542,7 +543,7 @@ def test_load_enabled_toolsets_falls_back_when_tui_env_invalid(monkeypatch, caps
         config_mod, "load_config", lambda: {"platform_toolsets": {"cli": ["memory"]}}
     )
 
-    assert server._load_enabled_toolsets() == ["kanban", "memory"]
+    assert server._load_enabled_toolsets() == ["deep_research", "kanban", "memory"]
     assert "using configured CLI toolsets" in capsys.readouterr().err
 
 
@@ -2236,6 +2237,27 @@ def test_config_set_personality_rejects_unknown_name(monkeypatch):
     assert "Unknown personality" in resp["error"]["message"]
 
 
+def test_builtin_persona_is_available_with_an_empty_user_config(monkeypatch):
+    """Regression: ``_available_personalities`` read only
+    ``agent.personalities`` — which ships as ``{}`` — so every built-in persona
+    was rejected as "Unknown personality" on the desktop and in the gateway
+    even though ``cli.py`` applied it. The registry is now the merged one."""
+    fake_cli = types.SimpleNamespace(
+        load_cli_config=lambda: {"agent": {"personalities": {}}}
+    )
+    monkeypatch.setitem(sys.modules, "cli", fake_cli)
+
+    available = server._available_personalities()
+
+    assert "accountant" in available
+    assert "legal" in available
+
+    name, prompt = server._validate_personality("accountant")
+
+    assert name == "accountant"
+    assert "double entry" in prompt.lower()
+
+
 def test_config_set_personality_preserves_history_and_returns_info(monkeypatch):
     agent = types.SimpleNamespace(
         ephemeral_system_prompt=None, _cached_system_prompt="old"
@@ -2899,6 +2921,93 @@ def test_session_info_includes_mcp_servers(monkeypatch):
     info = server._session_info(types.SimpleNamespace(tools=[], model=""))
 
     assert info["mcp_servers"] == fake_status
+
+
+def test_session_info_distinguishes_explicit_cwd_from_launch_dir():
+    explicit = {"session_key": "k", "explicit_cwd": True, "cwd": "/tmp/work"}
+    info = server._session_info(types.SimpleNamespace(tools=[], model=""), explicit)
+    assert info["cwd"] == "/tmp/work"
+    assert info["cwd_explicit"] is True
+
+    # No explicit choice: the effective cwd is still reported for terminal
+    # semantics, but the flag tells clients it is the gateway's launch dir and
+    # must not be adopted as the user's workspace.
+    implicit = {"session_key": "k2"}
+    info = server._session_info(types.SimpleNamespace(tools=[], model=""), implicit)
+    assert info["cwd"]
+    assert info["cwd_explicit"] is False
+
+
+def test_get_usage_never_reports_cumulative_session_total_as_context():
+    """The context bar used to fall back to session_total_tokens, which grows
+    for the whole session and pinned the indicator at 100%."""
+
+    class _Comp:
+        context_length = 200_000
+        last_prompt_tokens = 0
+        last_real_prompt_tokens = 0
+        threshold_tokens = 100_000
+        compression_count = 0
+        awaiting_real_usage_after_compression = False
+        last_compression_at = None
+
+    agent = types.SimpleNamespace(
+        model="m",
+        session_total_tokens=999_999,
+        session_prompt_tokens=0,
+        session_completion_tokens=0,
+        session_input_tokens=0,
+        session_output_tokens=0,
+        context_compressor=_Comp(),
+    )
+
+    usage = server._get_usage(agent)
+
+    assert usage["total"] == 999_999
+    assert usage["context_used"] == 0
+    assert usage["context_percent"] == 0
+    assert usage["context_threshold"] == 100_000
+
+
+def test_get_usage_prefers_compressor_snapshot():
+    class _Comp:
+        context_length = 200_000
+        last_prompt_tokens = 80_000
+        last_real_prompt_tokens = 40_000
+        threshold_tokens = 100_000
+        compression_count = 2
+        awaiting_real_usage_after_compression = False
+        last_compression_at = 1_700_000_000.0
+
+        def context_snapshot(self):
+            return {
+                "context_used": 40_000,
+                "context_max": 200_000,
+                "context_percent": 20,
+                "context_threshold": 100_000,
+                "context_threshold_percent": 50,
+                "context_estimated": False,
+                "compressions": 2,
+                "last_compression_at": 1_700_000_000.0,
+            }
+
+    agent = types.SimpleNamespace(
+        model="m",
+        session_total_tokens=999_999,
+        session_prompt_tokens=0,
+        session_completion_tokens=0,
+        session_input_tokens=0,
+        session_output_tokens=0,
+        context_compressor=_Comp(),
+    )
+
+    usage = server._get_usage(agent)
+
+    assert usage["context_used"] == 40_000
+    assert usage["context_percent"] == 20
+    assert usage["context_threshold_percent"] == 50
+    assert usage["compressions"] == 2
+    assert usage["last_compression_at"] == 1_700_000_000.0
 
 
 # ---------------------------------------------------------------------------
@@ -3670,14 +3779,15 @@ def test_session_create_no_race_keeps_worker_alive(monkeypatch):
 
 
 def test_get_db_degrades_cleanly_when_sessiondb_init_fails(monkeypatch):
-    fake_mod = types.ModuleType("elidia_state")
+    # _get_db() opens the store through store.factory.create_session_store();
+    # a failure there must be captured in _db_error rather than raised.
+    fake_mod = types.ModuleType("store.factory")
 
-    class _BrokenSessionDB:
-        def __init__(self):
-            raise RuntimeError("locking protocol")
+    def _broken_create_session_store(*args, **kwargs):
+        raise RuntimeError("locking protocol")
 
-    fake_mod.SessionDB = _BrokenSessionDB
-    monkeypatch.setitem(sys.modules, "elidia_state", fake_mod)
+    fake_mod.create_session_store = _broken_create_session_store
+    monkeypatch.setitem(sys.modules, "store.factory", fake_mod)
     monkeypatch.setattr(server, "_db", None)
     monkeypatch.setattr(server, "_db_error", None)
 
@@ -4602,6 +4712,10 @@ def test_browser_manage_connect_defaults_to_loopback(monkeypatch):
 
 def test_browser_manage_connect_default_local_reports_launch_hint(monkeypatch):
     monkeypatch.delenv("BROWSER_CDP_URL", raising=False)
+    # Pin the platform: on macOS manual_chrome_debug_command() always returns
+    # an `open -a "Google Chrome"` fallback, so the no-executable hint is only
+    # reachable on Linux/Windows. Pinning keeps this assertion platform-neutral.
+    monkeypatch.setattr("platform.system", lambda: "Linux")
     emitted: list[tuple[str, dict]] = []
     monkeypatch.setattr(
         server,

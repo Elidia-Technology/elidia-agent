@@ -5,6 +5,8 @@ version: 1.0.0
 author: Elidia Agent
 license: MIT
 platforms: [linux, macos, windows]
+prerequisites:
+  tools: [terminal, read_file, write_file]
 metadata:
   elidia:
     tags: [forensics, evidence, integrity, hashing, metadata, local-only, privacy]

@@ -5,6 +5,7 @@ import errno
 import json
 import logging
 import os
+import tempfile
 import threading
 from pathlib import Path
 
@@ -238,6 +239,38 @@ _SENSITIVE_PATH_PREFIXES = (
 )
 _SENSITIVE_EXACT_PATHS = {"/var/run/docker.sock", "/run/docker.sock"}
 
+_temp_root_resolved: str | None = None
+_temp_root_resolved_loaded = False
+
+
+def _get_temp_root_resolved() -> str | None:
+    """Return the resolved OS temp directory (cached).
+
+    On macOS ``/var`` is a symlink to ``/private/var``, so the per-user temp
+    root (``/private/var/folders/<hash>/T``, mode 0700, owned by the user)
+    falls under the sensitive ``/private/var/`` prefix.  It is not a system
+    location, so writes inside it must not be refused — without this exemption
+    every write to a pytest ``tmp_path`` is blocked on macOS.
+    """
+    global _temp_root_resolved, _temp_root_resolved_loaded
+    if _temp_root_resolved_loaded:
+        return _temp_root_resolved
+    _temp_root_resolved_loaded = True
+    try:
+        root = os.path.realpath(tempfile.gettempdir())
+    except (OSError, ValueError):
+        _temp_root_resolved = None
+        return None
+    # A temp root that is itself a protected location (or an ancestor of one,
+    # e.g. TMPDIR=/etc or TMPDIR=/) must not widen the exemption.
+    root_prefix = root.rstrip(os.sep) + os.sep
+    if any(prefix.startswith(root_prefix) for prefix in _SENSITIVE_PATH_PREFIXES):
+        _temp_root_resolved = None
+        return None
+    _temp_root_resolved = root
+    return _temp_root_resolved
+
+
 _elidia_config_resolved: str | None = None
 _elidia_config_resolved_loaded = False
 
@@ -270,9 +303,14 @@ def _check_sensitive_path(filepath: str, task_id: str = "default") -> str | None
         f"Refusing to write to sensitive system path: {filepath}\n"
         "Use the terminal tool with sudo if you need to modify system files."
     )
-    for prefix in _SENSITIVE_PATH_PREFIXES:
-        if resolved.startswith(prefix) or normalized.startswith(prefix):
-            return _err
+    temp_root = _get_temp_root_resolved()
+    in_temp_root = bool(temp_root) and (
+        resolved == temp_root or resolved.startswith(temp_root.rstrip(os.sep) + os.sep)
+    )
+    if not in_temp_root:
+        for prefix in _SENSITIVE_PATH_PREFIXES:
+            if resolved.startswith(prefix) or normalized.startswith(prefix):
+                return _err
     if resolved in _SENSITIVE_EXACT_PATHS or normalized in _SENSITIVE_EXACT_PATHS:
         return _err
     # Prevent agents from modifying the Elidia config file directly.

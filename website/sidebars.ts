@@ -129,6 +129,23 @@ const sidebars: SidebarsConfig = {
               items: [
                 {
                   type: 'category',
+                  label: 'aiutils',
+                  key: 'skills-bundled-aiutils',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-audio-generation',
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-cyberchef',
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-evidentia',
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-exiftool',
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-image-generation',
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-knowledge-base',
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-legal-analysis',
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-medical-research',
+                    'user-guide/skills/bundled/aiutils/aiutils-aiutils-video-generation',
+                  ],
+                },
+                {
+                  type: 'category',
                   label: 'apple',
                   key: 'skills-bundled-apple',
                   collapsed: true,
@@ -325,6 +342,7 @@ const sidebars: SidebarsConfig = {
                   items: [
                     'user-guide/skills/bundled/research/research-arxiv',
                     'user-guide/skills/bundled/research/research-blogwatcher',
+                    'user-guide/skills/bundled/research/research-deep-research',
                     'user-guide/skills/bundled/research/research-llm-wiki',
                     'user-guide/skills/bundled/research/research-polymarket',
                     'user-guide/skills/bundled/research/research-research-paper-writing',
@@ -414,6 +432,7 @@ const sidebars: SidebarsConfig = {
                   key: 'skills-optional-communication',
                   collapsed: true,
                   items: [
+                    'user-guide/skills/optional/communication/communication-humanizer',
                     'user-guide/skills/optional/communication/communication-one-three-one-rule',
                   ],
                 },
@@ -492,6 +511,7 @@ const sidebars: SidebarsConfig = {
                   key: 'skills-optional-mcp',
                   collapsed: true,
                   items: [
+                    'user-guide/skills/optional/mcp/mcp-apify-mcp',
                     'user-guide/skills/optional/mcp/mcp-fastmcp',
                     'user-guide/skills/optional/mcp/mcp-mcporter',
                   ],
@@ -583,6 +603,7 @@ const sidebars: SidebarsConfig = {
                   items: [
                     'user-guide/skills/optional/security/security-1password',
                     'user-guide/skills/optional/security/security-oss-forensics',
+                    'user-guide/skills/optional/security/security-rea',
                     'user-guide/skills/optional/security/security-sherlock',
                     'user-guide/skills/optional/security/security-web-pentest',
                   ],
@@ -604,6 +625,7 @@ const sidebars: SidebarsConfig = {
                   collapsed: true,
                   items: [
                     'user-guide/skills/optional/web-development/web-development-page-agent',
+                    'user-guide/skills/optional/web-development/web-development-playwright-cli',
                   ],
                 },
               ],

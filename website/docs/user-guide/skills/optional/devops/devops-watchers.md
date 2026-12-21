@@ -81,7 +81,7 @@ Watch a GitHub repo (set `GITHUB_TOKEN` in `~/.elidia/.env` to avoid the 60 req/
 
 ```bash
 python $ELIDIA_HOME/skills/devops/watchers/scripts/watch_github.py \
-  --name elidia-issues --repo AiUtils/elidia-agent --scope issues
+  --name elidia-issues --repo Elidia-Technology/elidia-agent --scope issues
 ```
 
 Poll an arbitrary JSON API:

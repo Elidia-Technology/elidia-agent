@@ -49,6 +49,7 @@ elidia skills uninstall <skill-name>
 
 | Skill | Description |
 |-------|-------------|
+| [**humanizer**](/docs/user-guide/skills/optional/communication/communication-humanizer) | Humanize AI-written text with `blader/humanizer` — make machine-written prose read more naturally by reducing AI-typical phrasing, repetition, and over-formality, while preserving meaning, facts, and the author's voice. Use when the user... |
 | [**one-three-one-rule**](/docs/user-guide/skills/optional/communication/communication-one-three-one-rule) | Structured decision-making framework for technical proposals and trade-off analysis. When the user faces a choice between multiple approaches (architecture decisions, tool selection, refactoring strategies, migration paths), this skill p... |
 
 ## creative
@@ -106,6 +107,7 @@ elidia skills uninstall <skill-name>
 
 | Skill | Description |
 |-------|-------------|
+| [**apify-mcp**](/docs/user-guide/skills/optional/mcp/mcp-apify-mcp) | Run Apify Actors as MCP tools through `apify/apify-mcp-server` — turn-key web-scraping, crawling, data-extraction, and content-acquisition pipelines (search engines, social media, e-commerce, reviews, SERP, and 40+ prebuilt Actors) witho... |
 | [**fastmcp**](/docs/user-guide/skills/optional/mcp/mcp-fastmcp) | Build, test, inspect, install, and deploy MCP servers with FastMCP in Python. Use when creating a new MCP server, wrapping an API or database as MCP tools, exposing resources or prompts, or preparing a FastMCP server for Claude Code, Cur... |
 | [**mcporter**](/docs/user-guide/skills/optional/mcp/mcp-mcporter) | Use the mcporter CLI to list, configure, auth, and call MCP servers/tools directly (HTTP or stdio), including ad-hoc servers, config edits, and CLI/type generation. |
 
@@ -182,6 +184,7 @@ elidia skills uninstall <skill-name>
 |-------|-------------|
 | [**1password**](/docs/user-guide/skills/optional/security/security-1password) | Set up and use 1Password CLI (op). Use when installing the CLI, enabling desktop app integration, signing in, and reading/injecting secrets for commands. |
 | [**oss-forensics**](/docs/user-guide/skills/optional/security/security-oss-forensics) | Supply chain investigation, evidence recovery, and forensic analysis for GitHub repositories. Covers deleted commit recovery, force-push detection, IOC extraction, multi-source evidence collection, hypothesis formation/validation, and st... |
+| [**rea**](/docs/user-guide/skills/optional/security/security-rea) | Reverse-engineer a binary the user owns or is authorized to analyze, using the rea-agents MCP server (`npx rea-agents`). Use when the user explicitly asks to inspect, disassemble, decompile, or understand the behaviour of a target binary... |
 | [**sherlock**](/docs/user-guide/skills/optional/security/security-sherlock) | OSINT username search across 400+ social networks. Hunt down social media accounts by username. |
 | [**web-pentest**](/docs/user-guide/skills/optional/security/security-web-pentest) | Authorized web application penetration testing — reconnaissance, vulnerability analysis, proof-based exploitation, and professional reporting. Adapts Shannon's "No Exploit, No Report" methodology with hard guardrails for scope, authoriza... |
 
@@ -197,6 +200,7 @@ elidia skills uninstall <skill-name>
 | Skill | Description |
 |-------|-------------|
 | [**page-agent**](/docs/user-guide/skills/optional/web-development/web-development-page-agent) | Embed alibaba/page-agent into your own web application — a pure-JavaScript in-page GUI agent that ships as a single &lt;script> tag or npm package and lets end-users of your site drive the UI with natural language ("click login, fill userna... |
+| [**playwright-cli**](/docs/user-guide/skills/optional/web-development/web-development-playwright-cli) | Automate a real browser with Microsoft's Playwright CLI (`@playwright/cli`) — open pages, click, type, fill, screenshot, trace/video, accessibility snapshots, and run Playwright test scripts against web apps. Use when the user needs dete... |
 
 ---
 

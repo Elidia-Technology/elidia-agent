@@ -129,11 +129,52 @@ export const setCurrentServiceTier = (next: Updater<string>) => updateAtom($curr
 export const setCurrentFastMode = (next: Updater<boolean>) => updateAtom($currentFastMode, next)
 export const setYoloActive = (next: Updater<boolean>) => updateAtom($yoloActive, next)
 
-export const setCurrentCwd = (next: Updater<string>) => {
+export const setCurrentCwd = (next: Updater<string>, options: { persist?: boolean } = {}) => {
   updateAtom($currentCwd, next)
+
   // Keep localStorage in sync with the atom: a real folder is remembered, an
   // empty cwd clears the key (|| null → removeItem).
-  persistString(WORKSPACE_CWD_KEY, $currentCwd.get().trim() || null)
+  // ``persist: false`` is for reflecting a workspace that belongs to the
+  // session being viewed (resume, server echo) without rewriting the user's
+  // remembered workspace.
+  if (options.persist !== false) {
+    persistString(WORKSPACE_CWD_KEY, $currentCwd.get().trim() || null)
+  }
+}
+
+/**
+ * Adopt a cwd reported by the backend (session.info broadcast, config echo,
+ * runtime info after session.create).
+ *
+ * The gateway always reports *some* cwd — it falls back to the process's own
+ * launch directory when the session never chose one.  Blindly applying that
+ * echo is what silently reset the workspace panel to the install folder.
+ *
+ * Rules:
+ *  - never overwrite a workspace the user already has (current or remembered);
+ *  - fill the atom only when it is still empty, and never persist an
+ *    implicit choice.
+ *
+ * Returns true when the atom changed.
+ */
+export const adoptSessionCwd = (cwd: string | null | undefined): boolean => {
+  const trimmed = (cwd ?? '').trim()
+
+  if (!trimmed) {
+    return false
+  }
+
+  if ($currentCwd.get().trim()) {
+    return false
+  }
+
+  if (getRememberedWorkspaceCwd()) {
+    return false
+  }
+
+  updateAtom($currentCwd, trimmed)
+
+  return true
 }
 
 export const setCurrentBranch = (next: Updater<string>) => updateAtom($currentBranch, next)

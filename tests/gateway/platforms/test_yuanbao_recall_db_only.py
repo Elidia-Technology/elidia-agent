@@ -15,7 +15,7 @@ from gateway.config import GatewayConfig
 def _pin_db(monkeypatch, tmp_path):
     """Force SessionDB() to write into tmp_path instead of the real ~/.elidia."""
     import elidia_state
-    monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
+    monkeypatch.setattr(elidia_state, "_default_db_path", lambda: tmp_path / "state.db")
 
 
 def test_recall_branch_a1_exact_id_match_round_trips_through_db(tmp_path, monkeypatch):

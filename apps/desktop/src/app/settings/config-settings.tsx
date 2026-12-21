@@ -12,15 +12,41 @@ import {
   getElidiaConfigSchema,
   saveElidiaConfig
 } from '@/elidia'
+import { Settings2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
 import type { ConfigFieldSchema, ElidiaConfigRecord } from '@/types/elidia'
 
-import { CONTROL_TEXT, EMPTY_SELECT_VALUE, FIELD_DESCRIPTIONS, FIELD_LABELS, SECTIONS } from './constants'
+import {
+  ALL_SETTINGS_SECTION_ID,
+  CATEGORY_ICONS,
+  CATEGORY_LABELS,
+  CONTROL_TEXT,
+  EMPTY_SELECT_VALUE,
+  FIELD_DESCRIPTIONS,
+  FIELD_LABELS,
+  OTHER_OWNER_KEYS,
+  SECRET_CONFIG_KEY,
+  SECTIONS
+} from './constants'
 import { enumOptionsFor, getNested, includesQuery, prettyName, setNested } from './helpers'
 import { ModelSettings } from './model-settings'
-import { EmptyState, ListRow, LoadingState, SettingsContent } from './primitives'
+import { EmptyState, ListRow, LoadingState, Pill, SectionHeading, SettingsContent } from './primitives'
 import type { SearchProps } from './types'
+
+interface ConfigFieldProps {
+  schemaKey: string
+  schema: ConfigFieldSchema
+  value: unknown
+  enumOptions?: string[]
+  optionLabels?: Record<string, string>
+  onChange: (value: unknown) => void
+  /** Credentials are rendered masked so the value is never shown on screen. */
+  secret?: boolean
+  /** Show the raw config key under the label — used outside the curated sections. */
+  showKey?: boolean
+  badge?: ReactNode
+}
 
 function ConfigField({
   schemaKey,
@@ -28,15 +54,11 @@ function ConfigField({
   value,
   enumOptions,
   optionLabels,
-  onChange
-}: {
-  schemaKey: string
-  schema: ConfigFieldSchema
-  value: unknown
-  enumOptions?: string[]
-  optionLabels?: Record<string, string>
-  onChange: (value: unknown) => void
-}) {
+  onChange,
+  secret = false,
+  showKey = false,
+  badge
+}: ConfigFieldProps) {
   const label = FIELD_LABELS[schemaKey] ?? prettyName(schemaKey.split('.').pop() ?? schemaKey)
   const normalize = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, '')
   const rawDescription = (FIELD_DESCRIPTIONS[schemaKey] ?? schema.description ?? '').trim()
@@ -47,8 +69,27 @@ function ConfigField({
       ? rawDescription
       : undefined
 
+  const caption = secret
+    ? `${description ? `${description} ` : ''}Masked — the value is stored in your config file.`
+    : description
+
+  const title = badge ? (
+    <span className="flex items-center gap-2">
+      <span>{label}</span>
+      {badge}
+    </span>
+  ) : (
+    label
+  )
+
   const row = (action: ReactNode, wide = false) => (
-    <ListRow action={action} description={description} title={label} wide={wide} />
+    <ListRow
+      action={action}
+      description={caption}
+      hint={showKey ? schemaKey : undefined}
+      title={title}
+      wide={wide}
+    />
   )
 
   if (schema.type === 'boolean') {
@@ -142,7 +183,7 @@ function ConfigField({
     )
   }
 
-  const isLong = schema.type === 'text' || String(value ?? '').length > 100
+  const isLong = !secret && (schema.type === 'text' || String(value ?? '').length > 100)
 
   return row(
     isLong ? (
@@ -156,7 +197,8 @@ function ConfigField({
       <Input
         className={cn('h-8', CONTROL_TEXT)}
         onChange={e => onChange(e.target.value)}
-        placeholder="Not set"
+        placeholder={secret && value ? '••••••••' : 'Not set'}
+        type={secret ? 'password' : undefined}
         value={String(value ?? '')}
       />
     ),
@@ -179,6 +221,7 @@ export function ConfigSettings({
   const [config, setConfig] = useState<ElidiaConfigRecord | null>(null)
   const [_defaults, setDefaults] = useState<ElidiaConfigRecord | null>(null)
   const [schema, setSchema] = useState<Record<string, ConfigFieldSchema> | null>(null)
+  const [categoryOrder, setCategoryOrder] = useState<string[]>([])
   const [elevenLabsVoiceOptions, setElevenLabsVoiceOptions] = useState<string[] | null>(null)
   const [elevenLabsVoiceLabels, setElevenLabsVoiceLabels] = useState<Record<string, string>>({})
   const saveVersionRef = useRef(0)
@@ -195,6 +238,7 @@ export function ConfigSettings({
         setConfig(c)
         setDefaults(d)
         setSchema(s.fields)
+        setCategoryOrder(s.category_order ?? [])
       })
       .catch(err => notifyError(err, 'Settings failed to load'))
 
@@ -265,6 +309,54 @@ export function ConfigSettings({
     )
   }, [schema])
 
+  // Which curated section owns a key — shown on search results so it is clear
+  // where a field lives outside the flat list.
+  const ownerByKey = useMemo(() => {
+    const map = new Map<string, string>()
+
+    for (const s of SECTIONS) {
+      for (const k of s.keys) {
+        map.set(k, s.label)
+      }
+    }
+
+    return map
+  }, [])
+
+  // Every schema key no curated section owns. Before this existed those keys
+  // were reachable only by editing the config file by hand.
+  const allFields = useMemo(() => {
+    if (!schema) {
+      return []
+    }
+
+    return Object.entries(schema)
+      .filter(([key]) => !ownerByKey.has(key) && !OTHER_OWNER_KEYS.includes(key))
+      .sort(([a], [b]) => a.localeCompare(b))
+  }, [ownerByKey, schema])
+
+  const allGroups = useMemo(() => {
+    const byCategory = new Map<string, [string, ConfigFieldSchema][]>()
+
+    for (const entry of allFields) {
+      const category = entry[1].category ?? 'general'
+      const bucket = byCategory.get(category)
+
+      if (bucket) {
+        bucket.push(entry)
+      } else {
+        byCategory.set(category, [entry])
+      }
+    }
+
+    const ordered = [
+      ...categoryOrder.filter(category => byCategory.has(category)),
+      ...[...byCategory.keys()].filter(category => !categoryOrder.includes(category)).sort()
+    ]
+
+    return ordered.map(category => ({ category, fields: byCategory.get(category) ?? [] }))
+  }, [allFields, categoryOrder])
+
   const matched = useMemo(() => {
     const q = query.trim().toLowerCase()
 
@@ -272,28 +364,19 @@ export function ConfigSettings({
       return []
     }
 
-    const seen = new Set<string>()
-
-    return SECTIONS.flatMap(s =>
-      s.keys.flatMap(k => {
-        if (seen.has(k) || !schema[k]) {
-          return []
-        }
-
-        seen.add(k)
+    return Object.entries(schema)
+      .filter(([k, item]) => {
         const label = prettyName(k.split('.').pop() ?? k)
-        const item = schema[k]
 
-        const hit =
+        return (
           k.toLowerCase().includes(q) ||
           label.toLowerCase().includes(q) ||
           includesQuery(item.category, q) ||
           includesQuery(item.description, q)
-
-        return hit ? [[k, item] as [string, ConfigFieldSchema]] : []
+        )
       })
-    )
-  }, [schema, query])
+      .sort(([a], [b]) => Number(!ownerByKey.has(a)) - Number(!ownerByKey.has(b)) || a.localeCompare(b))
+  }, [ownerByKey, schema, query])
 
   const fields = query.trim() ? matched : (sectionFields.get(activeSectionId) ?? [])
 
@@ -323,6 +406,36 @@ export function ConfigSettings({
     return <LoadingState label="Loading Elidia configuration..." />
   }
 
+  const renderField = ([key, field]: [string, ConfigFieldSchema]) => {
+    const owner = ownerByKey.get(key)
+    const category = field.category ?? 'general'
+
+    return (
+      <ConfigField
+        badge={
+          query.trim() ? (
+            <Pill tone={owner ? 'primary' : 'muted'}>
+              {owner ?? CATEGORY_LABELS[category] ?? prettyName(category)}
+            </Pill>
+          ) : undefined
+        }
+        enumOptions={
+          key === 'tts.elevenlabs.voice_id'
+            ? enumOptionsFor(key, getNested(config, key), config, elevenLabsVoiceOptions ?? undefined)
+            : enumOptionsFor(key, getNested(config, key), config)
+        }
+        key={key}
+        onChange={value => updateConfig(setNested(config, key, value))}
+        optionLabels={key === 'tts.elevenlabs.voice_id' ? elevenLabsVoiceLabels : undefined}
+        schema={field}
+        schemaKey={key}
+        secret={SECRET_CONFIG_KEY.test(key)}
+        showKey={activeSectionId === ALL_SETTINGS_SECTION_ID || Boolean(query.trim())}
+        value={getNested(config, key)}
+      />
+    )
+  }
+
   return (
     <SettingsContent>
       {activeSectionId === 'model' && !query.trim() && (
@@ -335,26 +448,38 @@ export function ConfigSettings({
           {fields.length} result{fields.length === 1 ? '' : 's'}
         </div>
       )}
-      {fields.length === 0 ? (
+      {activeSectionId === ALL_SETTINGS_SECTION_ID && !query.trim() ? (
+        allGroups.length === 0 ? (
+          <EmptyState
+            description="The backend reported no settings outside the curated sections."
+            title="Nothing extra to configure"
+          />
+        ) : (
+          <div className="space-y-6">
+            <p className="text-xs leading-5 text-muted-foreground">
+              Every key the backend exposes — {allFields.length} of them live outside the curated sections above.
+              Model, persona and hot folder keys are owned by their own panes and are not listed here.
+            </p>
+            {allGroups.map(({ category, fields: groupFields }) => {
+              const Icon = CATEGORY_ICONS[category] ?? Settings2
+
+              return (
+                <div key={category}>
+                  <SectionHeading
+                    icon={Icon}
+                    meta={String(groupFields.length)}
+                    title={CATEGORY_LABELS[category] ?? prettyName(category)}
+                  />
+                  <div className="divide-y divide-border/40">{groupFields.map(renderField)}</div>
+                </div>
+              )
+            })}
+          </div>
+        )
+      ) : fields.length === 0 ? (
         <EmptyState description="Try a different search term or choose another section." title="No matching settings" />
       ) : (
-        <div className="divide-y divide-border/40">
-          {fields.map(([key, field]) => (
-            <ConfigField
-              enumOptions={
-                key === 'tts.elevenlabs.voice_id'
-                  ? enumOptionsFor(key, getNested(config, key), config, elevenLabsVoiceOptions ?? undefined)
-                  : enumOptionsFor(key, getNested(config, key), config)
-              }
-              key={key}
-              onChange={value => updateConfig(setNested(config, key, value))}
-              optionLabels={key === 'tts.elevenlabs.voice_id' ? elevenLabsVoiceLabels : undefined}
-              schema={field}
-              schemaKey={key}
-              value={getNested(config, key)}
-            />
-          ))}
-        </div>
+        <div className="divide-y divide-border/40">{fields.map(renderField)}</div>
       )}
       <input
         accept=".json,application/json"

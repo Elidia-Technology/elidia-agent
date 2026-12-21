@@ -297,6 +297,16 @@ def _require_tty(command_name: str) -> None:
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 sys.path.insert(0, str(PROJECT_ROOT))
 
+# The branch `elidia update` targets when the user does not pass --branch.
+# The published repository ships on ``master`` (both GitHub remotes default
+# to it), so a hard-coded ``main`` pointed every update — the git pull and
+# the Windows ZIP fallback — at a branch that does not exist (404 / "couldn't
+# find remote ref"). The constant lives in elidia_constants so the update
+# banner can share it without importing this module; it is re-exported here
+# because the check path, the apply path, the ZIP fallback and the
+# fork-upstream sync all read it.
+from elidia_constants import DEFAULT_UPDATE_BRANCH  # noqa: E402
+
 
 # ---------------------------------------------------------------------------
 # Profile override — MUST happen before any elidia module import.
@@ -7642,13 +7652,13 @@ def _update_via_zip(args):
     from urllib.request import urlretrieve
 
     # The ZIP fallback exists for Windows git-file-I/O breakage. It pulls a
-    # static archive from GitHub, which is fine for the default "main"
-    # channel but would silently ignore --branch and update from main even
-    # if the user asked for something else — exactly the silent-divergence
-    # bug --branch was added to prevent. Refuse to proceed in that case
-    # rather than lie.
+    # static archive from GitHub, which is fine for the default
+    # DEFAULT_UPDATE_BRANCH channel but would silently ignore --branch and
+    # update from the default branch even if the user asked for something
+    # else — exactly the silent-divergence bug --branch was added to
+    # prevent. Refuse to proceed in that case rather than lie.
     branch = _resolve_update_branch(args)
-    if branch != "main":
+    if branch != DEFAULT_UPDATE_BRANCH:
         print(
             f"✗ --branch={branch} is not supported on the Windows ZIP-fallback "
             "update path."
@@ -7657,7 +7667,8 @@ def _update_via_zip(args):
             "  This path runs when git file I/O is broken on the system. "
             "Either resolve the git-side breakage (typically an antivirus "
             "or NTFS filter holding files open) and rerun `elidia update "
-            f"--branch {branch}`, or update against main with `elidia update`."
+            f"--branch {branch}`, or update against "
+            f"{DEFAULT_UPDATE_BRANCH} with `elidia update`."
         )
         sys.exit(1)
     zip_url = (
@@ -8066,8 +8077,15 @@ def _restore_stashed_changes(
 
 OFFICIAL_REPO_URLS = {
     "https://github.com/Elidia-Technology/elidia-agent.git",
-    "git@github.com:AiUtils/elidia-agent.git",
+    "git@github.com:Elidia-Technology/elidia-agent.git",
     "https://github.com/Elidia-Technology/elidia-agent",
+    "git@github.com:Elidia-Technology/elidia-agent",
+    # Pre-rename spellings. The ``AiUtils/elidia-agent`` path answers 404 on
+    # GitHub, so nothing here links to it — but clones made before the rename
+    # still carry it as ``origin``, and dropping the entries would make those
+    # installs look like third-party forks (no upstream, no update check).
+    # They are compatibility aliases only; never reintroduce them in copy.
+    "git@github.com:AiUtils/elidia-agent.git",
     "git@github.com:AiUtils/elidia-agent",
 }
 OFFICIAL_REPO_URL = "https://github.com/Elidia-Technology/elidia-agent.git"
@@ -8169,13 +8187,14 @@ def _mark_skip_upstream_prompt():
 
 
 def _sync_fork_with_upstream(git_cmd: list[str], cwd: Path) -> bool:
-    """Attempt to push updated main to origin (sync fork).
+    """Attempt to push the updated default branch to origin (sync fork).
 
     Returns True if push succeeded, False otherwise.
     """
     try:
         result = subprocess.run(
-            git_cmd + ["push", "origin", "main", "--force-with-lease"],
+            git_cmd
+            + ["push", "origin", DEFAULT_UPDATE_BRANCH, "--force-with-lease"],
             cwd=cwd,
             capture_output=True,
             text=True,
@@ -8190,10 +8209,13 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
 
     This implements the fork upstream sync logic:
     - If upstream remote doesn't exist, ask user if they want to add it
-    - Compare origin/main with upstream/main
-    - If origin/main is strictly behind upstream/main, pull from upstream
+    - Compare origin/<default> with upstream/<default>
+    - If origin/<default> is strictly behind upstream/<default>, pull from upstream
     - Try to sync fork back to origin if possible
     """
+    branch = DEFAULT_UPDATE_BRANCH
+    upstream_ref = f"upstream/{branch}"
+    origin_ref = f"origin/{branch}"
     has_upstream = _has_upstream_remote(git_cmd, cwd)
 
     if not has_upstream:
@@ -8204,7 +8226,7 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
         # Ask user if they want to add upstream
         print()
         print("ℹ Your fork is not tracking the official Elidia repository.")
-        print("  This means you may miss updates from AiUtils/elidia-agent.")
+        print("  This means you may miss updates from Elidia-Technology/elidia-agent.")
         print()
         try:
             response = (
@@ -8245,23 +8267,21 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
         print("  ✗ Failed to fetch upstream. Skipping upstream sync.")
         return
 
-    # Compare origin/main with upstream/main
-    origin_ahead = _count_commits_between(git_cmd, cwd, "upstream/main", "origin/main")
-    upstream_ahead = _count_commits_between(
-        git_cmd, cwd, "origin/main", "upstream/main"
-    )
+    # Compare origin/<default> with upstream/<default>
+    origin_ahead = _count_commits_between(git_cmd, cwd, upstream_ref, origin_ref)
+    upstream_ahead = _count_commits_between(git_cmd, cwd, origin_ref, upstream_ref)
 
     if origin_ahead < 0 or upstream_ahead < 0:
         print("  ✗ Could not compare branches. Skipping upstream sync.")
         return
 
-    # If origin/main has commits not on upstream, don't trample
+    # If origin/<default> has commits not on upstream, don't trample
     if origin_ahead > 0:
         print()
         print(f"ℹ Your fork has {origin_ahead} commit(s) not on upstream.")
         print("  Skipping upstream sync to preserve your changes.")
         print("  If you want to merge upstream changes, run:")
-        print("    git pull upstream main")
+        print(f"    git pull upstream {branch}")
         return
 
     # If upstream is not ahead, fork is up to date
@@ -8269,14 +8289,14 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
         print("  ✓ Fork is up to date with upstream")
         return
 
-    # origin/main is strictly behind upstream/main (can fast-forward)
+    # origin/<default> is strictly behind upstream/<default> (can fast-forward)
     print()
     print(f"→ Fork is {upstream_ahead} commit(s) behind upstream")
     print("→ Pulling from upstream...")
 
     try:
         subprocess.run(
-            git_cmd + ["pull", "--ff-only", "upstream", "main"],
+            git_cmd + ["pull", "--ff-only", "upstream", branch],
             cwd=cwd,
             check=True,
         )
@@ -9163,19 +9183,24 @@ def _finalize_update_output(state):
 def _resolve_update_branch(args) -> str:
     """Normalize ``args.branch`` into a non-empty branch name.
 
-    Centralizes the "default to main, accept --branch override, treat empty
-    or whitespace-only values as the default" parsing so every consumer of
-    ``--branch`` (check path, git-update path, ZIP-fallback path) agrees on
-    the same answer.
+    Centralizes the "default to DEFAULT_UPDATE_BRANCH, accept --branch
+    override, treat empty or whitespace-only values as the default" parsing
+    so every consumer of ``--branch`` (check path, git-update path,
+    ZIP-fallback path) agrees on the same answer.
     """
-    return (getattr(args, "branch", None) or "main").strip() or "main"
+    return (
+        getattr(args, "branch", None) or DEFAULT_UPDATE_BRANCH
+    ).strip() or DEFAULT_UPDATE_BRANCH
 
 
-def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
+def _cmd_update_check(
+    branch: str = DEFAULT_UPDATE_BRANCH, *, branch_explicit: bool = False
+):
     """Implement ``elidia update --check``: fetch and report without installing.
 
     ``branch`` selects which branch the check compares against. Default is
-    "main"; callers can pass another branch to ask "are there new commits
+    DEFAULT_UPDATE_BRANCH ("master", the branch the published repository
+    ships on); callers can pass another branch to ask "are there new commits
     on origin/<branch>?" without performing the update.
 
     ``branch_explicit`` is True iff the caller passed --branch on the CLI.
@@ -9196,7 +9221,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
     if method == "pip":
         from elidia_cli.config import recommended_update_command
         from elidia_cli.banner import check_via_pypi
-        if branch_explicit and branch != "main":
+        if branch_explicit and branch != DEFAULT_UPDATE_BRANCH:
             print(f"⚠ --branch is ignored for PyPI installs (would have checked '{branch}').")
         result = check_via_pypi()
         if result is None:
@@ -9219,10 +9244,10 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
         git_cmd = ["git", "-c", "windows.appendAtomically=false"]
 
     # Fetch both origin and upstream; prefer upstream as the canonical reference.
-    # Note: upstream/<branch> may not exist for non-main branches (a fork's
+    # Note: upstream/<branch> may not exist for non-default branches (a fork's
     # bb/gui has no upstream counterpart), so when the caller picks a
     # non-default branch we skip the upstream probe and use origin directly.
-    if branch == "main":
+    if branch == DEFAULT_UPDATE_BRANCH:
         print("→ Fetching from upstream...")
         fetch_result = subprocess.run(
             git_cmd + ["fetch", "upstream"],
@@ -9680,7 +9705,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                 return
             print("✗ Not a git repository. Please reinstall:")
             print(
-                "  curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/main/scripts/install.sh | bash"
+                "  curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash"
             )
             sys.exit(1)
 
@@ -9781,16 +9806,16 @@ def _cmd_update_impl(args, gateway_mode: bool):
         )
         current_branch = result.stdout.strip()
 
-        # Determine the target branch. Default is "main" (the long-standing
-        # CLI behavior); --branch overrides for callers that want to update
-        # against a non-default channel.
+        # Determine the target branch. Default is DEFAULT_UPDATE_BRANCH (the
+        # branch the published repository ships on); --branch overrides for
+        # callers that want to update against a non-default channel.
         branch = _resolve_update_branch(args)
 
         # If user is on a different branch than the update target, switch
-        # to the target. When the target is "main" this is the historical
-        # "always update against main" behavior; for any other target it's
-        # the same thing — get HEAD onto the requested branch first, then
-        # fast-forward.
+        # to the target. When the target is DEFAULT_UPDATE_BRANCH this is the
+        # historical "always update against the default branch" behavior; for
+        # any other target it's the same thing — get HEAD onto the requested
+        # branch first, then fast-forward.
         if current_branch != branch:
             label = (
                 "detached HEAD"
@@ -9870,7 +9895,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
             _invalidate_update_cache()
 
             # Even if origin is up to date, the fork may be behind upstream
-            if is_fork and branch == "main":
+            if is_fork and branch == DEFAULT_UPDATE_BRANCH:
                 _sync_with_upstream_if_needed(git_cmd, PROJECT_ROOT)
 
             # Restore stash and switch back to original branch if we moved
@@ -10020,8 +10045,8 @@ def _cmd_update_impl(args, gateway_mode: bool):
                 f"  ✓ Cleared {removed} stale __pycache__ director{'y' if removed == 1 else 'ies'}"
             )
 
-        # Fork upstream sync logic (only for main branch on forks)
-        if is_fork and branch == "main":
+        # Fork upstream sync logic (only for the default branch on forks)
+        if is_fork and branch == DEFAULT_UPDATE_BRANCH:
             _sync_with_upstream_if_needed(git_cmd, PROJECT_ROOT)
 
         # Reinstall Python dependencies. Prefer .[all], but if one optional extra
@@ -14173,12 +14198,28 @@ Examples:
         help="Platform to apply to (default: cli)",
     )
 
+    # elidia tools install <dependency>
+    tools_install_p = tools_sub.add_parser(
+        "install",
+        help="Install a runtime dependency reported missing (node, browser, ripgrep, ffmpeg, stt)",
+    )
+    tools_install_p.add_argument(
+        "dependency",
+        nargs="?",
+        metavar="DEP",
+        help="Dependency to install: node, browser, ripgrep, ffmpeg, or stt",
+    )
+
     def cmd_tools(args):
         action = getattr(args, "tools_action", None)
         if action in {"list", "disable", "enable"}:
             from elidia_cli.tools_config import tools_disable_enable_command
 
             tools_disable_enable_command(args)
+        elif action == "install":
+            from elidia_cli.tools_config import tools_install_command
+
+            tools_install_command(args)
         else:
             _require_tty("tools")
             from elidia_cli.tools_config import tools_command
@@ -14797,7 +14838,8 @@ Examples:
         default=None,
         metavar="NAME",
         help=(
-            "Update against this branch instead of the default (main). "
+            "Update against this branch instead of the default "
+            f"({DEFAULT_UPDATE_BRANCH}). "
             "If the local checkout is on a different branch, elidia will "
             "switch to the requested branch first (auto-stashing any "
             "uncommitted changes)."

@@ -12,10 +12,11 @@ from gateway.session import SessionStore
 
 @pytest.mark.asyncio
 async def test_gateway_retry_replaces_last_user_turn_in_transcript(tmp_path, monkeypatch):
-    # Pin DEFAULT_DB_PATH so SessionDB() doesn't write to the real ~/.elidia/state.db.
-    # (Module-level constant snapshot, see test_load_transcript_db_only.)
+    # Pin the default state.db path so SessionDB() doesn't write to the real
+    # ~/.elidia/state.db. elidia_state resolves it at call time through
+    # _default_db_path() — there is no module-level DEFAULT_DB_PATH constant.
     import elidia_state
-    monkeypatch.setattr(elidia_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
+    monkeypatch.setattr(elidia_state, "_default_db_path", lambda: tmp_path / "state.db")
 
     config = GatewayConfig()
     store = SessionStore(sessions_dir=tmp_path, config=config)

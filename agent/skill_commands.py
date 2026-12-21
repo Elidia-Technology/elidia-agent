@@ -475,10 +475,16 @@ def build_skill_invocation_message(
 def build_preloaded_skills_prompt(
     skill_identifiers: list[str],
     task_id: str | None = None,
+    *,
+    bump_usage: bool = True,
 ) -> tuple[str, list[str], list[str]]:
     """Load one or more skills for session-wide CLI preloading.
 
     Returns (prompt_text, loaded_skill_names, missing_identifiers).
+
+    ``bump_usage=False`` loads the same skills without recording a use. A
+    read-only caller — the dashboard's "what will this run use?" view — must not
+    inflate Curator lifecycle counters just by being opened.
     """
     prompt_parts: list[str] = []
     loaded_names: list[str] = []
@@ -499,11 +505,12 @@ def build_preloaded_skills_prompt(
         loaded_skill, skill_dir, skill_name = loaded
 
         # Track active usage for Curator lifecycle management (#17782)
-        try:
-            from tools.skill_usage import bump_use
-            bump_use(skill_name)
-        except Exception:
-            pass  # Non-critical
+        if bump_usage:
+            try:
+                from tools.skill_usage import bump_use
+                bump_use(skill_name)
+            except Exception:
+                pass  # Non-critical
 
         activation_note = (
             f'[IMPORTANT: The user launched this CLI session with the "{skill_name}" skill '
