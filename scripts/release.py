@@ -1603,14 +1603,72 @@ def _update_acp_registry_versions(semver: str) -> None:
     ACP_REGISTRY_MANIFEST.write_text(text, encoding="utf-8")
 
 
+def _bundle_frontend_assets() -> None:
+    """Build the dashboard and TUI bundles into the package tree.
+
+    Mirrors the ``Build web dashboard``, ``Build TUI bundle``, ``Bundle TUI
+    into elidia_cli`` and ``Bundle install scripts into wheel`` steps of
+    ``.github/workflows/upload_to_pypi.yml``. Without them the wheel is
+    packaged without ``elidia_cli/web_dist`` and ``elidia_cli/tui_dist`` —
+    both gitignored, so a fresh clone has neither — and a user installing the
+    release asset gets a CLI with no dashboard. That is exactly what shipped
+    with v3.0.1 (10,050,152 B, no web_dist), so fail loudly rather than
+    produce that wheel again.
+    """
+    npm = shutil.which("npm")
+    if npm is None:
+        raise RuntimeError(
+            "npm is required to build the dashboard and TUI bundles; without "
+            "them the wheel ships without elidia_cli/web_dist"
+        )
+
+    for pkg, label in (("web", "dashboard"), ("ui-tui", "TUI")):
+        print(f"  Building {label} bundle ({pkg}/)...")
+        for args in (["ci"], ["run", "build"]):
+            result = subprocess.run(
+                [npm, *args],
+                cwd=str(REPO_ROOT / pkg),
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode != 0:
+                output = (result.stderr or result.stdout).strip().splitlines()
+                raise RuntimeError(
+                    f"npm {' '.join(args)} failed in {pkg}/: "
+                    f"{output[-1] if output else 'no output'}"
+                )
+
+    tui_dist = REPO_ROOT / "elidia_cli" / "tui_dist"
+    tui_dist.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(REPO_ROOT / "ui-tui" / "dist" / "entry.js", tui_dist / "entry.js")
+
+    scripts_dir = REPO_ROOT / "elidia_cli" / "scripts"
+    scripts_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("install.sh", "install.ps1"):
+        shutil.copy2(REPO_ROOT / "scripts" / name, scripts_dir / name)
+
+    missing = [
+        str(path.relative_to(REPO_ROOT))
+        for path in (
+            REPO_ROOT / "elidia_cli" / "web_dist" / "index.html",
+            REPO_ROOT / "elidia_cli" / "tui_dist" / "entry.js",
+        )
+        if not path.exists()
+    ]
+    if missing:
+        raise RuntimeError("frontend bundles missing after build: " + ", ".join(missing))
+
+
 def build_release_artifacts(semver: str) -> list[Path]:
     """Build sdist/wheel artifacts for the current release.
 
-    Tries ``uv build`` first (matching the CI workflow), falls back to
-    ``python -m build`` if uv is unavailable.
+    Bundles the dashboard and TUI first, then tries ``uv build`` (matching the
+    CI workflow), falling back to ``python -m build`` if uv is unavailable.
     """
     dist_dir = REPO_ROOT / "dist"
     shutil.rmtree(dist_dir, ignore_errors=True)
+
+    _bundle_frontend_assets()
 
     # Prefer uv build (matches CI workflow), fall back to python -m build.
     uv_bin = shutil.which("uv")
@@ -2002,6 +2060,19 @@ def main():
                 return
             print(f"  ✓ Committed version bump")
 
+        # Build the semver-named Python artifacts BEFORE the tag is pushed.
+        # Bundling the dashboard and TUI is the step most likely to fail (it
+        # needs npm and a clean tree), and build_release_artifacts raises when
+        # the bundles are missing. Running it first means that failure aborts
+        # with nothing published, instead of leaving a pushed tag with no
+        # GitHub release. Semver names let downstream packagers (e.g. Homebrew)
+        # target the artifacts without relying on CalVer tag names.
+        artifacts = build_release_artifacts(new_version)
+        if artifacts:
+            print("  ✓ Built release artifacts:")
+            for artifact in artifacts:
+                print(f"    - {artifact.relative_to(REPO_ROOT)}")
+
         # Create annotated tag
         tag_result = git_result(
             "tag", "-a", tag_name, "-m",
@@ -2020,14 +2091,6 @@ def main():
             print(f"  ✗ Failed to push to origin: {push_result.stderr.strip()}")
             print("    Continue manually after fixing access:")
             print("    git push origin HEAD --tags")
-
-        # Build semver-named Python artifacts so downstream packagers
-        # (e.g. Homebrew) can target them without relying on CalVer tag names.
-        artifacts = build_release_artifacts(new_version)
-        if artifacts:
-            print("  ✓ Built release artifacts:")
-            for artifact in artifacts:
-                print(f"    - {artifact.relative_to(REPO_ROOT)}")
 
         # Create GitHub release
         changelog_file = REPO_ROOT / ".release_notes.md"

@@ -2,8 +2,9 @@ name: Build VS Code Extension
 
 # Packages the VS Code extension (apps/vscode) into a .vsix and uploads it as a
 # workflow artifact. The extension is published to the Visual Studio Marketplace
-# (ElidiaTechnology.elidia-agent-vscode) by the maintainer — this workflow only
-# produces the artifact; it deliberately does NOT call `vsce publish`.
+# (ElidiaTechnology.elidia-agent-vscode) by the `publish-marketplace` job below,
+# which runs on release tags and is inert until the owner adds the VSCE_PAT
+# secret.
 #
 # The .vsix is also uploaded to the production download host
 # (aiutils.io/downloads/elidia-agent-vscode-latest.vsix) as the side-load
@@ -18,6 +19,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/build-vscode.yml'
+    # Release tags (CalVer) — `publish-marketplace` keys off these.
+    tags:
+      - 'v20*'
 
 permissions:
   contents: read
@@ -81,9 +85,83 @@ jobs:
           path: apps/vscode/*.vsix
           if-no-files-found: error
 
+  publish-marketplace:
+    name: Publish to Visual Studio Marketplace
+    needs: package
+    # Release tags only. Publishing on every push to master would republish the
+    # extension for each commit touching apps/vscode, and the Marketplace
+    # rejects a version that already exists.
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: 22
+
+      - name: Download .vsix artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: elidia-agent-vscode
+          path: artifacts
+
+      - name: Publish with vsce
+        env:
+          # Read by vsce directly: `-p/--pat` defaults to the VSCE_PAT
+          # environment variable, so it never appears in the command line.
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          set -euo pipefail
+          # The PAT is an owner-held Marketplace credential. Until it is added
+          # the release must still go green — the .vsix keeps shipping through
+          # the side-load fallback (upload-prod) and the download page links it.
+          if [ -z "${VSCE_PAT}" ]; then
+            echo "::warning::VSCE_PAT is not configured — skipping the Marketplace publish."
+            exit 0
+          fi
+          VSIX=$(find artifacts -name '*.vsix' | head -1)
+          test -n "$VSIX" || { echo "::error::no .vsix in the downloaded artifact"; exit 1; }
+
+          # Read the version out of the artifact being published. scripts/release.py
+          # bumps apps/desktop/package.json but NOT apps/vscode/package.json, so a
+          # release that forgets the bump would republish an existing version —
+          # `--skip-duplicate` turns that into a green run that shipped nothing.
+          # Compare first so the no-op is visible instead of silent.
+          IDENTITY=$(unzip -p "$VSIX" extension/package.json | node -e '
+            let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
+              const p=JSON.parse(s); console.log(`${p.publisher}.${p.name}@${p.version}`);
+            })')
+          EXT_ID="${IDENTITY%@*}"
+          EXT_VERSION="${IDENTITY##*@}"
+          # `vsce show --json` → { versions: [ { version: "2.5.0", ... } ] }, newest first.
+          # An unpublished extension makes this exit non-zero; that is not an error here.
+          PUBLISHED=$(npx --yes @vscode/vsce@4.1.1 show "$EXT_ID" --json 2>/dev/null | node -e '
+            let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
+              try { const j=JSON.parse(s); console.log(j.versions?.[0]?.version ?? ""); }
+              catch { console.log(""); }
+            }' || true)
+          echo "vsix ${EXT_ID} v${EXT_VERSION}; Marketplace latest: ${PUBLISHED:-unknown}"
+          if [ -n "${PUBLISHED}" ] && [ "${PUBLISHED}" = "${EXT_VERSION}" ]; then
+            echo "::warning::${EXT_ID} v${EXT_VERSION} is already on the Marketplace — this run publishes nothing new. Bump apps/vscode/package.json before tagging."
+          fi
+
+          # --packagePath publishes the exact artifact this run built, so the
+          # Marketplace listing matches the .vsix on the release and on prod.
+          # --skip-duplicate keeps a re-run of an already-published version green;
+          # the comparison above is what keeps that from being invisible.
+          # vsce is pinned: 4.1.1 is the version this job was verified against
+          # (`vsce publish --help` lists --packagePath/--pat/--skip-duplicate,
+          # and 4.1.1 declares engines.node >= 22, which this job provides).
+          npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --skip-duplicate
+
   upload-prod:
     name: Upload .vsix to production (side-load fallback)
     needs: package
+    # Branch pushes only. The tag trigger exists solely so `publish-marketplace`
+    # runs on a release; letting this job run there too would make every tag push
+    # rewrite the production download in place, which is a production write nobody
+    # asked for. Refreshing prod's -latest- on release is a separate owner decision.
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
