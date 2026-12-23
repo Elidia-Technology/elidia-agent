@@ -15,6 +15,12 @@ const TAIL = 'ECTING'
 const SCRAMBLE_CHARS = '/\\|-_=+<>~:*'
 const TICK_MS = 45
 
+// The brand mark sits top-left while the gateway connects. elidia-mark.png is
+// the colourful shield line-art (byte-identical to assets/elidia-icon.png), the
+// same mark the assistant avatar uses, so it reads on every shipped skin.
+const LOGO = 'elidia-mark.png'
+const assetPath = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
+
 // Exit choreography (ms): text fades down + out, hold, then the overlay fades.
 const TEXT_OUT_MS = 360
 const POST_TEXT_HOLD_MS = 300
@@ -163,18 +169,30 @@ export function GatewayConnectingOverlay() {
         overlayHidden ? 'pointer-events-none opacity-0' : 'opacity-100'
       )}
     >
+      <img
+        alt="Elidia Agent"
+        className={cn(
+          'absolute left-6 top-6 size-11 object-contain transition duration-300 ease-out',
+          leaving ? 'opacity-0' : 'opacity-100'
+        )}
+        draggable={false}
+        src={assetPath(LOGO)}
+      />
       <style>{'@keyframes gco-cursor { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }'}</style>
       <span
         className={cn(
-          'inline-flex items-center pl-[0.4em] font-mono text-[0.64rem] font-semibold uppercase tracking-[0.4em] tabular-nums text-(--theme-primary) transition duration-300 ease-out',
+          'inline-flex items-center font-sans text-[1.05rem] font-semibold uppercase text-(--theme-primary) transition duration-300 ease-out',
           leaving ? 'translate-y-2 opacity-0 saturate-0' : 'translate-y-0 opacity-100 saturate-100'
         )}
       >
-        {PREFIX}
-        {tail}
+        {(PREFIX + tail).split('').map((ch, i) => (
+          <span key={i} className="inline-block w-[0.92em] text-center tabular-nums">
+            {ch}
+          </span>
+        ))}
         <span
           aria-hidden="true"
-          className="dither ml-0.5 inline-block size-2 shrink-0 -translate-y-px rounded-[1px]"
+          className="dither ml-1 inline-block size-2 shrink-0 -translate-y-px rounded-[1px]"
           style={{ animation: 'gco-cursor 1s step-end infinite' }}
         />
       </span>
