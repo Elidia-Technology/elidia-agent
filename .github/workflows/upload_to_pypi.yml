@@ -94,7 +94,7 @@ jobs:
       name: pypi
       url: https://pypi.org/p/elidia-agent-cli
     permissions:
-      id-token: write  # OIDC trusted publishing
+      contents: read  # token auth below — no OIDC id-token needed
 
     steps:
       - name: Download distribution artifacts
@@ -106,6 +106,11 @@ jobs:
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # v1.14.0
         with:
+          # Token auth for the Elidia Technology PyPI account. Trusted publishing
+          # (OIDC) is unusable here: the project was transferred between accounts and
+          # PyPI rejects the claims with `invalid-publisher`, which broke every publish
+          # from 2026-08-26 onwards. An API token is not tied to a publisher binding.
+          password: ${{ secrets.PYPI }}
           skip-existing: true
 
   sign:
