@@ -718,7 +718,8 @@ def run_uninstall(args):
         print()
         print("To reinstall later with your existing settings:")
         if _is_windows():
-            print(color("  iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1)", Colors.DIM))
+            print(color("  Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1 -OutFile install.ps1", Colors.DIM))
+            print(color("  .\\install.ps1", Colors.DIM))
         else:
             print(color("  curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash", Colors.DIM))
         print()

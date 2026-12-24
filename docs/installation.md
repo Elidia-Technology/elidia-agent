@@ -28,7 +28,8 @@ Native Windows runs Elidia without WSL — the CLI, gateway, TUI, and tools all 
 Open PowerShell and run:
 
 ```powershell
-iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1)
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1 -OutFile install.ps1
+.\install.ps1
 ```
 
 The installer handles **everything**: `uv`, Python 3.11, Node.js 22, `ripgrep`, `ffmpeg`, **and a portable Git Bash** (PortableGit — a self-contained Git-for-Windows distribution that ships `bash.exe` and the full POSIX toolchain Elidia uses for shell commands; on 32-bit Windows the installer falls back to MinGit, which lacks bash and disables terminal-tool / agent-browser features).  It clones the repo under `%LOCALAPPDATA%\elidia\elidia-agent`, creates a virtualenv, and adds `elidia` to your **User PATH**.  Restart your terminal (or open a new PowerShell window) after the install so PATH picks up.

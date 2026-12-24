@@ -21,6 +21,7 @@ import platform
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -216,13 +217,32 @@ def _install_uv_posix(env: dict[str, str]) -> None:
 
 
 def _install_uv_windows(env: dict[str, str]) -> None:
-    """Invoke the PowerShell installer."""
-    cmd = (
-        'irm https://astral.sh/uv/install.ps1 | iex'
-    )
-    subprocess.run(
-        ["powershell", "-ExecutionPolicy", "Bypass", "-c", cmd],
-        env=env,
-        check=True,
-        capture_output=True,
-    )
+    """Download + run the PowerShell installer (two-stage, mirroring POSIX).
+
+    Executing a web response directly in the current session hides the script
+    from review and is the pattern antivirus heuristics classify as generic
+    PowerShell malware — Kaspersky blocked every wheel carrying a script that
+    did it (2026-12-24).  Download to a file, then execute the file, exactly
+    as ``_install_uv_posix`` has always done.
+    """
+    with tempfile.NamedTemporaryFile(suffix=".ps1", delete=False) as f:
+        installer_path = f.name
+
+    try:
+        with urllib.request.urlopen(
+            "https://astral.sh/uv/install.ps1", timeout=60
+        ) as response:
+            with open(installer_path, "wb") as out:
+                shutil.copyfileobj(response, out)
+
+        subprocess.run(
+            ["powershell", "-ExecutionPolicy", "Bypass", "-File", installer_path],
+            env=env,
+            check=True,
+            capture_output=True,
+        )
+    finally:
+        try:
+            os.unlink(installer_path)
+        except OSError:
+            pass

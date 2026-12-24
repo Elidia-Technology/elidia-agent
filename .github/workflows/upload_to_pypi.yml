@@ -5,7 +5,8 @@ name: Publish to PyPI
 on:
   push:
     tags:
-      - 'v20*'  # CalVer tags: v2026.5.15, v2026.5.15.2, etc.
+      - 'v20*'                    # CalVer tags: v2026.5.15, v2026.5.15.2, etc.
+      - 'v[0-9]*.[0-9]*.[0-9]*'   # semver tags: v3.0.4 — these used to need a manual dispatch
   workflow_dispatch:
     inputs:
       confirm_tag:
@@ -94,7 +95,8 @@ jobs:
       name: pypi
       url: https://pypi.org/p/elidia-agent-cli
     permissions:
-      contents: read  # token auth below — no OIDC id-token needed
+      contents: read
+      id-token: write   # PyPI Trusted Publishing (OIDC) — gives OIDC uploads build provenance
 
     steps:
       - name: Download distribution artifacts
@@ -103,13 +105,33 @@ jobs:
           name: python-package-distributions
           path: dist/
 
-      - name: Publish to PyPI
+      - name: Publish to PyPI (Trusted Publishing)
+        id: oidc_publish
+        # Attempted first so uploads carry PyPI build provenance. Kept
+        # non-fatal: after the project was transferred to the Elidia Technology
+        # account, PyPI rejected the publisher claims with `invalid-publisher`
+        # and broke every publish from 2026-08-26. The owner must (re)bind the
+        # publisher on PyPI (Manage → Publishing: workflow `upload_to_pypi.yml`,
+        # environment `pypi`). Until that binding is accepted the token
+        # fallback below publishes exactly as before.
+        continue-on-error: true
         uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # v1.14.0
         with:
-          # Token auth for the Elidia Technology PyPI account. Trusted publishing
-          # (OIDC) is unusable here: the project was transferred between accounts and
-          # PyPI rejects the claims with `invalid-publisher`, which broke every publish
-          # from 2026-08-26 onwards. An API token is not tied to a publisher binding.
+          # No password → OIDC.
+          skip-existing: true
+
+      - name: Report Trusted Publishing outcome
+        if: steps.oidc_publish.outcome != 'success'
+        run: |
+          echo "::warning::Trusted Publishing upload did not succeed — falling back to the PyPI API token. If this persists, (re)bind the trusted publisher for elidia-agent-cli on PyPI."
+
+      - name: Publish to PyPI (API token fallback)
+        if: steps.oidc_publish.outcome != 'success'
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # v1.14.0
+        with:
+          # Token auth for the Elidia Technology PyPI account. An API token is
+          # not tied to a publisher binding, so it keeps working while the OIDC
+          # binding above is unresolved.
           password: ${{ secrets.PYPI }}
           skip-existing: true
 

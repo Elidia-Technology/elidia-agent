@@ -4,10 +4,12 @@
 # Installation script for Windows (PowerShell).
 # Uses uv for fast Python provisioning and package management.
 #
-# Usage:
-#   iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent-cli-v2/master/scripts/install.ps1)
+# Usage (download the script first, then run it as a file — never execute a
+# web response directly in the current session):
+#   Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent-cli-v2/master/scripts/install.ps1 -OutFile install.ps1
+#   .\install.ps1
 #
-# Or download and run with options:
+# Or run with options:
 #   .\install.ps1 -NoVenv -SkipSetup
 #
 # ============================================================================
@@ -30,7 +32,7 @@ param(
     # See the "Stage protocol" section near the bottom of the file for the
     # full contract.  Intended for programmatic drivers (the desktop GUI's
     # onboarding wizard, CI, future install.sh parity, etc.).  CLI users
-    # running the canonical `irm | iex` one-liner never touch these flags.
+    # running the documented download-then-run installer never touch these flags.
     [switch]$Manifest,
     [string]$Stage,
     [switch]$ProtocolVersion,
@@ -53,7 +55,7 @@ param(
     #     from inside an already-launched Elidia.exe; if THAT recursively
     #     built apps/desktop it would try to overwrite the live Elidia.exe
     #     on disk and fail. The recursive path omits the flag.
-    #   * The canonical CLI one-liner (irm | iex) omits the flag too;
+    #   * The canonical CLI install path omits the flag too;
     #     terminal users don't need a desktop binary built for them, and
     #     `elidia desktop` already builds on demand.
     [switch]$IncludeDesktop
@@ -308,10 +310,23 @@ function Install-Uv {
     # UV_INSTALL_DIR tells the astral installer to place the binary
     # directly into $ElidiaHome\bin instead of ~/.local/bin.
     $prevEAP = $ErrorActionPreference
+    $uvInstaller = Join-Path ([System.IO.Path]::GetTempPath()) "elidia-uv-install-$PID.ps1"
     try {
         $ErrorActionPreference = "Continue"
         $env:UV_INSTALL_DIR = Join-Path $ElidiaHome "bin"
-        powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex" 2>&1 | Out-Null
+
+        # Two-stage install: download the astral installer to a file, then run
+        # that file.  Executing a web response directly in the current session
+        # hides the script from review and is the exact pattern antivirus
+        # heuristics classify as generic PowerShell malware — Kaspersky's
+        # HEUR:Trojan.PowerShell.Generic blocked every wheel carrying this
+        # script (2026-12-24).  install.sh has always downloaded to a file
+        # before executing it; this brings the Windows path in line.
+        Invoke-WebRequest -Uri "https://astral.sh/uv/install.ps1" -OutFile $uvInstaller -UseBasicParsing
+        if (-not (Test-Path $uvInstaller) -or (Get-Item $uvInstaller).Length -eq 0) {
+            throw "uv installer download produced no usable file at $uvInstaller"
+        }
+        powershell -ExecutionPolicy Bypass -File $uvInstaller 2>&1 | Out-Null
         $ErrorActionPreference = $prevEAP
 
         if (Test-Path $managedUv) {
@@ -329,6 +344,10 @@ function Install-Uv {
         Write-Err "Failed to install uv: $_"
         Write-Info "Install manually: https://docs.astral.sh/uv/getting-started/installation/"
         return $false
+    } finally {
+        # The downloaded installer is a one-shot artifact — remove it so a
+        # stale copy cannot be executed later.
+        Remove-Item -LiteralPath $uvInstaller -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -2473,7 +2492,7 @@ function Write-Completion {
 # install.ps1 supports a small, stable "stage protocol" that lets programmatic
 # callers (the desktop GUI's onboarding wizard, CI, future install.sh, etc.)
 # drive the install one step at a time and surface progress/errors with their
-# own UI.  CLI users running the canonical `irm | iex` one-liner never
+# own UI.  CLI users running the standard install never
 # encounter this -- default invocation behaves exactly as before.
 #
 # Entry points:
@@ -2553,7 +2572,7 @@ $InstallStages = @(
 if ($IncludeDesktop) {
     # Insert AFTER node-deps so workspace npm is already installed when
     # the desktop build runs. Inserted only when explicitly requested
-    # (Elidia-Setup.exe), never via the irm|iex CLI one-liner.
+    # (Elidia-Setup.exe), never via the CLI install script.
     $InstallStages += @{ Name = "desktop"; Title = "Building desktop app"; Category = "install"; NeedsUserInput = $false; Worker = "Stage-Desktop" }
 }
 $InstallStages += @(
@@ -2756,8 +2775,8 @@ function Main {
 # Entry-point dispatch
 # ----------------------------------------------------------------------------
 #
-# All branches funnel through one try/catch so errors don't kill an `irm |
-# iex` PowerShell session, and so failures in stage-driver mode produce a
+# All branches funnel through one try/catch so errors don't kill the
+# installer session, and so failures in stage-driver mode produce a
 # structured JSON error frame instead of a bare exception.
 
 try {

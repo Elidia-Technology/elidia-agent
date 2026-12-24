@@ -1,6 +1,6 @@
 [package]
 name = "elidia-agent-mobile"
-version = "3.0.3"
+version = "3.0.4"
 description = "Elidia Agent for Android and iOS"
 authors = ["Elidia Technology Pvt Ltd"]
 edition = "2021"

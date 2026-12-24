@@ -20,15 +20,19 @@ If you prefer a real POSIX environment (for the dashboard's embedded terminal, `
 Open **PowerShell** (or Windows Terminal) and run:
 
 ```powershell
-iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1)
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1 -OutFile install.ps1
+.\install.ps1
 ```
+
+The script is downloaded to a file and then run as a file, so you can read it before executing it. (Do not run it by piping the web response into the session — some antivirus products flag that pattern.)
 
 No admin rights required. The installer goes to `%LOCALAPPDATA%\elidia\` and adds `elidia` to your **User PATH** — open a new terminal after it finishes.
 
-**Installer options** (requires the scriptblock form to pass parameters):
+**Installer options** (pass them to the downloaded script):
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1))) -NoVenv -SkipSetup -Branch master
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1 -OutFile install.ps1
+.\install.ps1 -NoVenv -SkipSetup -Branch master
 ```
 
 | Parameter | Default | Purpose |
@@ -41,7 +45,7 @@ No admin rights required. The installer goes to `%LOCALAPPDATA%\elidia\` and add
 | `-ElidiaHome` | `%LOCALAPPDATA%\elidia` | Override data directory |
 | `-InstallDir` | `%LOCALAPPDATA%\elidia\elidia-agent` | Override code location |
 
-The installer auto-retries flaky git fetches and strips BOM from any downloaded `install.ps1` payload, so a UTF-8 BOM picked up during HTTP transit no longer breaks the `[scriptblock]::Create((irm ...))` form.
+The installer auto-retries flaky git fetches. `Invoke-WebRequest -OutFile` writes the response byte-for-byte, so the file you run is the file the server served.
 
 ### Desktop installer (alternative)
 
@@ -293,9 +297,6 @@ Open a new PowerShell window. The installer added `%LOCALAPPDATA%\elidia\bin` to
 
 **`WinError 193: %1 is not a valid Win32 application` when running a tool.**
 You hit a shebang-script invocation that bypassed the `.cmd` shim. Elidia resolves commands through `shutil.which(cmd, path=local_bin)` so PATHEXT picks up `.CMD` — if you're invoking the tool via a hardcoded path instead, switch to the `.cmd` variant (e.g., `npx.cmd`, not `npx`).
-
-**`[scriptblock]::Create(...)` fails with `The assignment expression is not valid`.**
-Your download of `install.ps1` picked up a UTF-8 BOM. The `irm | iex` form strips BOMs automatically; `[scriptblock]::Create((irm ...))` does not. Re-run with the simple `irm | iex` form, or download the script manually and save it without a BOM via `[IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $false))`.
 
 **Gateway won't stay running after restart.**
 Check `elidia gateway status` — it merges the schtasks entry, the Startup-folder shortcut (if used), and the live PID. If schtasks is registered but not running, group policy may be blocking `ONLOGON` triggers. Run `schtasks /Query /TN ElidiaGateway /V /FO LIST` to see the task's failure reason, or fall back to the Startup-folder path by uninstalling and reinstalling with `ELIDIA_GATEWAY_FORCE_STARTUP=1`.

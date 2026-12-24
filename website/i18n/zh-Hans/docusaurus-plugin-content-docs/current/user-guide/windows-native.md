@@ -20,15 +20,19 @@ Elidia 可在 Windows 10 和 Windows 11 上原生运行——无需 WSL、Cygwin
 打开 **PowerShell**（或 Windows Terminal）并运行：
 
 ```powershell
-iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1)
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1 -OutFile install.ps1
+.\install.ps1
 ```
+
+脚本会先下载为文件再以文件方式执行，你可以在运行前先阅读它。（不要将网络响应直接管道传入当前会话执行——部分杀毒软件会将这种模式判为可疑。）
 
 无需管理员权限。安装程序会写入 `%LOCALAPPDATA%\elidia\`，并将 `elidia` 添加到你的**用户 PATH**——安装完成后打开新终端即可使用。
 
-**安装程序选项**（需要使用 scriptblock 形式传递参数）：
+**安装程序选项**（将参数传给已下载的脚本）：
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1))) -NoVenv -SkipSetup -Branch master
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1 -OutFile install.ps1
+.\install.ps1 -NoVenv -SkipSetup -Branch master
 ```
 
 | 参数 | 默认值 | 用途 |
@@ -41,7 +45,7 @@ iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master
 | `-ElidiaHome` | `%LOCALAPPDATA%\elidia` | 覆盖数据目录 |
 | `-InstallDir` | `%LOCALAPPDATA%\elidia\elidia-agent` | 覆盖代码存放位置 |
 
-安装程序会自动重试不稳定的 git 拉取，并剥离下载的 `install.ps1` 内容中的 BOM，因此 HTTP 传输中携带的 UTF-8 BOM 不再会破坏 `[scriptblock]::Create((irm ...))` 形式。
+安装程序会自动重试不稳定的 git 拉取。`Invoke-WebRequest -OutFile` 会逐字节写入响应内容，因此你运行的文件就是服务器提供的文件。
 
 ### 桌面安装程序（备选方案）
 
@@ -291,9 +295,6 @@ Remove-Item -Recurse -Force "$env:LOCALAPPDATA\elidia"
 
 **运行工具时出现 `WinError 193: %1 is not a valid Win32 application`。**
 你触发了绕过 `.cmd` 垫片的 shebang 脚本调用。Elidia 通过 `shutil.which(cmd, path=local_bin)` 解析命令，使 PATHEXT 能识别 `.CMD`——如果你通过硬编码路径调用工具，请切换到 `.cmd` 变体（例如使用 `npx.cmd` 而非 `npx`）。
-
-**`[scriptblock]::Create(...)` 失败，提示 `The assignment expression is not valid`。**
-你下载的 `install.ps1` 携带了 UTF-8 BOM。`irm | iex` 形式会自动剥离 BOM；`[scriptblock]::Create((irm ...))` 不会。请改用简单的 `irm | iex` 形式，或手动下载脚本并通过 `[IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $false))` 保存为不带 BOM 的纯 UTF-8。
 
 **重启后 gateway 无法持续运行。**
 运行 `elidia gateway status`——它会合并 schtasks 条目、Startup 文件夹快捷方式（如有）和运行中的 PID。如果 schtasks 已注册但未运行，组策略可能阻止了 `ONLOGON` 触发器。运行 `schtasks /Query /TN ElidiaGateway /V /FO LIST` 查看任务失败原因，或通过卸载后使用 `ELIDIA_GATEWAY_FORCE_STARTUP=1` 重新安装来回退到 Startup 文件夹路径。

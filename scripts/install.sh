@@ -451,7 +451,8 @@ detect_os() {
             OS="windows"
             DISTRO="windows"
             log_error "Windows detected. Please use the PowerShell installer:"
-            log_info "  iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent-cli-v2/master/scripts/install.ps1)"
+            log_info "  Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent-cli-v2/master/scripts/install.ps1 -OutFile install.ps1"
+            log_info "  .\\install.ps1"
             exit 1
             ;;
         *)
