@@ -163,12 +163,20 @@ def get_default_elidia_root() -> Path:
 
 
 def _get_packaged_data_dir(name: str) -> Path | None:
-    """Return an installed data-files directory if one exists.
+    """Return the installed location of a bundled data tree, if one exists.
 
-    Used to discover bundled skills/optional-skills when Elidia is installed
-    from a wheel that emitted them via setuptools data_files.
+    Used to discover bundled skills/optional-skills/locales in an installed
+    distribution. Resolution order, first existing wins:
+
+    1. ``<site-packages>/elidia_cli/_data/<name>`` -- where wheels from 3.0.2
+       on ship them (copied in at build time by ``setup.py``). Inside the
+       package, so a wheel install only writes to site-packages and needs no
+       write access to the interpreter prefix.
+    2. ``<sysconfig data|purelib|platlib>/<name>`` -- where wheels <= 3.0.1
+       emitted them via setuptools data_files (the interpreter prefix). Kept so
+       an already-installed older wheel keeps resolving its own trees.
     """
-    candidates = []
+    candidates = [Path(__file__).resolve().parent / "elidia_cli" / "_data" / name]
     for scheme in ("data", "purelib", "platlib"):
         raw = sysconfig.get_path(scheme)
         if raw:
@@ -220,7 +228,8 @@ def get_bundled_skills_dir(default: Path | None = None) -> Path:
 
     Resolution order:
         1. ``ELIDIA_BUNDLED_SKILLS`` env var (Nix wrapper / explicit override)
-        2. Wheel-installed ``<sysconfig data>/skills`` (pip install path)
+        2. Wheel-installed tree (``<site-packages>/elidia_cli/_data/skills`` for
+           wheels from 3.0.2 on, ``<sysconfig data>/skills`` for <= 3.0.1)
         3. Caller-supplied ``default`` (typically the source-checkout path)
         4. ``<ELIDIA_HOME>/skills`` last-resort
     """

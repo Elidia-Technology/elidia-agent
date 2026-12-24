@@ -44,6 +44,30 @@ EXCLUDED_SKILL_DIRS = frozenset(
 )
 
 
+# Directory that holds the bundled trees inside an installed wheel:
+# <site-packages>/elidia_cli/_data/{locales,skills,optional-skills,optional-mcps}.
+# Wheels from 3.0.2 on stage them there so a plain `pip install` only writes into
+# site-packages (#4348). Kept in sync with DATA_PACKAGE in setup.py.
+PACKAGED_DATA_MARKER = ("elidia_cli", "_data")
+
+
+def _relative_to_packaged_data(parts: tuple) -> tuple:
+    """Drop the install-scheme ancestors above the packaged data trees.
+
+    ``<site-packages>/elidia_cli/_data/skills/...`` carries the component
+    ``site-packages``, which is in EXCLUDED_SKILL_DIRS because it normally marks
+    a third-party dependency directory. For the bundled trees that component is
+    the install scheme, not a dependency, so pruning on it would make every
+    packaged skill invisible to every scanner. Pruning still applies to the
+    components *inside* the tree (``__pycache__``, ``node_modules``, ...).
+    """
+    width = len(PACKAGED_DATA_MARKER)
+    for index in range(len(parts) - width + 1):
+        if parts[index:index + width] == PACKAGED_DATA_MARKER:
+            return parts[index + width:]
+    return parts
+
+
 def is_excluded_skill_path(path) -> bool:
     """True if any component of *path* is in EXCLUDED_SKILL_DIRS.
 
@@ -52,6 +76,10 @@ def is_excluded_skill_path(path) -> bool:
     check here keeps every skill-scanning site in sync with the shared
     exclusion set.
 
+    Paths inside the packaged data trees (``elidia_cli/_data/...``) are judged
+    from the tree root, so the enclosing ``site-packages`` component does not
+    prune them.
+
     Accepts a Path or string.
     """
     try:
@@ -59,7 +87,7 @@ def is_excluded_skill_path(path) -> bool:
     except AttributeError:
         from pathlib import PurePath
         parts = PurePath(str(path)).parts
-    return any(part in EXCLUDED_SKILL_DIRS for part in parts)
+    return any(part in EXCLUDED_SKILL_DIRS for part in _relative_to_packaged_data(parts))
 
 
 # ── Lazy YAML loader ─────────────────────────────────────────────────────

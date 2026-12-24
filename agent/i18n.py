@@ -92,12 +92,15 @@ def _locales_dir() -> Path:
 
     1. ``ELIDIA_BUNDLED_LOCALES`` env var -- set by the Nix wrapper (or any
        sealed-packaging system) to point at the installed catalog directory.
-    2. ``<repo-root>/locales`` -- source checkouts and ``pip install -e .``,
+    2. ``<site-packages>/elidia_cli/_data/locales`` -- pip wheel installs from
+       3.0.2 on, where the catalogs ship inside the package (copied in at build
+       time by ``setup.py``) so nothing is written outside site-packages.
+    3. ``<repo-root>/locales`` -- source checkouts and ``pip install -e .``,
        where the working tree sits next to ``agent/``.
-    3. ``<sysconfig data|purelib|platlib>/locales`` -- pip wheel installs.
-       setuptools ``data-files`` extracts ``locales/*.yaml`` under the
-       interpreter's ``data`` scheme; the other schemes are checked as a
-       safety net for nonstandard layouts.
+    4. ``<sysconfig data|purelib|platlib>/locales`` -- wheels <= 3.0.1, which
+       extracted ``locales/*.yaml`` into the interpreter prefix via setuptools
+       ``data-files``; the other schemes are a safety net for nonstandard
+       layouts.
 
     Falling through to the source-style path (even when missing) keeps
     ``_load_catalog`` error messages informative -- it logs the path it
@@ -114,17 +117,26 @@ def _locales_dir() -> Path:
             override,
         )
 
+    # agent/i18n.py -> agent/ -> site-packages -> elidia_cli/_data/locales
+    # (wheel installs from 3.0.2 on; absent in a source checkout)
+    packaged_dir = (
+        Path(__file__).resolve().parent.parent / "elidia_cli" / "_data" / "locales"
+    )
+    if packaged_dir.is_dir():
+        return packaged_dir
+
     # agent/i18n.py -> agent/ -> repo root (source checkout, editable install)
     source_dir = Path(__file__).resolve().parent.parent / "locales"
     if source_dir.is_dir():
         return source_dir
 
-    # pip wheel install: data-files lands under the interpreter data scheme.
-    # ``data`` (== sys.prefix in a venv) is where setuptools data-files extract
-    # and is checked first. ``purelib``/``platlib`` (site-packages) are a safety
-    # net for nonstandard layouts. NOTE: this does NOT cover ``pip install
-    # --user`` (user scheme, ~/.local/locales) or ``pip install --target`` --
-    # both are out of scope; see the plan header.
+    # Legacy pip wheel install (<= 3.0.1): data-files lands under the
+    # interpreter data scheme. ``data`` (== sys.prefix in a venv) is where
+    # setuptools data-files extracted and is checked first. ``purelib``/
+    # ``platlib`` (site-packages) are a safety net for nonstandard layouts.
+    # NOTE: this does NOT cover ``pip install --user`` (user scheme,
+    # ~/.local/locales) or ``pip install --target`` -- both are out of scope;
+    # see the plan header.
     for scheme in ("data", "purelib", "platlib"):
         raw = sysconfig.get_path(scheme)
         if not raw:

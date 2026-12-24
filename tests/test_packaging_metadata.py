@@ -1,5 +1,6 @@
 import ast
 from pathlib import Path
+import re
 import tomllib
 
 import pytest
@@ -220,14 +221,22 @@ _BUNDLED_DATA_DIRS = ("locales", "skills", "optional-skills", "optional-mcps")
 
 
 def test_bundled_data_dirs_ship_in_both_wheel_and_sdist():
-    """Regression test for #27632 / #35374 / #23943 and #3415.
+    """Regression test for #27632 / #35374 / #23943, #3415 and #4348.
 
     locales/, skills/, optional-skills/ and optional-mcps/ are bare data
     directories (no __init__.py), so they are invisible to packages.find and
-    to package-data (which only attaches to a package). They must be declared
-    as setuptools data-files (wheel) AND grafted in MANIFEST.in (sdist).
+    to package-data (which only attaches to a package). They must reach the
+    wheel through the build_py hook in setup.py AND be grafted in MANIFEST.in
+    (sdist).
 
-    The wheel side lives in setup.py — NOT in a ``[tool.setuptools.data-files]``
+    They must NOT go back to data-files: setuptools installs those into
+    ``sysconfig.get_path("data")`` -- the interpreter prefix, not
+    site-packages -- so a plain ``pip install`` on a system interpreter died on
+    ``<prefix>/locales/af.yaml`` with Errno 13 after the package code had
+    already been written (#4348). setup.py stages them into ``elidia_cli/_data``
+    instead, which the install scheme copies with the rest of purelib.
+
+    The wheel side lives in setup.py -- NOT in a ``[tool.setuptools.data-files]``
     table. That pyproject table *replaces* setup.py's ``data_files`` kwarg
     instead of merging with it, so declaring only ``locales`` there dropped
     skills/optional-skills from every wheel (#3415: "Skill 'elidia-agent' not
@@ -240,6 +249,25 @@ def test_bundled_data_dirs_ship_in_both_wheel_and_sdist():
     assert set(dirs) == set(_BUNDLED_DATA_DIRS), (
         "setup.py DATA_DIRS must enumerate exactly the bare data dirs so the "
         f"wheel ships them: expected {sorted(_BUNDLED_DATA_DIRS)}, got {sorted(dirs)}"
+    )
+
+    # DATA_DIRS alone ships nothing -- a build_py hook has to stage them inside
+    # the package, or the wheel contains no data at all (#4348).
+    setup_src = (REPO_ROOT / "setup.py").read_text(encoding="utf-8")
+    assert re.search(
+        r"""DATA_PACKAGE\s*=\s*Path\(\s*["']elidia_cli["']\s*\)\s*/\s*["']_data["']""",
+        setup_src,
+    ), (
+        "setup.py must stage the bare data dirs into elidia_cli/_data (in "
+        "site-packages) instead of data-files (interpreter prefix, #4348)"
+    )
+    assert "cmdclass" in setup_src and "build_py" in setup_src, (
+        "setup.py must wire a build_py cmdclass that stages DATA_DIRS; without "
+        "it DATA_DIRS has no effect on the wheel (#4348)"
+    )
+    assert "EXCLUDE_PATTERNS" in setup_src, (
+        "setup.py must filter __pycache__/*.pyc out of the staged trees -- "
+        "MANIFEST.in's global-exclude does not cover files copied this way"
     )
 
     # The pyproject [tool.setuptools.data-files] table overrides setup.py's

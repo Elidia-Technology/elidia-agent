@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "elidia-agent-cli"
-version = "3.0.1"
+version = "3.0.2"
 description = "Multi-platform AI agent for the terminal and messaging apps — part of the AiUtils.io ecosystem, powered by Elidia Technology"
 readme = "README.md"
 # Upper bound is load-bearing, not cosmetic. uv resolves the project's
@@ -272,9 +272,13 @@ elidia-acp = "acp_adapter.entry:main"
 py-modules = ["run_agent", "model_tools", "toolsets", "batch_runner", "trajectory_compressor", "toolset_distributions", "cli", "elidia_bootstrap", "elidia_constants", "elidia_state", "elidia_time", "elidia_logging", "utils", "mcp_serve"]
 
 # NOTE: bare data directories (locales/, skills/, optional-skills/,
-# optional-mcps/) are declared as data-files in setup.py, NOT here. A
-# [tool.setuptools.data-files] table REPLACES setup.py's data_files kwarg
-# rather than merging, so the two must never coexist — see #3415.
+# optional-mcps/) are NOT declared here and NOT declared as data-files. They are
+# staged into the elidia_cli/_data package directory by the build_py hook in
+# setup.py, so a wheel install writes only into site-packages. Do not add a
+# [tool.setuptools.data-files] table: it replaces setup.py's data_files kwarg
+# rather than merging, which silently dropped skills/optional-skills from every
+# wheel (#3415), and it installs into the interpreter prefix, which broke
+# non-root installs with Errno 13 (#4348).
 [tool.setuptools.package-data]
 elidia_cli = ["web_dist/**/*", "tui_dist/**/*", "assets/*", "scripts/install.sh", "scripts/install.ps1"]
 gateway = ["assets/**/*"]
