@@ -25,7 +25,7 @@ let
   # builds), not from prefetch-npm-deps — the two hash different inputs and
   # disagree on this lockfile.  fix-lockfiles now verifies against the build
   # for the same reason.
-  npmDepsHash = "sha256-ne+HMiaiYYJfCP5unfw9yJnF6YFP0K2LwHPZmkTxzQU=";
+  npmDepsHash = "sha256-3SEyikXRTX1lntaOCoYHB1yfuCFobGEtn/SJgvRHK7Y=";
 
   npmDeps = pkgs.fetchNpmDeps {
     inherit src;
