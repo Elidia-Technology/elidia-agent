@@ -293,13 +293,13 @@ Consequence: any codepath that said "check if this PID is alive" via `os.kill(pi
 ## Common pitfalls
 
 **Antivirus blocks `pip install` with `THESE PACKAGES DO NOT MATCH THE HASHES`.**
-Wheels **3.0.1–3.0.3** piped the `uv` installer into PowerShell (`irm … | iex`), which Kaspersky scores as `HEUR:Trojan.PowerShell.Generic` and blocks by replacing the download — so `pip` sees a hash mismatch on an intact wheel. **3.0.4** runs the saved installer as a file and CI fails the build if the piped form returns:
+Wheels **3.0.1–3.0.3** piped the `uv` installer into PowerShell (`irm … | iex`), which Kaspersky scores as `HEUR:Trojan.PowerShell.Generic` and blocks by replacing the download — so `pip` sees a hash mismatch on an intact wheel. **3.0.4** runs the saved installer as a file and CI fails the build if the piped form returns. Install the current release, **3.0.5**:
 
 ```powershell
-python -m pip install --upgrade --no-cache-dir "elidia-agent-cli>=3.0.4"
+python -m pip install --upgrade --no-cache-dir elidia-agent-cli
 ```
 
-If 3.0.4 is still blocked, your antivirus databases predate the vendor's lab verdict — on 2026-12-24 19:23 UTC Kaspersky Lab's malware analysis team reported that **no malicious software was found in the 3.0.4 wheel we submitted**, and that the 3.0.1/3.0.3 detections were false positives they will fix (a lab verdict on that one file, not a security certification). Update the databases and retry; if it persists, report it — **Submit to reanalyze** at <https://opentip.kaspersky.com/>, or **Report a false positive** in the detection notification (<https://support.kaspersky.com/1870>).
+If the download is still blocked, your antivirus databases predate the vendor's lab verdict — on 2026-12-24 19:23 UTC Kaspersky Lab's malware analysis team reported that **no malicious software was found in the 3.0.4 wheel we submitted**, and that the 3.0.1/3.0.3 detections were false positives they will fix (a lab verdict on that one file, not a security certification). Update the databases and retry; if it persists, report it — **Submit to reanalyze** at [opentip.kaspersky.com](https://opentip.kaspersky.com/), or **Report a false positive** in the detection notification ([Kaspersky KB 1870](https://support.kaspersky.com/1870)).
 
 **`elidia: command not found` right after install.**
 Open a new PowerShell window. The installer added `%LOCALAPPDATA%\elidia\bin` to User PATH, but existing shells need to be restarted to pick it up. In the meantime you can run `& "$env:LOCALAPPDATA\elidia\bin\elidia.cmd"`.

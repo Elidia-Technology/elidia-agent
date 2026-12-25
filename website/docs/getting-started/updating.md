@@ -33,20 +33,25 @@ Or manually:
 pip install --upgrade elidia-agent-cli    # or: uv pip install --upgrade elidia-agent-cli
 ```
 
-:::warning `elidia update` is broken on pip installs in 3.0.0 – 3.0.4
-Those builds run the upgrade against `elidia-agent`, a distribution name that does not exist on PyPI
-(`https://pypi.org/pypi/elidia-agent/json` returns 404), so the command exits with "Update failed" instead
-of upgrading. Until a release carrying the fix is published, use the manual command depending on how you
-installed:
+:::warning `elidia update` on pip installs — fixed in 3.0.5
+Builds 3.0.0 – 3.0.4 run the upgrade against `elidia-agent`, a distribution name that does not exist on
+PyPI (`https://pypi.org/pypi/elidia-agent/json` returns 404), so the command exits with "Update failed"
+instead of upgrading. **3.0.5 fixes it**: it upgrades `elidia-agent-cli`, and an environment created under
+the pre-rename name is replaced with a current install — the command then prints the one-line uninstall for
+the stale launcher.
+
+If you are still on 3.0.0 – 3.0.4, upgrade once by hand; `elidia update` works from then on:
 
 ```bash
-pip install --upgrade elidia-agent-cli        # pip
-uv pip install --upgrade elidia-agent-cli     # uv pip
-uv tool upgrade elidia-agent-cli              # uv tool
-pipx upgrade elidia-agent-cli                 # pipx
+pip install --upgrade elidia-agent-cli            # pip
+uv pip install --upgrade elidia-agent-cli         # uv pip
+uv tool upgrade elidia-agent-cli                  # uv tool
+pipx upgrade elidia-agent-cli                     # pipx
+uv tool install --force elidia-agent-cli          # uv tool, env created before the rename
+pipx install --force elidia-agent-cli             # pipx, env created before the rename
 ```
 
-`elidia update --check` is unaffected — it only queries PyPI.
+`elidia update --check` is unaffected in every version — it only queries PyPI.
 :::
 
 :::tip

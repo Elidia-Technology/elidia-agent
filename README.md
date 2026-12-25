@@ -70,13 +70,13 @@ Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidi
 The installer provisions `uv`, Python 3.11, Node.js 22, `ripgrep`, `ffmpeg`, and a portable Git Bash, clones the repo under `%LOCALAPPDATA%\elidia\elidia-agent`, and adds `elidia` to your User PATH — no admin rights needed. See [Windows (native, PowerShell)](docs/installation.md#windows-native-powershell) for installer options and troubleshooting.
 
 > [!WARNING]
-> **Antivirus false positives on Windows.** Wheels **3.0.1–3.0.3** executed the downloaded `uv` installer through `Invoke-Expression` (`irm … | iex`), a pattern antivirus heuristics treat as generic PowerShell malware. Kaspersky Premium flagged it as `HEUR:Trojan.PowerShell.Generic` and blocked the download, so `pip` aborted with `THESE PACKAGES DO NOT MATCH THE HASHES`. **3.0.4** downloads that installer to a file and runs it as a file instead, and CI fails the build if the pattern returns — so install 3.0.4 or newer:
+> **Antivirus false positives on Windows.** Wheels **3.0.1–3.0.3** executed the downloaded `uv` installer through `Invoke-Expression` (`irm … | iex`), a pattern antivirus heuristics treat as generic PowerShell malware. Kaspersky Premium flagged it as `HEUR:Trojan.PowerShell.Generic` and blocked the download, so `pip` aborted with `THESE PACKAGES DO NOT MATCH THE HASHES`. **3.0.4** downloads that installer to a file and runs it as a file instead, and CI fails the build if the pattern returns — so install the current release, **3.0.5**:
 >
 > ```powershell
-> python -m pip install --upgrade --no-cache-dir "elidia-agent-cli>=3.0.4"
+> python -m pip install --upgrade --no-cache-dir elidia-agent-cli
 > ```
 >
-> If 3.0.4 is still blocked, your antivirus databases are behind. Kaspersky Lab's malware analysis team
+> If the download is still blocked, your antivirus databases are behind. Kaspersky Lab's malware analysis team
 > replied in writing (2026-12-24 19:23 UTC) that **no malicious software was found in the 3.0.4 wheel we
 > submitted**, and that the 3.0.1/3.0.3 detections were **false positives** they will fix — a lab verdict on
 > that one file, not a security certification. Update the databases, then report the false
@@ -97,17 +97,21 @@ uv tool upgrade elidia-agent-cli    # uv
 pipx upgrade elidia-agent-cli       # pipx
 ```
 
-From inside the agent you can also check for a newer release without installing anything:
+From inside the agent you can also let it do the upgrade for you:
 
 ```bash
-elidia update --check
+elidia update --check    # is a newer release on PyPI?
+elidia update            # upgrade this install to it
 ```
 
 > [!NOTE]
-> `elidia update` (without `--check`) is aimed at git checkouts and
-> `elidia profile install` distributions — it pulls source and reinstalls
-> dependencies rather than going through PyPI. If you installed with
-> `pip` / `uv` / `pipx`, use the `--upgrade` command for your tool above.
+> On a `pip` / `uv` / `pipx` install, `elidia update` queries PyPI and upgrades the environment with that
+> tool — `pip install --upgrade`, `uv tool upgrade`, or `pipx upgrade`. A tool environment created before the
+> distribution was renamed to `elidia-agent-cli` is replaced rather than upgraded, and the command prints the
+> uninstall line for the stale launcher. In 3.0.0 – 3.0.4 this path targeted the old name and failed with
+> "Update failed"; the `--upgrade` command for your tool above works on every version.
+>
+> On a git checkout, `elidia update` pulls source and reinstalls dependencies instead.
 
 > [!NOTE]
 > **Android / Termux:** see the [Termux guide](docs/termux.md). On Termux, install the curated extra that skips Android-incompatible voice dependencies:

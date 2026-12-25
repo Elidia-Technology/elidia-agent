@@ -1428,11 +1428,15 @@ Pulls the latest `elidia-agent` code and reinstalls dependencies in your venv, t
 
 **pip installs:** `elidia update` detects pip-based installations automatically — it queries PyPI for the latest release and runs `pip install --upgrade elidia-agent-cli` instead of `git pull`. PyPI releases track tagged versions (major/minor releases), not every commit on `master`. Use `--check` to see if a newer PyPI release is available without installing.
 
-> **Known defect in 3.0.0 – 3.0.4:** those builds target `elidia-agent` instead of `elidia-agent-cli` on the
-> pip / uv / pipx paths (`https://pypi.org/pypi/elidia-agent/json` → 404), so `elidia update` on a pip install
-> fails with "Update failed". Until a release with the fix ships, run the upgrade yourself:
-> `pip install --upgrade elidia-agent-cli` (or `uv pip install --upgrade elidia-agent-cli`,
-> `uv tool upgrade elidia-agent-cli`, `pipx upgrade elidia-agent-cli`). `--check` is unaffected.
+> **Known defect in 3.0.0 – 3.0.4, fixed in 3.0.5:** those builds target `elidia-agent` instead of
+> `elidia-agent-cli` on the pip / uv / pipx paths (`https://pypi.org/pypi/elidia-agent/json` → 404), so
+> `elidia update` on a pip install fails with "Update failed". 3.0.5 upgrades `elidia-agent-cli`, and when the
+> install came from an environment created before the rename it replaces that environment instead (then prints
+> the `uv tool uninstall` / `pipx uninstall` command for the stale launcher). On 3.0.0 – 3.0.4, upgrade once by
+> hand: `pip install --upgrade elidia-agent-cli` (or `uv pip install --upgrade elidia-agent-cli`,
+> `uv tool upgrade elidia-agent-cli`, `pipx upgrade elidia-agent-cli`; for an environment created before the
+> rename use `uv tool install --force elidia-agent-cli` / `pipx install --force elidia-agent-cli`).
+> `--check` is unaffected in every version.
 
 | Option | Description |
 |--------|-------------|

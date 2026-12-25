@@ -33,6 +33,23 @@ elidia update            # 执行 pip install --upgrade elidia-agent-cli
 pip install --upgrade elidia-agent-cli    # 或：uv pip install --upgrade elidia-agent-cli
 ```
 
+:::warning pip 安装方式的 `elidia update` — 已在 3.0.5 修复
+3.0.0 – 3.0.4 会针对 `elidia-agent` 执行升级，而 PyPI 上并不存在这个发行版名（`https://pypi.org/pypi/elidia-agent/json` 返回 404），因此该命令只会以 "Update failed" 退出，而不会升级。**3.0.5 已修复**：它会升级 `elidia-agent-cli`，并把改名之前创建的环境替换为当前安装 —— 命令随后会打印一行卸载旧启动器的命令。
+
+如果你仍在使用 3.0.0 – 3.0.4，请先手动升级一次；之后 `elidia update` 即可正常工作：
+
+```bash
+pip install --upgrade elidia-agent-cli            # pip
+uv pip install --upgrade elidia-agent-cli         # uv pip
+uv tool upgrade elidia-agent-cli                  # uv tool
+pipx upgrade elidia-agent-cli                     # pipx
+uv tool install --force elidia-agent-cli          # uv tool，改名之前创建的环境
+pipx install --force elidia-agent-cli             # pipx，改名之前创建的环境
+```
+
+任何版本下 `elidia update --check` 都不受影响 —— 它只查询 PyPI。
+:::
+
 :::tip
 `elidia update` 会自动检测新的配置选项并提示你添加。如果跳过了该提示，可手动运行 `elidia config check` 查看缺失的选项，再运行 `elidia config migrate` 以交互方式添加。
 :::

@@ -190,15 +190,15 @@ The installer handles this automatically — if you see this error during manual
 
 The wheel bundles `elidia_cli/scripts/install.ps1`. Wheels **3.0.1–3.0.3** downloaded the `uv` installer and piped it into PowerShell (`irm … | iex`), which heuristics classify as generic PowerShell malware — so the endpoint product replaced the download mid-transfer and pip correctly rejected the hash. The hash mismatch is the symptom, not a corrupted package.
 
-**Solution:** install **3.0.4 or newer**, which saves the installer to a file and runs it as a file, and which CI enforces:
+**Solution:** install the current release, **3.0.5** (the fix landed in 3.0.4 — the installer is saved to a file and run as a file, which CI enforces):
 
 ```powershell
-python -m pip install --upgrade --no-cache-dir "elidia-agent-cli>=3.0.4"
+python -m pip install --upgrade --no-cache-dir elidia-agent-cli
 ```
 
 **Vendor verdict (2026-12-24 19:23 UTC):** Kaspersky Lab's malware analysis team replied to our OpenTIP report on the 3.0.4 wheel: *"No malicious software was found in the attached files from 3.0.4. Sorry, it was a false detection on 3.0.1 and 3.0.3. It will be fixed."* That is a lab verdict on the one file we submitted — not a security certification of the product — and it says the 3.0.1/3.0.3 signatures are scheduled for removal.
 
-If 3.0.4 is still blocked, your antivirus databases predate that fix — update them and retry. If it persists, report it again — press **Submit to reanalyze** at <https://opentip.kaspersky.com/>, or use **Report a false positive** in the app's detection notification (KB: <https://support.kaspersky.com/1870>).
+If the download is still blocked, your antivirus databases predate that fix — update them and retry. If it persists, report it again — press **Submit to reanalyze** at [opentip.kaspersky.com](https://opentip.kaspersky.com/), or use **Report a false positive** in the app's detection notification (KB: [Kaspersky KB 1870](https://support.kaspersky.com/1870)).
 
 #### Terminal commands say `node: command not found` (or `nvm`, `pyenv`, `asdf`, …)
 

@@ -57,19 +57,19 @@ a *symptom*, not a corrupted package.
 
 ### Fix
 
-1. Install **3.0.4 or newer**. It downloads the uv installer to a file and
-   runs that file, so nothing is piped into an interpreter:
+1. Install **3.0.5** (the current release). It downloads the uv installer to a
+   file and runs that file, so nothing is piped into an interpreter:
 
    ```powershell
-   python -m pip install --upgrade --no-cache-dir "elidia-agent-cli>=3.0.4"
+   python -m pip install --upgrade --no-cache-dir elidia-agent-cli
    ```
 
    CI enforces this: `tests/elidia_cli/test_install_scripts_no_pipe_to_interpreter.py`
    fails the build if `iex`, `irm`, `Invoke-Expression` or
    `Invoke-RestMethod` reappears in a shipped `.ps1`.
 
-2. If 3.0.4 is *still* blocked, the local antivirus databases are behind the
-   vendor's lab verdict. Kaspersky Lab's malware analysis team replied on
+2. If the download is *still* blocked, the local antivirus databases are behind
+   the vendor's lab verdict. Kaspersky Lab's malware analysis team replied on
    2026-12-24 19:23 UTC (OpenTIP query `5b36153e…5612729`, the SHA-256 of the
    3.0.4 wheel):
 
@@ -101,9 +101,9 @@ python -m pip show elidia-agent-cli | Select-String Version
 elidia --version
 ```
 
-Both must report `3.0.4` or newer. If `pip show` still reports an older
-version, the install did not complete — see the hash-mismatch cause above
-rather than retrying blindly.
+Both must report the version you installed — `3.0.5` is current. If `pip show`
+still reports an older version, the install did not complete — see the
+hash-mismatch cause above rather than retrying blindly.
 
 ---
 
