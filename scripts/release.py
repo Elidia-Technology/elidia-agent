@@ -1456,6 +1456,51 @@ def git_result(*args, cwd=None):
     )
 
 
+def _release_build_blockers() -> list[str]:
+    """Return working-tree entries that would leak into the release artifacts.
+
+    ``--publish`` builds the wheel and sdist in this tree and attaches them to
+    the GitHub release, so whatever is uncommitted at that moment is packaged
+    and shipped — the artifacts would not match the commit that gets tagged.
+    Requiring a clean tree makes the build input the tagged tree.
+
+    Ignored paths do not appear in ``git status`` at all, and the script's own
+    outputs are filtered out explicitly: ``dist/`` (ignored by
+    ``dist/.gitignore``) and ``.release_notes.md`` (ignored by the root
+    ``.gitignore``) are produced by this run, not inputs to it.
+    """
+    result = git_result("status", "--porcelain")
+    if result.returncode != 0:
+        return [f"git status failed: {result.stderr.strip() or 'no output'}"]
+    blockers: list[str] = []
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        # Porcelain: two status columns, a space, then the path. Rename
+        # entries read "old -> new" and both sides matter.
+        paths = [part.strip() for part in line[3:].split("->")]
+        if all(p.startswith("dist/") or p == ".release_notes.md" for p in paths):
+            continue
+        blockers.append(line.rstrip())
+    return blockers
+
+
+def _refuse_if_tree_dirty(stage: str) -> bool:
+    """Print why a dirty tree blocks a publish. Returns True when it is blocked."""
+    blockers = _release_build_blockers()
+    if not blockers:
+        return False
+    print(f"  ✗ Refusing to publish ({stage}): the working tree is not clean.")
+    for line in blockers[:20]:
+        print(f"    {line}")
+    if len(blockers) > 20:
+        print(f"    ... and {len(blockers) - 20} more")
+    print("    The wheel and sdist are built from this tree and attached to the")
+    print("    GitHub release, so an uncommitted change would ship inside them.")
+    print("    Commit or stash these paths, then re-run.")
+    return True
+
+
 _SEMVER_TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 _CALVER_TAG_RE = re.compile(r"^v20\d\d\.\d+\.\d+")
 
@@ -2186,6 +2231,13 @@ def main():
         print("  Publishing release...")
         print(f"{'='*60}")
 
+        # The artifacts built below come from this tree and are attached to the
+        # release, so an uncommitted change would ship in them. Check before the
+        # bump so nothing is committed when the tree is already dirty, and again
+        # right before the build in case the bump left a manifest unstaged.
+        if _refuse_if_tree_dirty("before the version bump"):
+            return
+
         # Update version files
         if args.bump:
             update_version_files(new_version, calver_date)
@@ -2227,6 +2279,9 @@ def main():
         # with nothing published, instead of leaving a pushed tag with no
         # GitHub release. Semver names let downstream packagers (e.g. Homebrew)
         # target the artifacts without relying on CalVer tag names.
+        if _refuse_if_tree_dirty("before building the artifacts"):
+            return
+
         artifacts = build_release_artifacts(new_version)
         if artifacts:
             print("  ✓ Built release artifacts:")
