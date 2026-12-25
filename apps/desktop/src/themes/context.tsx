@@ -142,8 +142,13 @@ function deriveTheme(skinName: string, mode: 'light' | 'dark'): DesktopTheme {
  * Some palettes intentionally keep a bright background even when
  * `mode === 'dark'`, so we shouldn't apply the `.dark` class. Decide from
  * the actual background luminance.
+ *
+ * This is the mode the UI really renders in: it drives `color-scheme`, the
+ * `.dark` class and every `--ui-*` token that is defined per mode, so anything
+ * painting its own surface (shiki themes, the code card) must follow it rather
+ * than the requested mode.
  */
-function renderedModeFor(colors: DesktopThemeColors, mode: 'light' | 'dark'): 'light' | 'dark' {
+export function renderedModeFor(colors: DesktopThemeColors, mode: 'light' | 'dark'): 'light' | 'dark' {
   const rgb = hexToRgb(colors.background)
 
   if (!rgb) {
@@ -250,6 +255,7 @@ interface ThemeContextValue {
   themeName: string
   mode: ThemeMode
   resolvedMode: 'light' | 'dark'
+  renderedMode: 'light' | 'dark'
   availableThemes: Array<{ name: string; label: string; description: string }>
   setTheme: (name: string) => void
   setMode: (mode: ThemeMode) => void
@@ -262,6 +268,7 @@ const ThemeContext = createContext<ThemeContextValue>({
   themeName: DEFAULT_SKIN_NAME,
   mode: 'light',
   resolvedMode: 'light',
+  renderedMode: 'light',
   availableThemes: SKIN_LIST,
   setTheme: () => {},
   setMode: () => {}
@@ -279,6 +286,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   const resolvedMode = resolveMode(mode, systemDark)
   const activeTheme = useMemo(() => deriveTheme(themeName, resolvedMode), [themeName, resolvedMode])
+  const renderedMode = useMemo(() => renderedModeFor(activeTheme.colors, resolvedMode), [activeTheme, resolvedMode])
 
   useEffect(() => applyTheme(activeTheme, resolvedMode), [activeTheme, resolvedMode])
 
@@ -319,8 +327,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [resolvedMode, setMode])
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme: activeTheme, themeName, mode, resolvedMode, availableThemes: SKIN_LIST, setTheme, setMode }),
-    [activeTheme, themeName, mode, resolvedMode, setTheme, setMode]
+    () => ({ theme: activeTheme, themeName, mode, resolvedMode, renderedMode, availableThemes: SKIN_LIST, setTheme, setMode }),
+    [activeTheme, themeName, mode, resolvedMode, renderedMode, setTheme, setMode]
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

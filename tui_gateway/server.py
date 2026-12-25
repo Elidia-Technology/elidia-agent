@@ -3512,11 +3512,41 @@ def _(rid, params: dict) -> dict:
     return _ok(rid, {"session_id": new_sid, "title": title, "parent": old_key})
 
 
+def _read_pending_steer(agent) -> "str | None":
+    """Return the agent's stashed /steer text WITHOUT consuming it.
+
+    A steer is only a stash until the agent loop drains it at its next tool
+    batch (``run_agent.py`` ``_drain_pending_steer``), and a hard interrupt
+    deliberately discards whatever is still stashed — "the steer was meant for
+    the next tool-call iteration, which will no longer happen". The client told
+    the user the text was delivered, so the interrupt response hands it back
+    for re-delivery instead of losing it. Mirrors the drain's locking so a
+    concurrent ``steer()`` cannot tear the read; returns None when nothing is
+    pending or the agent exposes no such slot.
+    """
+    if agent is None:
+        return None
+    lock = getattr(agent, "_pending_steer_lock", None)
+    try:
+        if lock is not None:
+            with lock:
+                text = getattr(agent, "_pending_steer", None)
+        else:
+            text = getattr(agent, "_pending_steer", None)
+    except Exception:
+        return None
+
+    return text if isinstance(text, str) and text.strip() else None
+
+
 @method("session.interrupt")
 def _(rid, params: dict) -> dict:
     session, err = _sess(params, rid)
     if err:
         return err
+    # Read the pending steer BEFORE interrupt(): the hard stop clears the slot,
+    # and the text would then be gone with no way for the client to recover it.
+    pending_steer = _read_pending_steer(session.get("agent"))
     if hasattr(session["agent"], "interrupt"):
         session["agent"].interrupt()
     # Scope the pending-prompt release to THIS session.  A global
@@ -3530,7 +3560,7 @@ def _(rid, params: dict) -> dict:
         resolve_gateway_approval(session["session_key"], "deny", resolve_all=True)
     except Exception:
         pass
-    return _ok(rid, {"status": "interrupted"})
+    return _ok(rid, {"status": "interrupted", "pending_steer": pending_steer})
 
 
 # ── Delegation: subagent tree observability + controls ───────────────
@@ -4019,6 +4049,7 @@ def _run_prompt_submit(rid, sid: str, session: dict, text: Any) -> None:
         approval_token = None
         session_tokens = []
         goal_followup = None  # set by the post-turn goal hook below
+        steer_followup = None  # a steer that arrived after the last tool batch
         try:
             from tools.approval import (
                 reset_current_session_key,
@@ -4185,6 +4216,15 @@ def _run_prompt_submit(rid, sid: str, session: dict, text: Any) -> None:
                     if result.get("interrupted")
                     else "error" if result.get("error") else "complete"
                 )
+                # A /steer that landed after the final assistant turn had no
+                # tool batch left to ride on, so conversation_loop hands it back
+                # here instead of dropping it. Deliver it as the next user turn
+                # once this one releases session["running"] (same pattern as the
+                # goal continuation below) — otherwise a mid-turn message from
+                # the desktop would be silently lost.
+                leftover_steer = result.get("pending_steer")
+                if isinstance(leftover_steer, str) and leftover_steer.strip():
+                    steer_followup = leftover_steer.strip()
                 # When the backend produced no visible response AND reported a
                 # real error (e.g. invalid model slug → provider 4xx), surface
                 # that error as the visible text instead of shipping an empty
@@ -4361,7 +4401,46 @@ def _run_prompt_submit(rid, sid: str, session: dict, text: Any) -> None:
         # guard. A real user prompt that races us wins because
         # prompt.submit sets running=True under the history_lock and
         # we check that guard before re-firing.
-        if goal_followup:
+        # Deliver a steer that arrived too late for this turn's last tool batch.
+        # It has to run AFTER the finally above released session["running"], and
+        # a real user prompt that raced us wins the slot: in that case the steer
+        # is re-injected into the turn that is now running instead of being
+        # dropped. A steer chained here also supersedes the goal continuation —
+        # the user's own text comes first.
+        if steer_followup:
+            with session["history_lock"]:
+                slot_held = bool(session.get("running"))
+                if not slot_held:
+                    session["running"] = True
+
+            if slot_held:
+                # Another turn took the slot while this one was finishing.
+                # AIAgent.steer() is thread-safe and stashes the text for that
+                # turn's next drain point, so the message is still delivered —
+                # it just rides on the newer turn instead of opening one.
+                try:
+                    agent.steer(steer_followup)
+                except Exception as _steer_exc:
+                    print(
+                        f"[tui_gateway] late steer re-inject failed: "
+                        f"{type(_steer_exc).__name__}: {_steer_exc}",
+                        file=sys.stderr,
+                    )
+            else:
+                try:
+                    # No message.start here: _run_prompt_submit emits it for
+                    # every turn it opens, so emitting first would hand the
+                    # client two starts for one message.
+                    _run_prompt_submit(rid, sid, session, steer_followup)
+                except Exception as _steer_dispatch_exc:
+                    print(
+                        f"[tui_gateway] late steer dispatch failed: "
+                        f"{type(_steer_dispatch_exc).__name__}: {_steer_dispatch_exc}",
+                        file=sys.stderr,
+                    )
+                    with session["history_lock"]:
+                        session["running"] = False
+        elif goal_followup:
             with session["history_lock"]:
                 if session.get("running"):
                     # User already sent something — their turn wins,

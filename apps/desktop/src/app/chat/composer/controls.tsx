@@ -22,6 +22,16 @@ export const PRIMARY_ICON_BTN = cn(
   'disabled:bg-foreground/30 disabled:text-background disabled:opacity-100'
 )
 
+/** What the primary button does right now — mirrors `store/busy-input`. */
+export type BusyAction = 'interrupt' | 'queue' | 'steer' | 'stop'
+
+const BUSY_ACTION_LABELS: Record<BusyAction, string> = {
+  interrupt: 'Stop this turn and send now',
+  queue: 'Queue message',
+  steer: 'Send to the running turn',
+  stop: 'Stop'
+}
+
 interface ConversationProps {
   active: boolean
   level: number
@@ -45,7 +55,7 @@ export function ComposerControls({
   onDictate
 }: {
   busy: boolean
-  busyAction: 'queue' | 'stop'
+  busyAction: BusyAction
   canSubmit: boolean
   conversation: ConversationProps
   disabled: boolean
@@ -80,17 +90,19 @@ export function ComposerControls({
         </Button>
       ) : (
         <Button
-          aria-label={busy ? (busyAction === 'queue' ? 'Queue message' : 'Stop') : 'Send'}
+          aria-label={busy ? BUSY_ACTION_LABELS[busyAction] : 'Send'}
           className={PRIMARY_ICON_BTN}
           disabled={disabled || !canSubmit}
-          title={busy ? (busyAction === 'queue' ? 'Queue message' : 'Stop') : 'Send'}
+          title={busy ? BUSY_ACTION_LABELS[busyAction] : 'Send'}
           type="submit"
         >
           {busy ? (
             busyAction === 'queue' ? (
               <Layers3 size={16} />
-            ) : (
+            ) : busyAction === 'stop' ? (
               <span className="block size-3 rounded-[0.1875rem] bg-current" />
+            ) : (
+              <Codicon name="arrow-up" size="1rem" />
             )
           ) : (
             <Codicon name="arrow-up" size="1rem" />

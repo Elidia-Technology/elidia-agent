@@ -1,7 +1,7 @@
 {
   "name": "@elidia/bootstrap-installer",
   "private": true,
-  "version": "3.0.5",
+  "version": "3.0.6",
   "description": "Elidia Setup — signed installer that drives scripts/install.ps1 with a polished native UI.",
   "type": "module",
   "scripts": {

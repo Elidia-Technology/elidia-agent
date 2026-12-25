@@ -19,6 +19,7 @@ import {
 } from '@/lib/desktop-slash-commands'
 import { triggerHaptic } from '@/lib/haptics'
 import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
+import { submitWhenSessionReleases } from '@/lib/retry-on-busy'
 import { setSessionYolo } from '@/lib/yolo-session'
 import {
   $composerAttachments,
@@ -325,11 +326,15 @@ export function usePromptActions({
         seedOptimistic(sessionId)
       }
 
+      const targetSessionId = sessionId
+
       try {
-        await syncImageAttachmentsForSubmit(sessionId, attachments, {
+        await syncImageAttachmentsForSubmit(targetSessionId, attachments, {
           updateComposerAttachments: usingComposerAttachments
         })
-        await requestGateway('prompt.submit', { session_id: sessionId, text })
+        await submitWhenSessionReleases(() =>
+          requestGateway('prompt.submit', { session_id: targetSessionId, text })
+        )
 
         if (usingComposerAttachments) {
           clearComposerAttachments()
@@ -591,7 +596,7 @@ export function usePromptActions({
     [sttEnabled]
   )
 
-  const cancelRun = useCallback(async () => {
+  const cancelRun = useCallback(async (): Promise<string | null> => {
     const sessionId = activeSessionId || activeSessionIdRef.current
 
     busyRef.current = false
@@ -614,7 +619,7 @@ export function usePromptActions({
     if (!sessionId) {
       setMessages(finalizeMessages($messages.get()))
 
-      return
+      return null
     }
 
     updateSessionState(sessionId, state => {
@@ -646,9 +651,15 @@ export function usePromptActions({
     })
 
     try {
-      await requestGateway('session.interrupt', { session_id: sessionId })
+      // A steer only lives in the agent's pending slot, which interrupt()
+      // clears, so the gateway hands back whatever it was about to drop.
+      const result = await requestGateway<{ pending_steer?: unknown }>('session.interrupt', { session_id: sessionId })
+
+      return typeof result?.pending_steer === 'string' && result.pending_steer.trim() ? result.pending_steer : null
     } catch (err) {
       notifyError(err, 'Stop failed')
+
+      return null
     }
   }, [activeSessionId, activeSessionIdRef, busyRef, requestGateway, updateSessionState])
 

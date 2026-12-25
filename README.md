@@ -243,7 +243,7 @@ Contributions are welcome — see the [Contributing Guide](docs/contributing.md)
 
 ---
 > [!Note]
-> **Antivirus false positives on Windows.** Wheels **3.0.1–3.0.3** executed the downloaded `uv` installer through `Invoke-Expression` (`irm … | iex`), a pattern antivirus heuristics treat as generic PowerShell malware. Kaspersky Premium flagged it as `HEUR:Trojan.PowerShell.Generic` and blocked the download, so `pip` aborted with `THESE PACKAGES DO NOT MATCH THE HASHES`. **3.0.4** downloads that installer to a file and runs it as a file instead, and CI fails the build if the pattern returns — so install the current release, **3.0.5**:
+> **Antivirus false positives on Windows.** Wheels **3.0.1–3.0.3** executed the downloaded `uv` installer through `Invoke-Expression` (`irm … | iex`), a pattern antivirus heuristics treat as generic PowerShell malware. Kaspersky Premium flagged it as `HEUR:Trojan.PowerShell.Generic` and blocked the download, so `pip` aborted with `THESE PACKAGES DO NOT MATCH THE HASHES`. **3.0.4** downloads that installer to a file and runs it as a file instead, and CI fails the build if the pattern returns — so install the current release, **3.0.6**:
 >
 > ```powershell
 > python -m pip install --upgrade --no-cache-dir elidia-agent-cli

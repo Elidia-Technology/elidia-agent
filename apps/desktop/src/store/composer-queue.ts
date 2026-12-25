@@ -80,7 +80,8 @@ export const getQueuedPrompts = (key: string | null | undefined): QueuedPromptEn
 
 export const enqueueQueuedPrompt = (
   key: string | null | undefined,
-  payload: { text: string; attachments: ComposerAttachment[] }
+  payload: { text: string; attachments: ComposerAttachment[] },
+  options: { front?: boolean } = {}
 ): null | QueuedPromptEntry => {
   const sid = sidOf(key)
 
@@ -95,7 +96,10 @@ export const enqueueQueuedPrompt = (
     queuedAt: Date.now()
   }
 
-  writeSession(sid, [...queueFor(sid), entry])
+  // `front` is used by the interrupt delivery mode: the message the user just
+  // sent outranks anything that was already waiting, so it must be the head the
+  // settle handler drains next.
+  writeSession(sid, options.front ? [entry, ...queueFor(sid)] : [...queueFor(sid), entry])
 
   return entry
 }
@@ -191,6 +195,14 @@ export const clearQueuedPrompts = (key: string | null | undefined) => {
 
 /** Inputs to {@link shouldAutoDrainOnSettle}, captured at a `busy` transition. */
 export interface AutoDrainSettleInput {
+  /**
+   * The head of the queue was parked by the `interrupt` delivery mode, i.e. the
+   * user's message is waiting for the turn it cancelled to release. Such a head
+   * is sent as soon as the session is idle, even when no true→false edge is
+   * observed — the composer can read `busy` from a render taken before the turn
+   * settled, and without this the parked message would wait for a manual send.
+   */
+  headParked?: boolean
   wasBusy: boolean
   isBusy: boolean
   queueLength: number
@@ -208,19 +220,25 @@ export interface AutoDrainSettleInput {
  * agent kept running. An explicit interrupt means stop — the queued turns are
  * preserved and the user resumes them deliberately (Cmd/Ctrl+K, Enter, or the
  * per-row "send now" arrow).
+ *
+ * A parked head is the one exception to the edge requirement: it is a message
+ * the user already sent (via interrupt mode), so it must go out once the
+ * session is idle. It is still suppressed by an explicit Stop.
  */
 export const shouldAutoDrainOnSettle = (params: AutoDrainSettleInput): boolean => {
-  const { isBusy, queueLength, userInterrupted, wasBusy } = params
+  const { headParked, isBusy, queueLength, userInterrupted, wasBusy } = params
 
-  // Only react to a true → false transition; ignore steady state and entry.
-  if (isBusy || !wasBusy) {
+  // A running session can take nothing right now.
+  if (isBusy || queueLength === 0) {
     return false
   }
 
-  // An explicit Stop suppresses exactly one auto-drain.
+  // An explicit Stop suppresses exactly one auto-drain, parked head or not.
   if (userInterrupted) {
     return false
   }
 
-  return queueLength > 0
+  // Otherwise only react to a true → false transition; a parked head does not
+  // need one.
+  return wasBusy || Boolean(headParked)
 }

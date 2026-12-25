@@ -31,7 +31,7 @@ restarting the agent or losing the conversation.
 
 **Switch models.** Send `/model` (and `/model <name>`) in the chat — the agent
 answers with the model and provider in use, or switches. The `Elidia: Select
-Model` command cannot list the agent's models in 3.0.5 (it asks the session list
+Model` command cannot list the agent's models in 3.0.x (it asks the session list
 instead of the model state the agent reports), so it answers "the adapter
 reported no models for this session"; a native picker lands in 3.1.0.
 
@@ -64,7 +64,7 @@ window closes.
 | `Elidia: Open Chat` | `Ctrl+Alt+E` / `Cmd+Alt+E` | Opens the chat panel |
 | `Elidia: Explain Selection` | right-click | Explains the selected code |
 | `Elidia: Fix Selection` | right-click | Finds and fixes a problem in it |
-| `Elidia: Select Model` | — | Lists the models the agent offers and switches. Not functional in 3.0.5 — it reads the session list instead of the model state the agent reports, so it answers "no models for this session"; use `/model` in the chat until 3.1.0 |
+| `Elidia: Select Model` | — | Lists the models the agent offers and switches. Not functional in 3.0.x — it reads the session list instead of the model state the agent reports, so it answers "no models for this session"; use `/model` in the chat until 3.1.0 |
 | `Elidia: Cancel Current Turn` | — | Stops what the agent is doing |
 | `Elidia: Restart Agent` | — | Restarts the agent process |
 | `Elidia: Show Log` | — | Opens the Elidia output channel |

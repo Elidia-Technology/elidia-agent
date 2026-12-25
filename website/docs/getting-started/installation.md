@@ -49,7 +49,7 @@ The installer also sets `ELIDIA_GIT_BASH_PATH` to the located `bash.exe` so Elid
 
 :::warning Antivirus blocks the install
 
-If `pip install elidia-agent-cli` aborts with `THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE`, your antivirus replaced the download mid-transfer. Wheels **3.0.1–3.0.3** ran the `uv` installer through `Invoke-Expression` (`irm … | iex`), a pattern heuristics score as generic PowerShell malware — Kaspersky Premium reported `HEUR:Trojan.PowerShell.Generic`. **3.0.4** saves the installer to a file and runs it as a file, and CI fails the build if the piped form returns. Install the current release, **3.0.5**:
+If `pip install elidia-agent-cli` aborts with `THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE`, your antivirus replaced the download mid-transfer. Wheels **3.0.1–3.0.3** ran the `uv` installer through `Invoke-Expression` (`irm … | iex`), a pattern heuristics score as generic PowerShell malware — Kaspersky Premium reported `HEUR:Trojan.PowerShell.Generic`. **3.0.4** saves the installer to a file and runs it as a file, and CI fails the build if the piped form returns. Install the current release, **3.0.6**:
 
 ```powershell
 python -m pip install --upgrade --no-cache-dir elidia-agent-cli

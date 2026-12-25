@@ -12,10 +12,11 @@ import { Streamdown } from 'streamdown'
 
 import { ELIDIA_PATHS_MIME } from '@/app/chat/hooks/use-composer-actions'
 import { useMermaidPlugin } from '@/lib/mermaid'
+import { shikiThemeFor } from '@/lib/shiki-theme'
 import { cn } from '@/lib/utils'
 import type { PreviewTarget } from '@/store/preview'
+import { useTheme } from '@/themes'
 
-const SHIKI_THEME = { dark: 'github-dark-default', light: 'github-light-default' } as const
 const TEXT_PREVIEW_MAX_BYTES = 512 * 1024
 
 type EmptyStateTone = 'neutral' | 'warning'
@@ -241,6 +242,7 @@ function tagged<T extends keyof typeof MD_TAG_CLASSES>(Tag: T) {
 
 function MarkdownCode({ className, children, ...props }: ComponentProps<'code'>) {
   const language = /language-([^\s]+)/.exec(className || '')?.[1]
+  const { renderedMode } = useTheme()
 
   if (!language) {
     return (
@@ -257,16 +259,17 @@ function MarkdownCode({ className, children, ...props }: ComponentProps<'code'>)
   }
 
   const source = String(children).replace(/\n$/, '')
+  const theme = shikiThemeFor(renderedMode)
 
   const highlighted = (
     <ShikiHighlighter
       addDefaultStyles={false}
       as="div"
-      defaultColor="light-dark()"
       delay={80}
+      key={theme}
       language={language}
       showLanguage={false}
-      theme={SHIKI_THEME}
+      theme={theme}
     >
       {source}
     </ShikiHighlighter>
@@ -381,6 +384,8 @@ function startLineDrag(event: ReactDragEvent<HTMLElement>, filePath: string, { e
 
 function SourceView({ filePath, language, text }: { filePath: string; language: string; text: string }) {
   const lineCount = useMemo(() => Math.max(1, text.split('\n').length), [text])
+  const { renderedMode } = useTheme()
+  const theme = shikiThemeFor(renderedMode)
   const [selection, setSelection] = useState<LineSelection | null>(null)
   const inSelection = (line: number) => selection != null && line >= selection.start && line <= selection.end
 
@@ -405,7 +410,7 @@ function SourceView({ filePath, language, text }: { filePath: string; language: 
   }
 
   return (
-    <div className="grid min-w-max grid-cols-[auto_minmax(0,1fr)] font-mono text-xs leading-relaxed">
+    <div className="grid w-max min-w-full grid-cols-[auto_minmax(0,1fr)] bg-(--ui-code-surface) font-mono text-xs leading-relaxed">
       <div className="select-none py-3 text-right text-muted-foreground/55">
         {Array.from({ length: lineCount }, (_, index) => {
           const line = index + 1
@@ -444,11 +449,11 @@ function SourceView({ filePath, language, text }: { filePath: string; language: 
         <ShikiHighlighter
           addDefaultStyles={false}
           as="div"
-          defaultColor="light-dark()"
           delay={80}
+          key={theme}
           language={language || 'text'}
           showLanguage={false}
-          theme={SHIKI_THEME}
+          theme={theme}
         >
           {text}
         </ShikiHighlighter>

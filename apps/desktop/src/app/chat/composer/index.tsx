@@ -19,8 +19,16 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { useResizeObserver } from '@/hooks/use-resize-observer'
 import { chatMessageText } from '@/lib/chat-messages'
 import { DATA_IMAGE_URL_RE } from '@/lib/embedded-images'
+import { isGatewayRpcError, isUndeliveredError } from '@/lib/gateway-errors'
 import { triggerHaptic } from '@/lib/haptics'
 import { cn } from '@/lib/utils'
+import {
+  $busyInputMode,
+  BUSY_DELIVERY_NOTICES,
+  createDeliveryLatch,
+  planBusyDelivery,
+  recoveredSteerText
+} from '@/store/busy-input'
 import {
   $composerAttachments,
   clearComposerAttachments,
@@ -111,6 +119,7 @@ export function ChatBar({
   const draft = useAuiState(s => s.composer.text)
   const attachments = useStore($composerAttachments)
   const queuedPromptsBySession = useStore($queuedPromptsBySession)
+  const busyInputMode = useStore($busyInputMode)
   const scrolledUp = useStore($threadScrolledUp)
   const activeQueueSessionKey = queueSessionKey || sessionId || null
 
@@ -131,6 +140,18 @@ export function ChatBar({
   // firing the head of the queue. The queue is preserved; the user resumes
   // it deliberately via Cmd/Ctrl+K, Enter, or the per-row "send now" arrow.
   const userInterruptedRef = useRef(false)
+  // Ids parked at the front of the queue by the `interrupt` delivery mode. They
+  // must go out on the settle that follows, even if the composer's `busy` value
+  // was already stale when they were parked (no true→false edge is observed
+  // then). In-memory only: a parked message must never auto-send after a reload.
+  const parkedQueuedIdsRef = useRef<Set<string>>(new Set())
+  // A steer is an in-flight RPC: the draft stays in the composer until the
+  // gateway acknowledges it, so a second Enter or a double-click would fire a
+  // second steer with the same text — and the agent concatenates steers with
+  // newlines, so the model would read the message twice. The latch keeps the
+  // busy submit path single-flight; the draft is untouched, so the second press
+  // simply waits for the first delivery to resolve.
+  const deliveryLatchRef = useRef(createDeliveryLatch())
   const urlInputRef = useRef<HTMLInputElement | null>(null)
 
   const [urlOpen, setUrlOpen] = useState(false)
@@ -141,6 +162,8 @@ export function ChatBar({
   const [dragActive, setDragActive] = useState(false)
   const [queueEdit, setQueueEdit] = useState<QueueEditState | null>(null)
   const [focusRequestId, setFocusRequestId] = useState(0)
+  const [busyNotice, setBusyNotice] = useState<null | string>(null)
+  const busyNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dragDepthRef = useRef(0)
   const lastSpokenIdRef = useRef<string | null>(null)
 
@@ -153,7 +176,17 @@ export function ChatBar({
   const hasComposerPayload = draft.trim().length > 0 || attachments.length > 0
   const canSubmit = busy || hasComposerPayload
   const editingQueuedPrompt = queueEdit ? (queuedPrompts.find(entry => entry.id === queueEdit.entryId) ?? null) : null
-  const busyAction = busy && hasComposerPayload ? 'queue' : 'stop'
+  // While a turn runs, the primary button's job depends on the delivery mode:
+  // steer into the turn, interrupt then send, or queue (see store/busy-input).
+
+  const busyAction = busy && hasComposerPayload
+    ? planBusyDelivery({
+        hasAttachments: attachments.length > 0,
+        hasSession: Boolean(sessionId),
+        mode: busyInputMode
+      }).action
+    : 'stop'
+
   const showHelpHint = draft === '?'
 
   const gatewayState = useStore($gatewayState)
@@ -848,6 +881,145 @@ export function ChatBar({
     return true
   }, [activeQueueSessionKey, attachments, clearDraft, draft])
 
+  const showBusyNotice = useCallback((message: string) => {
+    if (busyNoticeTimerRef.current) {
+      clearTimeout(busyNoticeTimerRef.current)
+    }
+
+    setBusyNotice(message)
+    busyNoticeTimerRef.current = setTimeout(() => {
+      busyNoticeTimerRef.current = null
+      setBusyNotice(null)
+    }, 6000)
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (busyNoticeTimerRef.current) {
+        clearTimeout(busyNoticeTimerRef.current)
+      }
+    },
+    []
+  )
+
+  // A hard stop discards a steer that had not reached the model yet (that is
+  // the agent's documented interrupt semantics), so the gateway hands the text
+  // back on `session.interrupt`. Re-queue it: the queue is durable, and Stop
+  // deliberately suppresses the auto-drain, so the user sends it on demand
+  // rather than discovering later that text they were told was delivered never
+  // arrived.
+  const restoreInterruptedSteer = useCallback(
+    (recovered: unknown) => {
+      const text = recoveredSteerText(recovered)
+
+      if (!text) {
+        return
+      }
+
+      if (enqueueQueuedPrompt(activeQueueSessionKey, { text, attachments: [] })) {
+        showBusyNotice(BUSY_DELIVERY_NOTICES.steerRestored)
+      }
+    },
+    [activeQueueSessionKey, showBusyNotice]
+  )
+
+  // A message typed while a turn runs is *delivered* through the channel the
+  // user's `display.busy_input_mode` selects; when it executes stays the
+  // runtime's decision. Every branch either delivers the text or leaves it in
+  // the queue — none of them drops it.
+  const deliverWhileBusy = useCallback(async (): Promise<boolean> => {
+    const plan = planBusyDelivery({
+      hasAttachments: attachments.length > 0,
+      hasSession: Boolean(sessionId),
+      mode: $busyInputMode.get()
+    })
+
+    if (plan.action === 'queue') {
+      return queueCurrentDraft()
+    }
+
+    if (plan.action === 'interrupt') {
+      // `session.interrupt` is acknowledged before the agent has unwound, so
+      // the message is parked at the FRONT of the queue: the settle handler
+      // sends it the moment the turn really ends, ahead of older entries.
+      const queued = enqueueQueuedPrompt(activeQueueSessionKey, { text: draft, attachments }, { front: true })
+
+      if (!queued) {
+        return false
+      }
+
+      parkedQueuedIdsRef.current.add(queued.id)
+
+      clearDraft()
+      clearComposerAttachments()
+      triggerHaptic('submit')
+      showBusyNotice(BUSY_DELIVERY_NOTICES.interruptSent)
+      // The interrupt can discard a steer that had not reached the model yet;
+      // the gateway returns that text and it goes back into the queue.
+      void Promise.resolve(onCancel()).then(restoreInterruptedSteer, () => undefined)
+
+      return true
+    }
+
+    if (!gateway || !sessionId) {
+      return queueCurrentDraft()
+    }
+
+    // steer: the text joins the running turn and is read at the agent's next
+    // step — nothing is interrupted and no work is thrown away.
+    const queueAsSteerFallback = () => {
+      const queued = queueCurrentDraft()
+      showBusyNotice(BUSY_DELIVERY_NOTICES.steerFallback)
+
+      return queued
+    }
+
+    try {
+      const result = await gateway.request<{ status?: string }>('session.steer', {
+        session_id: sessionId,
+        text: draft
+      })
+
+      if (result?.status === 'queued') {
+        clearDraft()
+        clearComposerAttachments()
+        triggerHaptic('submit')
+        showBusyNotice(BUSY_DELIVERY_NOTICES.steerSent)
+
+        return true
+      }
+
+      if (result?.status === 'rejected') {
+        return queueAsSteerFallback()
+      }
+    } catch (error) {
+      // Provably undelivered — the gateway answered and refused (4010: no steer
+      // hook), or the frame never left the socket — so queuing it delivers it
+      // exactly once.
+      if (isGatewayRpcError(error) || isUndeliveredError(error)) {
+        return queueAsSteerFallback()
+      }
+    }
+
+    // Anything else is unconfirmed: a timeout means the frame DID reach the
+    // gateway, which may already have folded the text into the running turn, so
+    // queuing it would deliver the same message twice. Keep the draft and say so.
+    showBusyNotice(BUSY_DELIVERY_NOTICES.steerUnconfirmed)
+
+    return false
+  }, [
+    activeQueueSessionKey,
+    attachments,
+    clearDraft,
+    draft,
+    gateway,
+    onCancel,
+    queueCurrentDraft,
+    restoreInterruptedSteer,
+    sessionId,
+    showBusyNotice
+  ])
+
   // All queue drain paths share one lock + send-then-remove sequence.
   // `pickEntry` lets each caller choose head, by-id, or skip-edited.
   const runDrain = useCallback(
@@ -906,6 +1078,20 @@ export function ChatBar({
     const wasBusy = previousBusyRef.current
     previousBusyRef.current = busy
 
+    // Parked ids only matter while they are still queued: drop the ones the
+    // queue no longer holds so a later entry can never inherit the exemption.
+    const parked = parkedQueuedIdsRef.current
+
+    if (parked.size > 0) {
+      const present = new Set(queuedPrompts.map(entry => entry.id))
+
+      for (const id of parked) {
+        if (!present.has(id)) {
+          parked.delete(id)
+        }
+      }
+    }
+
     // Clear the interrupt latch when a new turn starts (false → true). This
     // guards the sub-frame race where a Stop click lands after busy already
     // flipped false (button not yet unmounted): the stale latch can no longer
@@ -926,6 +1112,7 @@ export function ChatBar({
 
     if (
       shouldAutoDrainOnSettle({
+        headParked: queuedPrompts.length > 0 && parked.has(queuedPrompts[0].id),
         isBusy: busy,
         queueLength: queuedPrompts.length,
         userInterrupted: interrupted,
@@ -934,7 +1121,7 @@ export function ChatBar({
     ) {
       void drainNextQueued()
     }
-  }, [busy, drainNextQueued, queuedPrompts.length])
+  }, [busy, drainNextQueued, queuedPrompts])
 
   // Clean up queue edit when its target disappears (session swap or external delete).
   useEffect(() => {
@@ -955,7 +1142,17 @@ export function ChatBar({
       exitQueuedEdit('save')
     } else if (busy) {
       if (hasComposerPayload) {
-        queueCurrentDraft()
+        // One delivery at a time: while a steer is in flight the draft is still
+        // here, so an impatient second Enter would otherwise send it twice.
+        if (!deliveryLatchRef.current.tryAcquire()) {
+          return
+        }
+
+        void deliverWhileBusy()
+          .catch(() => queueCurrentDraft())
+          .finally(() => {
+            deliveryLatchRef.current.release()
+          })
       } else {
         // Stop button: an explicit interrupt must actually halt the running
         // turn. Mark the interrupt so the busy→false auto-drain effect skips
@@ -964,7 +1161,7 @@ export function ChatBar({
         // turns are preserved; the user sends them on demand.
         userInterruptedRef.current = true
         triggerHaptic('cancel')
-        void Promise.resolve(onCancel())
+        void Promise.resolve(onCancel()).then(restoreInterruptedSteer, () => undefined)
       }
     } else if (!hasComposerPayload && queuedPrompts.length > 0) {
       void drainNextQueued()
@@ -1175,6 +1372,15 @@ export function ChatBar({
             />
           )}
           <SkinSlashPopover draft={draft} onSelect={selectSkinSlashCommand} />
+          {busyNotice && (
+            <div
+              className="relative z-6 mb-1 px-1 text-[0.6875rem] leading-snug text-muted-foreground"
+              data-slot="composer-busy-notice"
+              role="status"
+            >
+              {busyNotice}
+            </div>
+          )}
           {activeQueueSessionKey && queuedPrompts.length > 0 && (
             <div className="relative z-6 mb-1 px-0.5">
               <QueuePanel

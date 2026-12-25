@@ -37,7 +37,13 @@ export interface ChatBarProps {
   queueSessionKey?: string | null
   sessionId?: string | null
   cwd?: string | null
-  onCancel: () => Promise<void> | void
+  /**
+   * Stops the running turn. Resolves with the text of a steer the interrupt
+   * discarded (the gateway reports it on `session.interrupt`), so the composer
+   * can put it back in the queue instead of losing it; `null`/`undefined` when
+   * there was nothing pending.
+   */
+  onCancel: () => Promise<string | null | void> | string | null | void
   onAddContextRef?: (refText: string, label?: string, detail?: string) => void
   onAddUrl?: (url: string) => void
   onAttachImageBlob?: (blob: Blob) => Promise<boolean | void> | boolean | void

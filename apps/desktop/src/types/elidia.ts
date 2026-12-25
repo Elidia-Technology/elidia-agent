@@ -166,6 +166,8 @@ export interface ElidiaConfig {
     service_tier?: string
   }
   display?: {
+    /** 'queue' | 'steer' | 'interrupt' — see `store/busy-input`. */
+    busy_input_mode?: string
     personality?: string
     skin?: string
   }

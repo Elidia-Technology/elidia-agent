@@ -57,7 +57,7 @@ a *symptom*, not a corrupted package.
 
 ### Fix
 
-1. Install **3.0.5** (the current release). It downloads the uv installer to a
+1. Install **3.0.6** (the current release). It downloads the uv installer to a
    file and runs that file, so nothing is piped into an interpreter:
 
    ```powershell
@@ -101,7 +101,7 @@ python -m pip show elidia-agent-cli | Select-String Version
 elidia --version
 ```
 
-Both must report the version you installed — `3.0.5` is current. If `pip show`
+Both must report the version you installed — `3.0.6` is current. If `pip show`
 still reports an older version, the install did not complete — see the
 hash-mismatch cause above rather than retrying blindly.
 

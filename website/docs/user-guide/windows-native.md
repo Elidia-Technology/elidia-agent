@@ -293,7 +293,7 @@ Consequence: any codepath that said "check if this PID is alive" via `os.kill(pi
 ## Common pitfalls
 
 **Antivirus blocks `pip install` with `THESE PACKAGES DO NOT MATCH THE HASHES`.**
-Wheels **3.0.1–3.0.3** piped the `uv` installer into PowerShell (`irm … | iex`), which Kaspersky scores as `HEUR:Trojan.PowerShell.Generic` and blocks by replacing the download — so `pip` sees a hash mismatch on an intact wheel. **3.0.4** runs the saved installer as a file and CI fails the build if the piped form returns. Install the current release, **3.0.5**:
+Wheels **3.0.1–3.0.3** piped the `uv` installer into PowerShell (`irm … | iex`), which Kaspersky scores as `HEUR:Trojan.PowerShell.Generic` and blocks by replacing the download — so `pip` sees a hash mismatch on an intact wheel. **3.0.4** runs the saved installer as a file and CI fails the build if the piped form returns. Install the current release, **3.0.6**:
 
 ```powershell
 python -m pip install --upgrade --no-cache-dir elidia-agent-cli

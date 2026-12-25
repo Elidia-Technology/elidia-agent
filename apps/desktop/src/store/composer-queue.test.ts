@@ -40,6 +40,17 @@ describe('composer queue store', () => {
     expect(dequeueQueuedPrompt(SESSION_KEY)).toBeNull()
   })
 
+  it('queues a front-inserted prompt ahead of older entries', () => {
+    // Interrupt mode parks the user's message at the FRONT of the queue: it
+    // stopped the turn to send this, so it must not wait behind drafts that
+    // were queued while the turn was running.
+    enqueueQueuedPrompt(SESSION_KEY, { attachments: [], text: 'older' })
+    enqueueQueuedPrompt(SESSION_KEY, { attachments: [], text: 'newest, sent now' }, { front: true })
+
+    expect(getQueuedPrompts(SESSION_KEY).map(entry => entry.text)).toEqual(['newest, sent now', 'older'])
+    expect(dequeueQueuedPrompt(SESSION_KEY)?.text).toBe('newest, sent now')
+  })
+
   it('clones attachments when queueing', () => {
     const source = [attachment('a-1')]
     const queued = enqueueQueuedPrompt(SESSION_KEY, { attachments: source, text: 'check clones' })
@@ -133,5 +144,24 @@ describe('shouldAutoDrainOnSettle', () => {
 
   it('ignores steady idle state (was not busy)', () => {
     expect(shouldAutoDrainOnSettle({ ...base, wasBusy: false })).toBe(false)
+  })
+
+  it('sends a parked head even without a busy → false edge', () => {
+    // Interrupt mode parks the user's message for the turn it cancelled. If the
+    // turn settled before the composer re-rendered, no edge is ever observed —
+    // without this the message would sit in the queue until the user noticed.
+    expect(shouldAutoDrainOnSettle({ ...base, headParked: true, wasBusy: false })).toBe(true)
+  })
+
+  it('still honours an explicit Stop for a parked head', () => {
+    expect(shouldAutoDrainOnSettle({ ...base, headParked: true, userInterrupted: true, wasBusy: false })).toBe(false)
+  })
+
+  it('never drains a parked head while the session is busy', () => {
+    expect(shouldAutoDrainOnSettle({ ...base, headParked: true, isBusy: true })).toBe(false)
+  })
+
+  it('ignores a parked head once the queue is empty', () => {
+    expect(shouldAutoDrainOnSettle({ ...base, headParked: true, queueLength: 0, wasBusy: false })).toBe(false)
   })
 })

@@ -2,7 +2,7 @@
   "name": "elidia",
   "productName": "Elidia Agent",
   "private": true,
-  "version": "3.0.5",
+  "version": "3.0.6",
   "description": "Native desktop shell for Elidia Agent.",
   "author": "AiUtils",
   "homepage": "https://aiutils.io",

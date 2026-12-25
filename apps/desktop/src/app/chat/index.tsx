@@ -48,7 +48,7 @@ import { ChatDropOverlay } from './chat-drop-overlay'
 import { ChatBar, ChatBarFallback } from './composer'
 import { requestComposerInsert } from './composer/focus'
 import { droppedFileInlineRef } from './composer/inline-refs'
-import type { ChatBarState } from './composer/types'
+import type { ChatBarProps, ChatBarState } from './composer/types'
 import type { DroppedFile } from './hooks/use-composer-actions'
 import { useFileDropZone } from './hooks/use-file-drop-zone'
 import { SessionActionsMenu } from './sidebar/session-actions-menu'
@@ -58,7 +58,7 @@ interface ChatViewProps extends Omit<React.ComponentProps<'div'>, 'onSubmit'> {
   gateway: ElidiaGateway | null
   onToggleSelectedPin: () => void
   onDeleteSelectedSession: () => void
-  onCancel: () => Promise<void> | void
+  onCancel: ChatBarProps['onCancel']
   onAddContextRef: (refText: string, label?: string, detail?: string) => void
   onAddUrl: (url: string) => void
   onBranchInNewChat: (messageId: string) => void
@@ -270,6 +270,12 @@ export function ChatView({
     return ExportedMessageRepository.fromBranchableArray(items, { headId })
   }, [messages])
 
+  // Thread and the runtime only need the stop signal: the text of a steer the
+  // interrupt discarded comes back from `onCancel` and is re-queued by ChatBar.
+  const cancelForRuntime = useCallback(async () => {
+    await onCancel()
+  }, [onCancel])
+
   const runtime = useIncrementalExternalStoreRuntime<ThreadMessage>({
     messageRepository: runtimeMessageRepository,
     isRunning: busy,
@@ -279,7 +285,9 @@ export function ChatView({
       // Keeping this no-op avoids duplicate prompt.submit calls.
     },
     onEdit,
-    onCancel: async () => onCancel(),
+    // Thread and the runtime only need the stop signal: the recovered steer
+    // text is ChatBar's business (it re-queues it), so swallow it here.
+    onCancel: cancelForRuntime,
     onReload
   })
 
@@ -331,7 +339,7 @@ export function ChatView({
             intro={showIntro ? { personality: introPersonality, seed: introSeed } : undefined}
             loading={threadLoading}
             onBranchInNewChat={onBranchInNewChat}
-            onCancel={onCancel}
+            onCancel={cancelForRuntime}
             sessionId={activeSessionId}
             sessionKey={threadKey}
           />

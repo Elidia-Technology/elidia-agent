@@ -57,6 +57,18 @@ The center of the app. You get:
 - **Drag-and-drop files** anywhere in the chat area to attach them to your next message.
 - **A right-hand preview rail** — render web pages, files, and tool outputs side by side while you keep chatting.
 
+#### Sending a message while the agent is working
+
+You don't have to wait for the current turn to finish before your next message exists. The [`display.busy_input_mode`](./cli.md#busy-input-mode) config key decides how a message typed mid-turn reaches the agent, and the desktop app defaults to **`steer`**:
+
+| Mode | What happens |
+| --- | --- |
+| `"steer"` (desktop default) | The message is delivered into the running turn and read at the agent's next step. Nothing is interrupted and no work is lost. A message with an attachment can't ride on a steer, so it is queued instead. |
+| `"interrupt"` (CLI/TUI default) | The running turn stops, and your message goes out as the next turn. |
+| `"queue"` | The message waits in the composer and is sent once the turn settles. |
+
+Delivery and execution are separate: in `steer` mode the message reaches the session immediately but the agent acts on it at its next step, so the composer confirms delivery rather than claiming the agent has already replied. If you press **Stop** while a steered message is still waiting to be read, the app puts that message back in the composer queue instead of dropping it — a message the app confirmed as delivered is never lost silently.
+
 Chatting against an Elidia instance on another machine instead of the bundled local backend? See [Connecting to a remote backend](#connecting-to-a-remote-backend) below — and for the full picture of how the remote-hosted dashboard connection works (the `/api/ws` chat socket, the `--tui` requirement, session-token pinning, and WebSocket close-code triage), see [Web Dashboard → Connecting Elidia Desktop to a remote backend](./features/web-dashboard.md#connecting-elidia-desktop-to-a-remote-backend).
 
 ### File browser

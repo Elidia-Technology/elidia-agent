@@ -190,7 +190,7 @@ The installer handles this automatically — if you see this error during manual
 
 The wheel bundles `elidia_cli/scripts/install.ps1`. Wheels **3.0.1–3.0.3** downloaded the `uv` installer and piped it into PowerShell (`irm … | iex`), which heuristics classify as generic PowerShell malware — so the endpoint product replaced the download mid-transfer and pip correctly rejected the hash. The hash mismatch is the symptom, not a corrupted package.
 
-**Solution:** install the current release, **3.0.5** (the fix landed in 3.0.4 — the installer is saved to a file and run as a file, which CI enforces):
+**Solution:** install the current release, **3.0.6** (the fix landed in 3.0.4 — the installer is saved to a file and run as a file, which CI enforces):
 
 ```powershell
 python -m pip install --upgrade --no-cache-dir elidia-agent-cli

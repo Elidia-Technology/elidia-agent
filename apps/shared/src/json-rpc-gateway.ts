@@ -31,14 +31,53 @@ export type ConnectionState = 'idle' | 'connecting' | 'open' | 'closed' | 'error
 export type GatewayRequestId = number | string
 
 export interface JsonRpcFrame {
-  error?: { message?: string }
+  error?: { code?: number; data?: unknown; message?: string }
   id?: GatewayRequestId | null
   method?: string
   params?: GatewayEvent
   result?: unknown
 }
 
+/**
+ * A JSON-RPC error returned by the gateway. The numeric `code` is the only
+ * reliable way to tell recoverable protocol states apart (4009 "session busy",
+ * 4010 "agent does not support steer", …), so it travels with the rejection
+ * instead of being flattened into the message string.
+ */
+export class GatewayRpcError extends Error {
+  readonly code: number | undefined
+  readonly data: unknown
+
+  constructor(message: string, options: { code?: number; data?: unknown } = {}) {
+    super(message)
+    this.name = 'GatewayRpcError'
+    this.code = options.code
+    this.data = options.data
+  }
+}
+
 export type WebSocketLike = WebSocket
+
+/**
+ * Why a request never got a gateway answer. Callers that retry or fall back
+ * need this distinction: `not-connected` and `send-failed` mean the frame never
+ * left the client, so re-sending it is safe; `timeout` means it *was* sent and
+ * the gateway may already have acted on it, so re-sending could deliver twice.
+ */
+export type GatewayTransportFailure = 'not-connected' | 'send-failed' | 'timeout'
+
+/** A request that failed on the transport, before any gateway result existed. */
+export class GatewayTransportError extends Error {
+  readonly reason: GatewayTransportFailure
+  readonly method: string
+
+  constructor(message: string, options: { method: string; reason: GatewayTransportFailure }) {
+    super(message)
+    this.name = 'GatewayTransportError'
+    this.method = options.method
+    this.reason = options.reason
+  }
+}
 
 type PendingCall = {
   reject: (error: Error) => void
@@ -221,7 +260,9 @@ export class JsonRpcGatewayClient {
     const socket = this.socket
 
     if (!socket || socket.readyState !== WebSocket.OPEN) {
-      return Promise.reject(new Error(this.options.notConnectedErrorMessage))
+      return Promise.reject(
+        new GatewayTransportError(this.options.notConnectedErrorMessage, { method, reason: 'not-connected' })
+      )
     }
 
     const id = this.options.createRequestId(++this.nextId)
@@ -235,7 +276,7 @@ export class JsonRpcGatewayClient {
       if (timeoutMs > 0) {
         pending.timer = setTimeout(() => {
           if (this.pending.delete(id)) {
-            reject(new Error(`request timed out: ${method}`))
+            reject(new GatewayTransportError(`request timed out: ${method}`, { method, reason: 'timeout' }))
           }
         }, timeoutMs)
       }
@@ -253,7 +294,12 @@ export class JsonRpcGatewayClient {
         )
       } catch (error) {
         this.clearPending(id)
-        reject(error instanceof Error ? error : new Error(String(error)))
+        reject(
+          new GatewayTransportError(error instanceof Error ? error.message : String(error), {
+            method,
+            reason: 'send-failed'
+          })
+        )
       }
     })
   }
@@ -278,7 +324,12 @@ export class JsonRpcGatewayClient {
       this.clearPending(frame.id)
 
       if (frame.error) {
-        call.reject(new Error(frame.error.message || 'Elidia RPC failed'))
+        call.reject(
+          new GatewayRpcError(frame.error.message || 'Elidia RPC failed', {
+            code: frame.error.code,
+            data: frame.error.data
+          })
+        )
       } else {
         call.resolve(frame.result)
       }

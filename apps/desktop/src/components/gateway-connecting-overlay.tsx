@@ -186,7 +186,7 @@ export function GatewayConnectingOverlay() {
         )}
       >
         {(PREFIX + tail).split('').map((ch, i) => (
-          <span key={i} className="inline-block w-[0.92em] text-center tabular-nums">
+          <span className="inline-block w-[0.92em] text-center tabular-nums" key={i}>
             {ch}
           </span>
         ))}

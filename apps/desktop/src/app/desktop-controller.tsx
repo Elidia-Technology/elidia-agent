@@ -277,7 +277,8 @@ export function DesktopController() {
 
   const { refreshElidiaConfig, sttEnabled, voiceMaxRecordingSeconds } = useElidiaConfig({
     activeSessionIdRef,
-    refreshProjectBranch
+    refreshProjectBranch,
+    requestGateway
   })
 
   const { refreshCurrentModel, selectModel, updateModelOptionsCache } = useModelControls({

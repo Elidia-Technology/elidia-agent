@@ -14,6 +14,8 @@ import {
 } from '@/components/chat/code-card'
 import { CopyButton } from '@/components/ui/copy-button'
 import { codiconForLanguage, isLikelyProseCodeBlock, sanitizeLanguageTag } from '@/lib/markdown-code'
+import { shikiThemeFor } from '@/lib/shiki-theme'
+import { useTheme } from '@/themes'
 
 /**
  * Streamdown's code adapter renders header + body as inline siblings, so we
@@ -21,14 +23,16 @@ import { codiconForLanguage, isLikelyProseCodeBlock, sanitizeLanguageTag } from 
  * `data-streamdown="code-block"` chrome from styles.css. Anything that wants
  * a card-shaped code surface should compose `CodeCard*` directly.
  *
- * `react-shiki` full bundle so all `bundledLanguages` work; theme switches
- * follow the document `color-scheme` via `defaultColor="light-dark()"`.
+ * `react-shiki` full bundle so all `bundledLanguages` work. The theme is picked
+ * from the mode the UI actually *renders* (not from the requested mode, and not
+ * from CSS `color-scheme`) so the token colours and the card background can
+ * never disagree — see `lib/shiki-theme`. A palette that stays bright in dark
+ * mode flips `.dark` off, which is what `--ui-code-surface` follows, so keying
+ * shiki off `resolvedMode` would paint dark tokens on a white card.
  */
 interface ElidiaSyntaxHighlighterProps extends SyntaxHighlighterProps {
   defer?: boolean
 }
-
-const SHIKI_THEME = { dark: 'github-dark-default', light: 'github-light-default' } as const
 
 /**
  * `github-light-default` colors comments `#6e7781` (~4.2:1 against the code
@@ -48,6 +52,8 @@ export const SyntaxHighlighter: FC<ElidiaSyntaxHighlighterProps> = ({
   code,
   defer = false
 }) => {
+  const { renderedMode } = useTheme()
+  const theme = shikiThemeFor(renderedMode)
   const trimmed = (code ?? '').replace(/^\n+/, '').trimEnd()
 
   // Streaming may hand us empty/incomplete fences — render nothing rather
@@ -89,11 +95,11 @@ export const SyntaxHighlighter: FC<ElidiaSyntaxHighlighterProps> = ({
               addDefaultStyles={false}
               as="div"
               colorReplacements={SHIKI_COLOR_REPLACEMENTS}
-              defaultColor="light-dark()"
               delay={120}
+              key={theme}
               language={language || 'text'}
               showLanguage={false}
-              theme={SHIKI_THEME}
+              theme={theme}
             >
               {trimmed}
             </ShikiHighlighter>

@@ -193,6 +193,12 @@
       var(--theme-neutral-sidebar)
     );
     --ui-bg-editor: color-mix(in srgb, var(--theme-card-seed) var(--theme-mix-card), var(--theme-neutral-card));
+    /* Background behind syntax-highlighted code. It must be the background of
+       the shiki theme that is active in the same mode (see
+       `src/lib/shiki-theme.ts`), because syntax colours are picked from that
+       theme's palette: a surface and a palette from opposite modes is exactly
+       the white-on-white code panel this token removes. */
+    --ui-code-surface: #ffffff;
     --ui-bg-elevated: color-mix(
       in srgb,
       var(--theme-elevated-seed) var(--theme-mix-elevated),
@@ -394,6 +400,8 @@
     --theme-neutral-chrome: #0d0d0e;
     --theme-neutral-sidebar: #0a0a0b;
     --theme-neutral-card: #161618;
+    /* `github-dark-default` background — see `--ui-code-surface` above. */
+    --ui-code-surface: #0d1117;
 
     /* Dark-only accent palette overrides. */
     --ui-red: #e75e78;
