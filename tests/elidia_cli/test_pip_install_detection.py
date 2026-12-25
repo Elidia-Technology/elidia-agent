@@ -81,8 +81,15 @@ def test_recommended_update_command_docker():
     assert "docker pull" in recommended_update_command_for_method("docker")
 
 
-def test_banner_warns_on_pip_install(tmp_path):
-    """The welcome banner surfaces a warning when the install method is pip."""
+def test_banner_shows_no_warning_on_pip_install(tmp_path):
+    """A PyPI install is a supported install, so the banner must not warn.
+
+    The old banner told pip users their install was unofficial and unstable.
+    That stopped being true once the wheel bundled the skill data trees and
+    ``elidia update`` grew a first-class pip/uv/pipx path, so the warning was
+    removed. This asserts the banner still renders while carrying no warning
+    text — paired with the git case below.
+    """
     import io
     from rich.console import Console
     from elidia_cli import banner
@@ -103,8 +110,9 @@ def test_banner_warns_on_pip_install(tmp_path):
         )
         out = buf.getvalue()
 
-    assert "officially" in out
-    assert "instability" in out
+    assert out.strip(), "banner rendered nothing"
+    assert "officially" not in out
+    assert "instability" not in out
 
 
 def test_banner_no_pip_warning_on_git_install(tmp_path):

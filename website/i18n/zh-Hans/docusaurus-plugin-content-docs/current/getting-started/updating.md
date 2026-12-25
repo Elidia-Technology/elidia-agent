@@ -24,13 +24,13 @@ PyPI 发布版本跟踪**带标签的版本**（主版本和次版本发布）�
 
 ```bash
 elidia update --check    # 查看 PyPI 上是否有更新的版本
-elidia update            # 执行 pip install --upgrade elidia-agent
+elidia update            # 执行 pip install --upgrade elidia-agent-cli
 ```
 
 或手动执行：
 
 ```bash
-pip install --upgrade elidia-agent    # 或：uv pip install --upgrade elidia-agent
+pip install --upgrade elidia-agent-cli    # 或：uv pip install --upgrade elidia-agent-cli
 ```
 
 :::tip
@@ -235,7 +235,7 @@ elidia uninstall
 ### pip 安装方式
 
 ```bash
-pip uninstall elidia-agent
+pip uninstall elidia-agent-cli
 rm -rf ~/.elidia            # 可选 — 如计划重新安装则保留
 ```
 

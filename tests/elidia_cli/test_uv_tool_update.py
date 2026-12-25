@@ -1,15 +1,15 @@
 """Tests for uv-tool install detection in the update path (issue #29700).
 
-``uv tool install elidia-agent`` lives outside any venv, so the previous
+``uv tool install elidia-agent-cli`` lives outside any venv, so the previous
 ``uv pip install --upgrade`` update path failed with ``No virtual
 environment found``. ``is_uv_tool_install`` should detect this layout and
 both the user-facing recommended command and the actual
 ``_cmd_update_pip`` subprocess invocation should switch to
-``uv tool upgrade elidia-agent``.
+``uv tool upgrade elidia-agent-cli``.
 
 Detection is restricted to properties of the running interpreter
 (``sys.prefix`` / ``sys.executable``) so a pip/venv install on a machine
-that also has ``uv tool install elidia-agent`` does not get misclassified.
+that also has ``uv tool install elidia-agent-cli`` does not get misclassified.
 """
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ class TestIsUvToolInstall:
     def test_does_not_consult_uv_tool_list(self):
         """Detection must NOT shell out: ``uv tool list`` would false-positive
         when the active install is pip/venv but the machine also has
-        ``uv tool install elidia-agent`` somewhere on disk. Copilot review on
+        ``uv tool install elidia-agent-cli`` somewhere on disk. Copilot review on
         PR #29703 flagged this; the fix is to never call ``uv tool list``
         from the detection path."""
         from elidia_cli import config
@@ -133,7 +133,7 @@ class TestRecommendedUpdateCommandForUvTool:
         with patch("shutil.which", return_value="/usr/local/bin/uv"), \
              patch.object(config, "is_uv_tool_install", return_value=True):
             cmd = config.recommended_update_command_for_method("pip")
-            assert cmd == "uv tool upgrade elidia-agent"
+            assert cmd == "uv tool upgrade elidia-agent-cli"
 
     def test_uv_tool_install_recommends_uv_tool_upgrade_even_without_uv_on_path(self):
         """Recommendation reflects the *install method*, not whether ``uv`` is
@@ -143,7 +143,7 @@ class TestRecommendedUpdateCommandForUvTool:
         with patch("shutil.which", return_value=None), \
              patch.object(config, "is_uv_tool_install", return_value=True):
             cmd = config.recommended_update_command_for_method("pip")
-            assert cmd == "uv tool upgrade elidia-agent"
+            assert cmd == "uv tool upgrade elidia-agent-cli"
 
     def test_uv_pip_install_keeps_legacy_recommendation(self):
         """Existing behavior: uv is on PATH but Elidia is a regular pip install."""
@@ -152,7 +152,7 @@ class TestRecommendedUpdateCommandForUvTool:
         with patch("shutil.which", return_value="/usr/local/bin/uv"), \
              patch.object(config, "is_uv_tool_install", return_value=False):
             cmd = config.recommended_update_command_for_method("pip")
-            assert cmd == "uv pip install --upgrade elidia-agent"
+            assert cmd == "uv pip install --upgrade elidia-agent-cli"
 
     def test_no_uv_falls_back_to_plain_pip(self):
         from elidia_cli import config
@@ -160,7 +160,7 @@ class TestRecommendedUpdateCommandForUvTool:
         with patch("shutil.which", return_value=None), \
              patch.object(config, "is_uv_tool_install", return_value=False):
             cmd = config.recommended_update_command_for_method("pip")
-            assert cmd == "pip install --upgrade elidia-agent"
+            assert cmd == "pip install --upgrade elidia-agent-cli"
 
     def test_recommendation_does_not_spawn_subprocess(self):
         """Computing the recommendation string must be cheap — no ``uv tool list``
@@ -175,7 +175,7 @@ class TestRecommendedUpdateCommandForUvTool:
              patch("subprocess.run") as mock_run:
             cmd = config.recommended_update_command_for_method("pip")
             mock_run.assert_not_called()
-            assert cmd == "uv pip install --upgrade elidia-agent"
+            assert cmd == "uv pip install --upgrade elidia-agent-cli"
 
 
 # ---------------------------------------------------------------------------
@@ -194,7 +194,7 @@ class TestCmdUpdatePipUsesUvTool:
              patch("elidia_cli.config.is_uv_tool_install", return_value=True):
             _cmd_update_pip(SimpleNamespace())
 
-        assert mock_run.call_args[0][0] == ["/usr/local/bin/uv", "tool", "upgrade", "elidia-agent"]
+        assert mock_run.call_args[0][0] == ["/usr/local/bin/uv", "tool", "upgrade", "elidia-agent-cli"]
 
     @patch("subprocess.run")
     def test_runs_uv_pip_install_when_not_uv_tool(self, mock_run):
@@ -211,9 +211,128 @@ class TestCmdUpdatePipUsesUvTool:
             "pip",
             "install",
             "--upgrade",
-            "elidia-agent",
+            "elidia-agent-cli",
         ]
 
+
+# ---------------------------------------------------------------------------
+# Managed-env name resolution (the distribution was renamed to
+# ``elidia-agent-cli``; an env created before the rename is named
+# ``elidia-agent``, and that name is 404 on PyPI, so ``uv tool upgrade`` /
+# ``pipx upgrade`` against it can only fail — the update path replaces it with
+# a forced install of the current distribution instead)
+# ---------------------------------------------------------------------------
+
+
+class TestManagedEnvNameResolution:
+    def test_uv_tool_env_name_reads_current_name_from_prefix(self):
+        from elidia_cli import config
+
+        with patch.object(
+            config.sys, "prefix", "/home/user/.local/share/uv/tools/elidia-agent-cli"
+        ):
+            assert config.uv_tool_env_name() == "elidia-agent-cli"
+
+    def test_uv_tool_env_name_reads_legacy_name_from_prefix(self):
+        from elidia_cli import config
+
+        with patch.object(config.sys, "prefix", "/home/user/.local/share/uv/tools/elidia-agent"):
+            assert config.uv_tool_env_name() == "elidia-agent"
+
+    def test_pipx_env_name_reads_name_from_prefix(self):
+        from elidia_cli import config
+
+        with patch.object(
+            config.sys, "prefix", "/home/user/.local/share/pipx/venvs/elidia-agent-cli"
+        ):
+            assert config.pipx_env_name() == "elidia-agent-cli"
+
+    def test_unrelated_prefix_yields_none(self):
+        from elidia_cli import config
+
+        with patch.object(config.sys, "prefix", "/Users/dev/project/.venv"):
+            assert config.uv_tool_env_name() is None
+            assert config.pipx_env_name() is None
+
+    def test_tools_segment_under_a_non_uv_parent_yields_none(self):
+        """``/opt/tools/<dist>`` is not a ``uv tool`` environment."""
+        from elidia_cli import config
+
+        with patch.object(config.sys, "prefix", "/opt/tools/elidia-agent-cli"):
+            assert config.uv_tool_env_name() is None
+
+    def test_earlier_unrelated_tools_segment_does_not_win(self):
+        """An unrelated ``tools`` directory earlier in the path must not match."""
+        from elidia_cli import config
+
+        with patch.object(
+            config.sys,
+            "prefix",
+            "/srv/tools/elidia-agent/uv/tools/elidia-agent-cli",
+        ):
+            assert config.uv_tool_env_name() == "elidia-agent-cli"
+
+    def test_deeper_non_matching_marker_fails_closed(self):
+        """A deeper marker that names something else must not fall back."""
+        from elidia_cli import config
+
+        with patch.object(
+            config.sys,
+            "prefix",
+            "/home/user/.local/pipx/venvs/elidia-agent-cli/some/venvs/other-env",
+        ):
+            assert config.pipx_env_name() is None
+
+    def test_recommendation_replaces_the_legacy_env(self):
+        """A pre-rename uv-tool env cannot be upgraded by its own name."""
+        from elidia_cli import config
+
+        with patch.object(config.sys, "prefix", "/home/user/.local/share/uv/tools/elidia-agent"):
+            assert (
+                config.recommended_update_command_for_method("pip")
+                == "uv tool install --force elidia-agent-cli"
+            )
+
+    def test_recommendation_names_the_current_env(self):
+        from elidia_cli import config
+
+        with patch.object(
+            config.sys, "prefix", "/home/user/.local/share/uv/tools/elidia-agent-cli"
+        ):
+            assert (
+                config.recommended_update_command_for_method("pip")
+                == "uv tool upgrade elidia-agent-cli"
+            )
+
+    @patch("subprocess.run")
+    def test_update_replaces_the_legacy_env(self, mock_run, capsys):
+        """End-to-end: a pre-rename env is replaced, and the stale launcher it
+        leaves behind is named in the hint printed afterwards."""
+        from elidia_cli import config
+        from elidia_cli.main import _cmd_update_pip
+
+        mock_run.return_value = subprocess.CompletedProcess(["uv"], 0, stdout="", stderr="")
+        with patch("shutil.which", return_value="/usr/local/bin/uv"), \
+             patch.object(config.sys, "prefix", "/home/user/.local/share/uv/tools/elidia-agent"):
+            _cmd_update_pip(SimpleNamespace())
+
+        assert mock_run.call_args[0][0] == [
+            "/usr/local/bin/uv",
+            "tool",
+            "install",
+            "--force",
+            "elidia-agent-cli",
+        ]
+        out = capsys.readouterr().out
+        assert "uv tool uninstall elidia-agent" in out
+
+
+# ---------------------------------------------------------------------------
+# Remaining _cmd_update_pip branches
+# ---------------------------------------------------------------------------
+
+
+class TestCmdUpdatePipFallbacks:
     @patch("subprocess.run")
     def test_falls_back_to_pip_when_no_uv(self, mock_run):
         from elidia_cli.main import _cmd_update_pip
@@ -224,7 +343,7 @@ class TestCmdUpdatePipUsesUvTool:
             _cmd_update_pip(SimpleNamespace())
 
         cmd = mock_run.call_args[0][0]
-        assert cmd[1:] == ["-m", "pip", "install", "--upgrade", "elidia-agent"]
+        assert cmd[1:] == ["-m", "pip", "install", "--upgrade", "elidia-agent-cli"]
 
     @patch("subprocess.run")
     def test_exits_nonzero_on_subprocess_failure(self, mock_run):
@@ -264,11 +383,33 @@ class TestCmdUpdatePipInstallLayouts:
 
     - inside a venv (launcher shim)  -> export VIRTUAL_ENV, no ``--system``
     - bare pip outside any venv      -> add ``--system``, no overlay
-    - pipx-managed                   -> ``pipx upgrade``
+    - pipx-managed, current name     -> ``pipx upgrade``
+    - pipx-managed, pre-rename name  -> ``pipx install --force`` (the old name
+      is 404 on PyPI, so an upgrade against it cannot resolve)
     """
 
     @patch("subprocess.run")
     def test_pipx_managed_uses_pipx_upgrade(self, mock_run, monkeypatch):
+        from elidia_cli import main as hm
+
+        mock_run.return_value = subprocess.CompletedProcess([], 0, stdout="", stderr="")
+        monkeypatch.setattr(hm.sys, "prefix", "/home/u/.local/pipx/venvs/elidia-agent-cli")
+        monkeypatch.setattr(hm.sys, "base_prefix", "/usr")
+
+        def _which(name):
+            return {"uv": "/usr/bin/uv", "pipx": "/usr/bin/pipx"}.get(name)
+
+        with patch("shutil.which", side_effect=_which), \
+             patch("elidia_cli.config.is_uv_tool_install", return_value=False):
+            hm._cmd_update_pip(SimpleNamespace())
+
+        assert mock_run.call_args[0][0] == ["/usr/bin/pipx", "upgrade", "elidia-agent-cli"]
+        # pipx upgrade ignores VIRTUAL_ENV; we must not set it.
+        assert "env" not in mock_run.call_args.kwargs
+
+    @patch("subprocess.run")
+    def test_pipx_legacy_env_is_replaced(self, mock_run, monkeypatch, capsys):
+        """A pipx env created before the rename is replaced, not upgraded."""
         from elidia_cli import main as hm
 
         mock_run.return_value = subprocess.CompletedProcess([], 0, stdout="", stderr="")
@@ -282,9 +423,13 @@ class TestCmdUpdatePipInstallLayouts:
              patch("elidia_cli.config.is_uv_tool_install", return_value=False):
             hm._cmd_update_pip(SimpleNamespace())
 
-        assert mock_run.call_args[0][0] == ["/usr/bin/pipx", "upgrade", "elidia-agent"]
-        # pipx upgrade ignores VIRTUAL_ENV; we must not set it.
-        assert "env" not in mock_run.call_args.kwargs
+        assert mock_run.call_args[0][0] == [
+            "/usr/bin/pipx",
+            "install",
+            "--force",
+            "elidia-agent-cli",
+        ]
+        assert "pipx uninstall elidia-agent" in capsys.readouterr().out
 
     @patch("subprocess.run")
     def test_pipx_layout_without_pipx_binary_treated_as_venv(
@@ -306,7 +451,7 @@ class TestCmdUpdatePipInstallLayouts:
 
         # prefix != base_prefix, so this is treated as a venv -> overlay, no --system.
         assert mock_run.call_args[0][0] == [
-            "/usr/bin/uv", "pip", "install", "--upgrade", "elidia-agent",
+            "/usr/bin/uv", "pip", "install", "--upgrade", "elidia-agent-cli",
         ]
         assert mock_run.call_args.kwargs["env"]["VIRTUAL_ENV"].endswith("elidia-agent")
 
@@ -324,7 +469,7 @@ class TestCmdUpdatePipInstallLayouts:
             hm._cmd_update_pip(SimpleNamespace())
 
         assert mock_run.call_args[0][0] == [
-            "/usr/bin/uv", "pip", "install", "--system", "--upgrade", "elidia-agent",
+            "/usr/bin/uv", "pip", "install", "--system", "--upgrade", "elidia-agent-cli",
         ]
         assert "env" not in mock_run.call_args.kwargs
 
@@ -343,5 +488,5 @@ class TestCmdUpdatePipInstallLayouts:
 
         cmd = mock_run.call_args[0][0]
         assert "--system" not in cmd
-        assert cmd == ["/usr/bin/uv", "pip", "install", "--upgrade", "elidia-agent"]
+        assert cmd == ["/usr/bin/uv", "pip", "install", "--upgrade", "elidia-agent-cli"]
         assert mock_run.call_args.kwargs["env"]["VIRTUAL_ENV"] == "/home/u/.elidia/elidia-agent/venv"

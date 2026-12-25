@@ -161,3 +161,21 @@ def test_guard_detects_the_original_pattern():
     # And it must stay quiet on the two-stage shape we now use.
     assert _ps_hits("Invoke-WebRequest -Uri $u -OutFile $f\n& $f") == []
     assert _sh_hits('curl -LsSf "$url" -o "$f"\nsh "$f"') == []
+
+
+# ``elidia_cli/scripts/`` is gitignored: the publish workflow copies
+# ``scripts/install.*`` in just before ``uv build``.  A local ``uv build`` skips
+# that step and would ship whatever stale copy happens to sit on disk — exactly
+# how the ``elidia-agent`` extras regex lagged behind the source once already.
+# When the copies exist, they must be byte-identical to the sources.
+def test_bundled_installer_copies_match_the_source_scripts():
+    for name in ("install.sh", "install.ps1"):
+        source = REPO_ROOT / "scripts" / name
+        bundled = REPO_ROOT / "elidia_cli" / "scripts" / name
+        if not bundled.exists():
+            continue
+        assert bundled.read_bytes() == source.read_bytes(), (
+            f"{bundled.relative_to(REPO_ROOT)} has drifted from "
+            f"{source.relative_to(REPO_ROOT)}; run "
+            f"`cp scripts/{name} elidia_cli/scripts/{name}` before building"
+        )

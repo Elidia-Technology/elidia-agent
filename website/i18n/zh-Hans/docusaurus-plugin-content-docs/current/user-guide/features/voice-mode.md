@@ -14,7 +14,7 @@ Elidia Agent 支持在 CLI 和消息平台上进行完整的语音交互。通�
 
 使用语音功能前，请确保已完成以下准备：
 
-1. **已安装 Elidia Agent** — `pip install elidia-agent`（参见 [安装](/getting-started/installation)）
+1. **已安装 Elidia Agent** — `pip install elidia-agent-cli`（参见 [安装](/getting-started/installation)）
 2. **已配置 LLM 提供商** — 运行 `elidia model` 或在 `~/.elidia/.env` 中设置首选提供商的凭据
 3. **基础设置正常** — 运行 `elidia` 验证 Agent 能够响应文字消息，再启用语音功能
 
@@ -40,19 +40,19 @@ Elidia Agent 支持在 CLI 和消息平台上进行完整的语音交互。通�
 
 ```bash
 # CLI 语音模式（麦克风 + 音频播放）
-pip install "elidia-agent[voice]"
+pip install "elidia-agent-cli[voice]"
 
 # Discord + Telegram 消息（包含 discord.py[voice] 以支持语音频道）
-pip install "elidia-agent[messaging]"
+pip install "elidia-agent-cli[messaging]"
 
 # 高级 TTS（ElevenLabs）
-pip install "elidia-agent[tts-premium]"
+pip install "elidia-agent-cli[tts-premium]"
 
 # 本地 TTS（NeuTTS，可选）
 python -m pip install -U neutts[all]
 
 # 一次性安装所有内容
-pip install "elidia-agent[all]"
+pip install "elidia-agent-cli[all]"
 ```
 
 | 扩展包 | 包含的包 | 用途 |

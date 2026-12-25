@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 def _print_aiohttp_missing() -> None:
     print(
         "elidia proxy requires aiohttp. Install one of:\n"
-        "  pip install 'elidia-agent[messaging]'\n"
+        "  pip install 'elidia-agent-cli[messaging]'\n"
         "  pip install aiohttp",
         file=sys.stderr,
     )

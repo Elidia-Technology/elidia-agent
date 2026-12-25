@@ -6,7 +6,7 @@ sounddevice or system audio players.
 
 Dependencies (optional):
     pip install sounddevice numpy
-    or: pip install elidia-agent[voice]
+    or: pip install elidia-agent-cli[voice]
 """
 
 import logging

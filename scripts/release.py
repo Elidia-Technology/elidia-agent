@@ -1456,12 +1456,65 @@ def git_result(*args, cwd=None):
     )
 
 
-def get_last_tag():
-    """Get the most recent CalVer tag."""
-    tags = git("tag", "--list", "v20*", "--sort=-v:refname")
-    if tags:
-        return tags.split("\n")[0]
-    return None
+_SEMVER_TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+_CALVER_TAG_RE = re.compile(r"^v20\d\d\.\d+\.\d+")
+
+
+def get_last_tag(family: str = "calver"):
+    """Get the most recent release tag of *family* ("calver" or "semver").
+
+    CalVer tags are ``v20YY.M.D`` and semver tags are ``vX.Y.Z``; a naive
+    ``v*.*.*`` glob matches both families, so they are separated by an explicit
+    pattern. Using the wrong family would compute the changelog range from the
+    wrong point in history (the CalVer tag is months behind the semver line).
+    """
+    tags = [
+        tag.strip()
+        for tag in git("tag", "--list", "--sort=-v:refname").splitlines()
+        if tag.strip()
+    ]
+    if family == "calver":
+        candidates = [tag for tag in tags if _CALVER_TAG_RE.match(tag)]
+    elif family == "semver":
+        candidates = [
+            tag for tag in tags
+            if _SEMVER_TAG_RE.match(tag) and not _CALVER_TAG_RE.match(tag)
+        ]
+    else:
+        raise ValueError(f"Unknown tag family: {family}")
+    return candidates[0] if candidates else None
+
+
+def tag_exists(tag: str) -> bool:
+    """Return True when *tag* is already present in the repository."""
+    return bool(git("tag", "--list", tag).strip())
+
+
+def resolve_release_tag(
+    bump: str | None, new_version: str, calver_date: str
+) -> tuple[str, str, str]:
+    """Pick this release's tag, its CalVer date and the previous tag's family.
+
+    A semver bump releases as ``v<semver>`` — the convention every tag in this
+    repository follows (v3.0.0 … v3.0.4). The no-bump path has two cases: when
+    the version files already carry a release that is not tagged yet (the tree
+    is bumped first, then released) it tags that version, so PyPI receives the
+    version the tree advertises; otherwise it falls back to the weekly CalVer
+    tag with a "next available" suffix. The previous tag has to come from the
+    same family, otherwise the changelog range starts at the wrong point in
+    history (the CalVer line is months behind the semver line).
+    """
+    semver_tag = f"v{new_version}"
+    if bump:
+        return semver_tag, calver_date, "semver"
+    if _SEMVER_TAG_RE.match(semver_tag) and not tag_exists(semver_tag):
+        return semver_tag, calver_date, "semver"
+
+    base_tag = f"v{calver_date}"
+    tag_name, calver_date = next_available_tag(base_tag)
+    if tag_name != base_tag:
+        print(f"Note: Tag {base_tag} already exists, using {tag_name}")
+    return tag_name, calver_date, "calver"
 
 
 def next_available_tag(base_tag: str) -> tuple[str, str]:
@@ -1531,24 +1584,123 @@ def update_version_files(semver: str, calver_date: str):
     )
     PYPROJECT_FILE.write_text(pyproject)
 
-    # Keep the desktop Electron app's package.json version in lockstep with the
-    # Python package version. The desktop About panel reads the live Elidia
-    # version at runtime, but app.getVersion()/packaging metadata still come
-    # from this field, so it must track pyproject to avoid drift.
-    desktop_pkg = REPO_ROOT / "apps" / "desktop" / "package.json"
-    if desktop_pkg.exists():
-        pkg_text = desktop_pkg.read_text(encoding="utf-8")
-        pkg_text = re.sub(
-            r'("version"\s*:\s*)"[^"]+"',
-            rf'\g<1>"{semver}"',
-            pkg_text,
-            count=1,
-        )
-        desktop_pkg.write_text(pkg_text, encoding="utf-8")
+    # Every variant manifest that carries a version a user can see. pyproject is
+    # the source of truth, and tests/elidia_cli/test_version_consistency.py
+    # enforces that the desktop shell, the VS Code extension and the ACP registry
+    # entry name the same release — so a bump that stops at pyproject leaves the
+    # tree failing its own guard (the VS Code extension was exactly that case).
+    _bump_variant_versions(semver)
 
     # Update ACP Registry manifest + npm launcher (must stay version-locked
     # with pyproject — enforced by tests/acp/test_registry_manifest.py).
     _update_acp_registry_versions(semver)
+
+
+# Version fields of the JS/Rust variants, relative to the repo root. The first
+# ``"version"`` in each file is the package's own; dependency pins come later and
+# must not be touched, hence ``count=1``.
+_VARIANT_JSON_MANIFESTS = (
+    "package.json",
+    "apps/desktop/package.json",
+    "apps/mobile/package.json",
+    "apps/bootstrap-installer/package.json",
+    "apps/vscode/package.json",
+    "apps/mobile/src-tauri/tauri.conf.json",
+    "apps/bootstrap-installer/src-tauri/tauri.conf.json",
+)
+_VARIANT_CARGO_MANIFESTS = (
+    "apps/mobile/src-tauri/Cargo.toml",
+    "apps/bootstrap-installer/src-tauri/Cargo.toml",
+)
+# npm mirrors each workspace member's version into package-lock.json; leaving
+# them behind makes ``npm ci`` reject the lock as out of sync with package.json.
+_LOCK_WORKSPACE_MEMBERS = {
+    "": "elidia-agent",
+    "apps/bootstrap-installer": "@elidia/bootstrap-installer",
+    "apps/desktop": "elidia",
+    "apps/mobile": "elidia-agent-mobile",
+    "apps/vscode": "elidia-agent-vscode",
+}
+
+
+def _bump_variant_versions(semver: str) -> None:
+    """Move every variant manifest + lockfile onto *semver*.
+
+    Each edit is asserted to match exactly once: a silent miss would ship a
+    release whose manifests disagree, which is the drift this function exists to
+    prevent. Missing files are skipped — older release branches predate some
+    variants.
+    """
+    for relative in _VARIANT_JSON_MANIFESTS:
+        path = REPO_ROOT / relative
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        updated, replaced = re.subn(
+            r'("version"\s*:\s*)"[^"]+"',
+            rf'\g<1>"{semver}"',
+            text,
+            count=1,
+        )
+        if replaced != 1:
+            raise RuntimeError(f"{relative}: could not locate the version field")
+        path.write_text(updated, encoding="utf-8")
+
+    for relative in _VARIANT_CARGO_MANIFESTS:
+        path = REPO_ROOT / relative
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        updated, replaced = re.subn(
+            r'^version\s*=\s*"[^"]+"',
+            f'version = "{semver}"',
+            text,
+            count=1,
+            flags=re.MULTILINE,
+        )
+        if replaced != 1:
+            raise RuntimeError(f"{relative}: could not locate the version field")
+        path.write_text(updated, encoding="utf-8")
+
+    lockfile = REPO_ROOT / "package-lock.json"
+    if lockfile.exists():
+        text = lockfile.read_text(encoding="utf-8")
+        # npm mirrors the root manifest's version at the top of the lock as well
+        # as in the ``""`` workspace entry, so both have to move.
+        text, replaced = re.subn(
+            r'("version"\s*:\s*)"[^"]+"', rf'\g<1>"{semver}"', text, count=1
+        )
+        if replaced != 1:
+            raise RuntimeError("package-lock.json: could not locate the root version")
+        for member, name in _LOCK_WORKSPACE_MEMBERS.items():
+            pattern = re.compile(
+                r'(' + re.escape(json.dumps(member)) + r':\s*\{\s*"name":\s*'
+                + re.escape(json.dumps(name)) + r',\s*"version":\s*)"[^"]+"'
+            )
+            text, replaced = pattern.subn(rf'\g<1>"{semver}"', text, count=1)
+            if replaced != 1:
+                raise RuntimeError(
+                    f"package-lock.json: could not locate the workspace entry {member!r}"
+                )
+        lockfile.write_text(text, encoding="utf-8")
+
+    # Cargo records the workspace member's own version in its lock; a stale entry
+    # makes `cargo build --locked` refuse to build.
+    cargo_lock = REPO_ROOT / "apps" / "mobile" / "src-tauri" / "Cargo.lock"
+    if cargo_lock.exists():
+        text = cargo_lock.read_text(encoding="utf-8")
+        updated, replaced = re.subn(
+            r'(name = "elidia-agent-mobile"\nversion = )"[^"]+"',
+            rf'\g<1>"{semver}"',
+            text,
+            count=1,
+        )
+        if replaced != 1:
+            raise RuntimeError(
+                "apps/mobile/src-tauri/Cargo.lock: could not locate the "
+                "elidia-agent-mobile package entry"
+            )
+        cargo_lock.write_text(updated, encoding="utf-8")
 
 
 def _update_acp_registry_versions(semver: str) -> None:
@@ -1976,11 +2128,6 @@ def main():
         now = datetime.now()
         calver_date = f"{now.year}.{now.month}.{now.day}"
 
-    base_tag = f"v{calver_date}"
-    tag_name, calver_date = next_available_tag(base_tag)
-    if tag_name != base_tag:
-        print(f"Note: Tag {base_tag} already exists, using {tag_name}")
-
     # Determine semver
     current_version = get_current_version()
     if args.bump:
@@ -1988,8 +2135,14 @@ def main():
     else:
         new_version = current_version
 
-    # Get previous tag
-    prev_tag = get_last_tag()
+    # Tag selection: semver for a bump or an already-prepared-but-untagged
+    # version, CalVer for the weekly path. See resolve_release_tag().
+    tag_name, calver_date, prev_family = resolve_release_tag(
+        args.bump, new_version, calver_date
+    )
+
+    # Get previous tag from the same family as the tag being created
+    prev_tag = get_last_tag(prev_family)
     if not prev_tag and not args.first_release:
         print("No previous tags found. Use --first-release for the initial release.")
         print(f"Would create tag: {tag_name}")
@@ -2006,7 +2159,7 @@ def main():
     print(f"{'='*60}")
     print(f"  Elidia Agent Release Preview")
     print(f"{'='*60}")
-    print(f"  CalVer tag:      {tag_name}")
+    print(f"  Tag:             {tag_name}")
     print(f"  SemVer:          v{current_version} → v{new_version}")
     print(f"  Previous tag:    {prev_tag or '(none — first release)'}")
     print(f"  Commits:         {len(commits)}")
@@ -2042,11 +2195,18 @@ def main():
             add_files = [str(VERSION_FILE), str(PYPROJECT_FILE)]
             if ACP_REGISTRY_MANIFEST.exists():
                 add_files.append(str(ACP_REGISTRY_MANIFEST))
-            # update_version_files() also bumps the desktop package manifest;
-            # leaving it out of the release commit stranded the change locally.
-            desktop_pkg_manifest = REPO_ROOT / "apps" / "desktop" / "package.json"
-            if desktop_pkg_manifest.exists():
-                add_files.append(str(desktop_pkg_manifest))
+            # update_version_files() also bumps every variant manifest and its
+            # lockfile; leaving any of them out of the release commit stranded
+            # the change locally and left the tree failing its version guard.
+            for relative in (
+                *_VARIANT_JSON_MANIFESTS,
+                *_VARIANT_CARGO_MANIFESTS,
+                "package-lock.json",
+                "apps/mobile/src-tauri/Cargo.lock",
+            ):
+                candidate = REPO_ROOT / relative
+                if candidate.exists():
+                    add_files.append(str(candidate))
             add_result = git_result("add", *add_files)
             if add_result.returncode != 0:
                 print(f"  ✗ Failed to stage version files: {add_result.stderr.strip()}")

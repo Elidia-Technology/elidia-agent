@@ -48,7 +48,7 @@ This installs the `agent-client-protocol` dependency and enables:
 For Zed registry installs, Zed launches Elidia through the official ACP Registry entry. That entry uses a `uvx` distribution that runs:
 
 ```bash
-uvx --from 'elidia-agent[acp]==<version>' elidia-acp
+uvx --from 'elidia-agent-cli[acp]==<version>' elidia-acp
 ```
 
 Make sure `uv` is available on `PATH` before using the registry install path.
@@ -136,7 +136,7 @@ Zed v0.221.x and newer installs external agents through the official ACP Registr
 Prerequisites:
 
 - Configure Elidia provider credentials first with `elidia model`, or set them in `~/.elidia/.env` / `~/.elidia/config.yaml`.
-- Install `uv` so the registry launcher can run `uvx --from 'elidia-agent[acp]==<version>' elidia-acp`.
+- Install `uv` so the registry launcher can run `uvx --from 'elidia-agent-cli[acp]==<version>' elidia-acp`.
 
 For local development before the registry entry is available, use a custom agent server in Zed settings:
 
@@ -174,7 +174,7 @@ The upstream registry PR copies those files into the top-level `elidia-agent/` d
 The registry entry uses a `uvx` distribution that points directly at the `elidia-agent` PyPI release:
 
 ```text
-uvx --from 'elidia-agent[acp]==<version>' elidia-acp
+uvx --from 'elidia-agent-cli[acp]==<version>' elidia-acp
 ```
 
 The registry CI verifies that the pinned version exists on PyPI, so the manifest's `version` and uvx `package` pin must always match `pyproject.toml`. `scripts/release.py` keeps them in lockstep automatically.

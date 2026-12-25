@@ -69,6 +69,19 @@ Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidi
 
 The installer provisions `uv`, Python 3.11, Node.js 22, `ripgrep`, `ffmpeg`, and a portable Git Bash, clones the repo under `%LOCALAPPDATA%\elidia\elidia-agent`, and adds `elidia` to your User PATH — no admin rights needed. See [Windows (native, PowerShell)](docs/installation.md#windows-native-powershell) for installer options and troubleshooting.
 
+> [!WARNING]
+> **Antivirus false positives on Windows.** Wheels **3.0.1–3.0.3** executed the downloaded `uv` installer through `Invoke-Expression` (`irm … | iex`), a pattern antivirus heuristics treat as generic PowerShell malware. Kaspersky Premium flagged it as `HEUR:Trojan.PowerShell.Generic` and blocked the download, so `pip` aborted with `THESE PACKAGES DO NOT MATCH THE HASHES`. **3.0.4** downloads that installer to a file and runs it as a file instead, and CI fails the build if the pattern returns — so install 3.0.4 or newer:
+>
+> ```powershell
+> python -m pip install --upgrade --no-cache-dir "elidia-agent-cli>=3.0.4"
+> ```
+>
+> If 3.0.4 is still blocked, your antivirus databases are behind. Kaspersky Lab's malware analysis team
+> replied in writing (2026-12-24 19:23 UTC) that **no malicious software was found in the 3.0.4 wheel we
+> submitted**, and that the 3.0.1/3.0.3 detections were **false positives** they will fix — a lab verdict on
+> that one file, not a security certification. Update the databases, then report the false
+> positive if it persists — see [Antivirus blocks the install](docs/troubleshooting-windows.md#antivirus-blocks-the-install).
+
 ### ⬆️ Upgrade
 
 To move to the latest released version, re-run the install with `--upgrade`:

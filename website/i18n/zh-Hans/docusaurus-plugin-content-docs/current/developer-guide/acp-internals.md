@@ -31,7 +31,7 @@ elidia acp / elidia-acp / python -m acp_adapter
   -> acp.run_agent(agent, use_unstable_protocol=True)
 ```
 
-Zed ACP Registry 路径通过 `uvx --from 'elidia-agent[acp]==<version>' elidia-acp` 启动同一适配器，指向 `elidia-agent` PyPI 发布包。
+Zed ACP Registry 路径通过 `uvx --from 'elidia-agent-cli[acp]==<version>' elidia-acp` 启动同一适配器，指向 `elidia-agent` PyPI 发布包。
 
 stdout 保留用于 ACP JSON-RPC 传输。人类可读的日志输出至 stderr。
 

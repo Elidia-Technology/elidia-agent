@@ -637,7 +637,7 @@ The check itself is stdlib-only and runs from one `importlib.metadata.version()`
 
 ### Lazy install of optional dependencies
 
-Many features (Mistral TTS, ElevenLabs, Honcho memory, Bedrock, Slack, Matrix, …) depend on Python packages that not every user needs. Elidia installs these **lazily** on first use rather than eagerly under `elidia-agent[all]`. The implementation lives in `tools/lazy_deps.py`.
+Many features (Mistral TTS, ElevenLabs, Honcho memory, Bedrock, Slack, Matrix, …) depend on Python packages that not every user needs. Elidia installs these **lazily** on first use rather than eagerly under `elidia-agent-cli[all]`. The implementation lives in `tools/lazy_deps.py`.
 
 The trade-off this fixes:
 

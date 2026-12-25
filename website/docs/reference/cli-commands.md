@@ -1342,14 +1342,14 @@ elidia claw migrate --source /home/user/old-openclaw
 elidia dashboard [options]
 ```
 
-Launch the web dashboard — a browser-based UI for managing configuration, API keys, and monitoring sessions. Requires `pip install elidia-agent[web]` (FastAPI + Uvicorn). The embedded browser Chat tab requires `--tui` plus the `pty` extra. See [Web Dashboard](/user-guide/features/web-dashboard) for full documentation.
+Launch the web dashboard — a browser-based UI for managing configuration, API keys, and monitoring sessions. Requires `pip install elidia-agent-cli[web]` (FastAPI + Uvicorn). The embedded browser Chat tab requires `--tui` plus the `pty` extra. See [Web Dashboard](/user-guide/features/web-dashboard) for full documentation.
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--port` | `9119` | Port to run the web server on |
 | `--host` | `127.0.0.1` | Bind address |
 | `--no-open` | — | Don't auto-open the browser |
-| `--tui` | off | Enable the in-browser Chat tab by running `elidia --tui` behind a PTY/WebSocket bridge. Requires `pip install 'elidia-agent[web,pty]'` and a POSIX PTY environment such as Linux, macOS, or WSL2. |
+| `--tui` | off | Enable the in-browser Chat tab by running `elidia --tui` behind a PTY/WebSocket bridge. Requires `pip install 'elidia-agent-cli[web,pty]'` and a POSIX PTY environment such as Linux, macOS, or WSL2. |
 | `--insecure` | off | Allow binding to non-localhost hosts. Exposes dashboard credentials on the network; use only behind trusted network controls. |
 | `--stop` | — | Stop running `elidia dashboard` processes and exit. |
 | `--status` | — | List running `elidia dashboard` processes and exit. |
@@ -1431,7 +1431,7 @@ elidia update [--gateway] [--check] [--no-backup] [--backup] [--yes]
 
 Pulls the latest `elidia-agent` code and reinstalls dependencies in your venv, then re-runs the post-install hooks (MCP servers, skills sync, completion install). Safe to run on a live install.
 
-**pip installs:** `elidia update` detects pip-based installations automatically — it queries PyPI for the latest release and runs `pip install --upgrade elidia-agent` instead of `git pull`. PyPI releases track tagged versions (major/minor releases), not every commit on `master`. Use `--check` to see if a newer PyPI release is available without installing.
+**pip installs:** `elidia update` detects pip-based installations automatically — it queries PyPI for the latest release and runs `pip install --upgrade elidia-agent-cli` instead of `git pull`. PyPI releases track tagged versions (major/minor releases), not every commit on `master`. Use `--check` to see if a newer PyPI release is available without installing.
 
 | Option | Description |
 |--------|-------------|
@@ -1454,7 +1454,7 @@ Additional behavior:
 |---------|-------------|
 | `elidia version` | Print version information. |
 | `elidia update` | Pull latest changes and reinstall dependencies. |
-| `elidia postinstall` | Internal bootstrap. Runs once after `pip install elidia-agent` (or `elidia update` on pip installs) to install non-Python dependencies that pip cannot provide — Node.js runtime, headless browser, ripgrep, ffmpeg — and then trigger `elidia setup` if the profile has not been configured yet. Safe to re-run idempotently. |
+| `elidia postinstall` | Internal bootstrap. Runs once after `pip install elidia-agent-cli` (or `elidia update` on pip installs) to install non-Python dependencies that pip cannot provide — Node.js runtime, headless browser, ripgrep, ffmpeg — and then trigger `elidia setup` if the profile has not been configured yet. Safe to re-run idempotently. |
 | `elidia uninstall [--full] [--yes]` | Remove Elidia, optionally deleting all config/data. |
 
 ## See also

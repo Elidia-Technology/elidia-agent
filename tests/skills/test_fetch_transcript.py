@@ -78,10 +78,15 @@ class TestPyprojectDeclaresYoutubeExtra:
         assert "youtube-transcript-api" in youtube_deps
 
     def test_youtube_extra_included_in_all(self):
-        """[all] extra must include elidia-agent[youtube] (issue #22243)."""
+        """[all] extra must include elidia-agent-cli[youtube] (issue #22243)."""
         import tomllib
         pyproject_path = Path(__file__).resolve().parents[2] / "pyproject.toml"
         with pyproject_path.open("rb") as f:
             data = tomllib.load(f)
         all_deps = " ".join(data["project"]["optional-dependencies"].get("all", []))
-        assert "youtube" in all_deps, "[all] extra does not include elidia-agent[youtube]"
+        assert "elidia-agent-cli[youtube]" in all_deps, (
+            "[all] extra does not include elidia-agent-cli[youtube]"
+        )
+        # The pre-rename name is 404 on PyPI, so a self-reference to it would
+        # make ``pip install elidia-agent-cli[all]`` unresolvable.
+        assert "elidia-agent[youtube]" not in all_deps

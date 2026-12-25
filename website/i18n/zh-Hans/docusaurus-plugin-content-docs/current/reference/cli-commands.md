@@ -1144,14 +1144,14 @@ elidia claw migrate --source /home/user/old-openclaw
 elidia dashboard [options]
 ```
 
-启动 Web 控制台——基于浏览器的界面，用于管理配置、API 密钥和监控会话。需要 `pip install elidia-agent[web]`（FastAPI + Uvicorn）。内嵌浏览器 Chat 标签页需要 `--tui` 加上 `pty` extra。完整文档请参阅 [Web 控制台](/user-guide/features/web-dashboard)。
+启动 Web 控制台——基于浏览器的界面，用于管理配置、API 密钥和监控会话。需要 `pip install elidia-agent-cli[web]`（FastAPI + Uvicorn）。内嵌浏览器 Chat 标签页需要 `--tui` 加上 `pty` extra。完整文档请参阅 [Web 控制台](/user-guide/features/web-dashboard)。
 
 | 选项 | 默认值 | 说明 |
 |--------|---------|-------------|
 | `--port` | `9119` | Web 服务器运行端口 |
 | `--host` | `127.0.0.1` | 绑定地址 |
 | `--no-open` | — | 不自动打开浏览器 |
-| `--tui` | 关闭 | 通过 PTY/WebSocket 桥接在后台运行 `elidia --tui`，启用浏览器内 Chat 标签页。需要 `pip install 'elidia-agent[web,pty]'` 以及 Linux、macOS 或 WSL2 等 POSIX PTY 环境。 |
+| `--tui` | 关闭 | 通过 PTY/WebSocket 桥接在后台运行 `elidia --tui`，启用浏览器内 Chat 标签页。需要 `pip install 'elidia-agent-cli[web,pty]'` 以及 Linux、macOS 或 WSL2 等 POSIX PTY 环境。 |
 | `--insecure` | 关闭 | 允许绑定到非 localhost 主机。会在网络上暴露控制台凭据；仅在受信任的网络控制下使用。 |
 | `--stop` | — | 停止正在运行的 `elidia dashboard` 进程并退出。 |
 | `--status` | — | 列出正在运行的 `elidia dashboard` 进程并退出。 |
@@ -1233,7 +1233,7 @@ elidia update [--check] [--backup] [--restart-gateway]
 
 拉取最新的 `elidia-agent` 代码并在 venv 中重新安装依赖，然后重新运行安装后 hook（MCP 服务器、skill 同步、补全安装）。可在运行中的安装上安全执行。
 
-**pip 安装：** `elidia update` 自动检测基于 pip 的安装——查询 PyPI 获取最新版本并运行 `pip install --upgrade elidia-agent`，而非 `git pull`。PyPI 发布跟踪标记版本（主要/次要版本），而非 `master` 上的每个 commit。使用 `--check` 查看是否有更新的 PyPI 版本可用，而不安装。
+**pip 安装：** `elidia update` 自动检测基于 pip 的安装——查询 PyPI 获取最新版本并运行 `pip install --upgrade elidia-agent-cli`，而非 `git pull`。PyPI 发布跟踪标记版本（主要/次要版本），而非 `master` 上的每个 commit。使用 `--check` 查看是否有更新的 PyPI 版本可用，而不安装。
 
 | 选项 | 说明 |
 |--------|-------------|

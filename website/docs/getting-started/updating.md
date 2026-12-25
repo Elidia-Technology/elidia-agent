@@ -24,14 +24,30 @@ PyPI releases track **tagged versions** (major and minor releases), not every co
 
 ```bash
 elidia update --check    # see if a newer release is on PyPI
-elidia update            # runs pip install --upgrade elidia-agent
+elidia update            # runs pip install --upgrade elidia-agent-cli
 ```
 
 Or manually:
 
 ```bash
-pip install --upgrade elidia-agent    # or: uv pip install --upgrade elidia-agent
+pip install --upgrade elidia-agent-cli    # or: uv pip install --upgrade elidia-agent-cli
 ```
+
+:::warning `elidia update` is broken on pip installs in 3.0.0 – 3.0.4
+Those builds run the upgrade against `elidia-agent`, a distribution name that does not exist on PyPI
+(`https://pypi.org/pypi/elidia-agent/json` returns 404), so the command exits with "Update failed" instead
+of upgrading. Until a release carrying the fix is published, use the manual command depending on how you
+installed:
+
+```bash
+pip install --upgrade elidia-agent-cli        # pip
+uv pip install --upgrade elidia-agent-cli     # uv pip
+uv tool upgrade elidia-agent-cli              # uv tool
+pipx upgrade elidia-agent-cli                 # pipx
+```
+
+`elidia update --check` is unaffected — it only queries PyPI.
+:::
 
 :::tip
 `elidia update` automatically detects new configuration options and prompts you to add them. If you skipped that prompt, you can manually run `elidia config check` to see missing options, then `elidia config migrate` to interactively add them.
@@ -247,7 +263,7 @@ The uninstaller gives you the option to keep your configuration files (`~/.elidi
 ### pip installs
 
 ```bash
-pip uninstall elidia-agent
+pip uninstall elidia-agent-cli
 rm -rf ~/.elidia            # Optional — keep if you plan to reinstall
 ```
 

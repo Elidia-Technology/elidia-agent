@@ -30,8 +30,13 @@ curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/mast
 **Windows (native, PowerShell)** — *[details →](/user-guide/windows-native)*
 
 ```powershell
-iex (irm https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1)
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.ps1 -OutFile install.ps1
+.\install.ps1
 ```
+
+The script is saved to a file and then run as a file, so you can read it before
+executing it — and antivirus products don't flag it as a download-and-execute
+payload.
 
 **Android (Termux)** — same curl one-liner as Linux; the installer auto-detects Termux.
 

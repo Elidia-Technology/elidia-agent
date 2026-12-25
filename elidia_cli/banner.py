@@ -716,20 +716,12 @@ def build_welcome_banner(console: "Console", model: str, cwd: str,
     except Exception:
         pass  # Never break the banner over an update check
 
-    # Pip-install warning — `pip install elidia-agent` is not the supported
-    # install path (it exists on PyPI for internal/CI reasons, not end users).
-    # Such installs miss the git checkout + installer-managed deps, so updates,
-    # self-update, and issue triage don't behave correctly. Warn, don't block.
-    try:
-        from elidia_cli.config import detect_install_method
-        if detect_install_method() == "pip":
-            right_lines.append(
-                "[bold yellow]⚠ pip install not officially supported[/]"
-                "[dim yellow] — exists for reasons other than user install; "
-                "expect instability and an inability to support issues[/]"
-            )
-    except Exception:
-        pass  # Never break the banner over the install-method check
+    # No pip-install warning. ``pip install elidia-agent-cli`` is the primary
+    # supported distribution: the wheel bundles the skill data trees
+    # (``elidia_cli/_data/``) and ``elidia update`` has a first-class pip/uv/pipx
+    # path, so a PyPI install is not a degraded one. The old warning told pip
+    # users their install was unsupported, which has not been true since the
+    # wheel packaging was fixed.
 
     right_content = "\n".join(right_lines)
     layout_table.add_row(left_content, right_content)

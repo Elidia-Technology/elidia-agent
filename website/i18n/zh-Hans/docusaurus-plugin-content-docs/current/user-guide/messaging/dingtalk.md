@@ -44,7 +44,7 @@ group_sessions_per_user: false
 安装所需的 Python 包：
 
 ```bash
-pip install "elidia-agent[dingtalk]"
+pip install "elidia-agent-cli[dingtalk]"
 ```
 
 或单独安装：

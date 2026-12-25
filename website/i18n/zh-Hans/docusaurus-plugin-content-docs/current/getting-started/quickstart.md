@@ -51,7 +51,7 @@ description: "与 Elidia Agent 的第一次对话——从安装到开始聊天�
 **方式 A — pip（最简单）：**
 
 ```bash
-pip install elidia-agent
+pip install elidia-agent-cli
 elidia postinstall     # 可选：安装 Node.js、浏览器、ripgrep、ffmpeg 并运行 setup
 ```
 

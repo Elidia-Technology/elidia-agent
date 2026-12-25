@@ -25,6 +25,88 @@ If you installed via `pip` or built from source, you must supply them yourself.
 
 ---
 
+## Antivirus blocks the install
+
+### What you see
+
+`pip install elidia-agent-cli` starts, downloads the wheel, then aborts:
+
+```
+ERROR: THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE.
+```
+
+Kaspersky Premium reports `HEUR:Trojan.PowerShell.Generic` against
+`python.exe` at the same moment, and the wheel may not be written to disk at
+all.
+
+### Root cause
+
+The wheel bundles `elidia_cli/scripts/install.ps1`. Wheels **3.0.1 through
+3.0.3** contained this line, which downloads a script and pipes it straight
+into the PowerShell interpreter:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Download-and-execute in memory is the shape antivirus heuristics classify as
+generic PowerShell malware, so the endpoint product quarantined the installer
+mid-transfer. pip then hashed the quarantine page (or a truncated file)
+against the published digest and correctly refused it — the hash mismatch is
+a *symptom*, not a corrupted package.
+
+### Fix
+
+1. Install **3.0.4 or newer**. It downloads the uv installer to a file and
+   runs that file, so nothing is piped into an interpreter:
+
+   ```powershell
+   python -m pip install --upgrade --no-cache-dir "elidia-agent-cli>=3.0.4"
+   ```
+
+   CI enforces this: `tests/elidia_cli/test_install_scripts_no_pipe_to_interpreter.py`
+   fails the build if `iex`, `irm`, `Invoke-Expression` or
+   `Invoke-RestMethod` reappears in a shipped `.ps1`.
+
+2. If 3.0.4 is *still* blocked, the local antivirus databases are behind the
+   vendor's lab verdict. Kaspersky Lab's malware analysis team replied on
+   2026-12-24 19:23 UTC (OpenTIP query `5b36153e…5612729`, the SHA-256 of the
+   3.0.4 wheel):
+
+   > No malicious software was found in the attached files from 3.0.4. Sorry,
+   > it was a false detection on 3.0.1 and 3.0.3. It will be fixed.
+
+   That is a lab verdict on the one file we submitted — not a security
+   certification of the product — and it says the old signatures are scheduled
+   for removal. Update the databases and retry.
+
+3. If it is still blocked after that, report the false positive so the
+   signature gets fixed for everyone:
+
+   - open <https://opentip.kaspersky.com/>, look up the file, then press
+     **Submit to reanalyze**; or
+   - use **Report a false positive** in the Kaspersky app's detection
+     notification (KB: <https://support.kaspersky.com/1870>).
+
+A report for the 3.0.4 wheel was submitted on 2026-12-24 and Kaspersky's lab
+answered the same day (19:23 UTC): no malicious software was found in the file
+we submitted, and the 3.0.1/3.0.3 detections are acknowledged false positives
+that they will fix. That settles the question for that file; it is not a
+security certification of the product. No further report is needed for 3.0.4.
+
+### Verify
+
+```powershell
+python -m pip show elidia-agent-cli | Select-String Version
+elidia --version
+```
+
+Both must report `3.0.4` or newer. If `pip show` still reports an older
+version, the install did not complete — see the hash-mismatch cause above
+rather than retrying blindly.
+
+---
+
 ## Terminal: `ls -la` returns `[exit 1]` (or every command fails)
 
 ### Root cause
@@ -103,7 +185,10 @@ Fix:
 
 ```powershell
 # uv (Python-based MCP servers)
-pip install uv            # or: irm https://astral.sh/uv/install.ps1 | iex
+pip install uv            # or: download the astral installer, then run it as a file
+                          #     Invoke-WebRequest https://astral.sh/uv/install.ps1 -OutFile install-uv.ps1
+                          #     powershell -ExecutionPolicy Bypass -File .\install-uv.ps1
+                          #     (do not pipe the response into iex — see "Antivirus blocks the install")
 
 # Node.js (npx-based MCP servers) — https://nodejs.org
 node --version

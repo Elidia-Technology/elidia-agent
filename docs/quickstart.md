@@ -37,7 +37,7 @@ Pick the row that matches your goal:
 **Option A — pip (simplest):**
 
 ```bash
-pip install elidia-agent
+pip install elidia-agent-cli
 elidia postinstall     # optional: installs Node.js, browser, ripgrep, ffmpeg + runs setup
 ```
 

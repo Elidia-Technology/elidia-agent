@@ -9601,7 +9601,15 @@ def cmd_update(args):
 def _cmd_update_pip(args):
     """Update Elidia via pip (for PyPI installs)."""
     from elidia_cli import __version__
-    from elidia_cli.config import is_uv_tool_install
+    from elidia_cli.config import (
+        LEGACY_DISTRIBUTION_NAME,
+        PIP_DISTRIBUTION_NAME,
+        is_uv_tool_install,
+        managed_env_uninstall_command,
+        managed_env_update_argv,
+        pipx_env_name,
+        uv_tool_env_name,
+    )
 
     print(f"→ Current version: {__version__}")
     print("→ Checking PyPI for updates...")
@@ -9613,9 +9621,14 @@ def _cmd_update_pip(args):
 
     uv, _fresh_bootstrap = ensure_uv()
     in_venv = sys.prefix != sys.base_prefix
-    # pipx-managed installs live under .../pipx/venvs/<name>/...
-    pipx_managed = "pipx" in sys.prefix.split(os.sep)
+    # pipx-managed installs live under .../pipx/venvs/<name>/...; the shared
+    # helper is the single source of truth for that, so the command we
+    # recommend and the command we run can never disagree.
+    pipx_name = pipx_env_name()
+    pipx_managed = pipx_name is not None
     pipx = shutil.which("pipx") if pipx_managed else None
+    # Set when a pre-rename environment is replaced instead of upgraded.
+    replaced_env = None
 
     # Only the ``uv pip install`` path inside a venv needs VIRTUAL_ENV
     # exported (uv refuses to install without it when the launcher shim
@@ -9629,13 +9642,22 @@ def _cmd_update_pip(args):
             print("✗ Detected a uv-tool install but managed uv install failed.")
             print("  Install uv manually: https://docs.astral.sh/uv/getting-started/installation/")
             sys.exit(1)
-        cmd = [uv, "tool", "upgrade", "elidia-agent"]
+        env_name = uv_tool_env_name()
+        if env_name == LEGACY_DISTRIBUTION_NAME:
+            replaced_env = ("uv", env_name)
+        cmd = [uv, *managed_env_update_argv("uv", env_name)]
     elif pipx_managed and pipx:
-        # pipx owns its own venv; ``pipx upgrade`` is the only correct path.
-        # Matches scripts/auto-update.sh, which already uses pipx upgrade.
-        cmd = [pipx, "upgrade", "elidia-agent"]
+        # pipx owns its own venv, so pipx must be the one to change it — an
+        # install driven through ``uv pip`` / ``pip`` would update the venv
+        # behind pipx's bookkeeping and leave ``pipx list`` wrong. The venv is
+        # named after the distribution it was created from, which is not
+        # necessarily the current one (the project was renamed to
+        # ``elidia-agent-cli``), so the name is read off sys.prefix.
+        if pipx_name == LEGACY_DISTRIBUTION_NAME:
+            replaced_env = ("pipx", pipx_name)
+        cmd = [pipx, *managed_env_update_argv("pipx", pipx_name)]
     elif uv:
-        cmd = [uv, "pip", "install", "--upgrade", "elidia-agent"]
+        cmd = [uv, "pip", "install", "--upgrade", PIP_DISTRIBUTION_NAME]
         if in_venv:
             # Launcher shim runs the venv interpreter but doesn't export
             # VIRTUAL_ENV; without it uv errors "No virtual environment found".
@@ -9645,7 +9667,7 @@ def _cmd_update_pip(args):
             # interpreter, matching pip's default behaviour.
             cmd.insert(3, "--system")
     else:
-        cmd = [sys.executable, "-m", "pip", "install", "--upgrade", "elidia-agent"]
+        cmd = [sys.executable, "-m", "pip", "install", "--upgrade", PIP_DISTRIBUTION_NAME]
 
     print(f"→ Running: {' '.join(cmd)}")
     run_kwargs = {}
@@ -9657,6 +9679,14 @@ def _cmd_update_pip(args):
         sys.exit(1)
 
     print("✓ Update complete! Restart elidia to use the new version.")
+    if replaced_env is not None:
+        tool, stale_env = replaced_env
+        print()
+        print(f"→ This install came from the pre-rename '{stale_env}' environment,")
+        print("  which is replaced rather than upgraded because that distribution")
+        print("  name no longer exists on PyPI. The old launcher is still on PATH;")
+        print("  remove it with:")
+        print(f"    {managed_env_uninstall_command(tool, stale_env)}")
 
 
 def _cmd_update_impl(args, gateway_mode: bool):

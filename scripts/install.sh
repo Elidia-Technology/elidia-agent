@@ -1375,7 +1375,7 @@ try:
     specs = data["project"]["optional-dependencies"]["all"]
     extras = []
     for s in specs:
-        m = re.search(r"elidia-agent\[([\w-]+)\]", s)
+        m = re.search(r"elidia-agent(?:-cli)?\[([\w-]+)\]", s)
         if m:
             extras.append(m.group(1))
     print(",".join(extras))

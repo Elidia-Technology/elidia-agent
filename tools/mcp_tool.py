@@ -1383,9 +1383,9 @@ class MCPServerTask:
             raise ImportError(
                 f"MCP server '{self.name}' requires the 'mcp' Python SDK, but "
                 "it is not installed. Install with:\n"
-                "  pip install 'elidia-agent[mcp]'\n"
+                "  pip install 'elidia-agent-cli[mcp]'\n"
                 "or (full install):\n"
-                "  pip install 'elidia-agent[all]'"
+                "  pip install 'elidia-agent-cli[all]'"
             )
 
         command = config.get("command")

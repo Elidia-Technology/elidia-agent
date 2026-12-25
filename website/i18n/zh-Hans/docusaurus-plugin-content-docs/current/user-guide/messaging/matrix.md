@@ -246,7 +246,7 @@ E2EE 需要带有加密扩展的 `mautrix` 库以及 `libolm` C 库：
 pip install 'mautrix[encryption]'
 
 # 或通过 elidia extras 安装
-pip install 'elidia-agent[matrix]'
+pip install 'elidia-agent-cli[matrix]'
 ```
 
 你还需要在系统上安装 `libolm`：
@@ -427,7 +427,7 @@ pip install 'mautrix[encryption]'
 或通过 Elidia extras：
 
 ```bash
-pip install 'elidia-agent[matrix]'
+pip install 'elidia-agent-cli[matrix]'
 ```
 
 ### 加密错误/"无法解密事件"
@@ -508,7 +508,7 @@ pip install 'elidia-agent[matrix]'
 
 ## 代理模式（macOS 上的 E2EE）
 
-Matrix E2EE 需要 `libolm`，而该库无法在 macOS ARM64（Apple Silicon）上编译。`elidia-agent[matrix]` extra 仅限 Linux。如果你在 macOS 上，代理模式允许你在 Linux 虚拟机的 Docker 容器中运行 E2EE，而实际的 agent 在 macOS 上原生运行，可完整访问你的本地文件、记忆和技能。
+Matrix E2EE 需要 `libolm`，而该库无法在 macOS ARM64（Apple Silicon）上编译。`elidia-agent-cli[matrix]` extra 仅限 Linux。如果你在 macOS 上，代理模式允许你在 Linux 虚拟机的 Docker 容器中运行 E2EE，而实际的 agent 在 macOS 上原生运行，可完整访问你的本地文件、记忆和技能。
 
 ### 工作原理
 
@@ -589,7 +589,7 @@ services:
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y libolm-dev && rm -rf /var/lib/apt/lists/*
-RUN pip install 'elidia-agent[matrix]'
+RUN pip install 'elidia-agent-cli[matrix]'
 
 CMD ["elidia", "gateway"]
 ```

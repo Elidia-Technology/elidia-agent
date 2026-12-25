@@ -30,7 +30,13 @@ Set your provider with `elidia model` or by editing `~/.elidia/.env`. See the [E
 
 ### Does it work on Windows?
 
-**Not natively.** Elidia Agent requires a Unix-like environment. On Windows, install [WSL2](https://learn.microsoft.com/en-us/windows/wsl/install) and run Elidia from inside it. The standard install command works perfectly in WSL2:
+**Yes — natively, no WSL required.** On Windows 10/11 the CLI, gateway, TUI and
+tools all run natively from PowerShell; see the [Windows (Native) guide](/user-guide/windows-native)
+and the Windows section of [Installation](/getting-started/installation). If you
+need a real POSIX environment — the dashboard's embedded terminal, `fork`
+semantics, Linux-style file watchers — run it inside
+[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install) instead; both
+installs coexist cleanly:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Elidia-Technology/elidia-agent/master/scripts/install.sh | bash
@@ -177,6 +183,22 @@ brew install python@3.12      # macOS
 ```
 
 The installer handles this automatically — if you see this error during manual installation, upgrade Python first.
+
+#### Antivirus / Kaspersky blocks the install (Windows)
+
+**Cause:** `pip install elidia-agent-cli` aborts with `THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE`, often while Kaspersky reports `HEUR:Trojan.PowerShell.Generic` against `python.exe`.
+
+The wheel bundles `elidia_cli/scripts/install.ps1`. Wheels **3.0.1–3.0.3** downloaded the `uv` installer and piped it into PowerShell (`irm … | iex`), which heuristics classify as generic PowerShell malware — so the endpoint product replaced the download mid-transfer and pip correctly rejected the hash. The hash mismatch is the symptom, not a corrupted package.
+
+**Solution:** install **3.0.4 or newer**, which saves the installer to a file and runs it as a file, and which CI enforces:
+
+```powershell
+python -m pip install --upgrade --no-cache-dir "elidia-agent-cli>=3.0.4"
+```
+
+**Vendor verdict (2026-12-24 19:23 UTC):** Kaspersky Lab's malware analysis team replied to our OpenTIP report on the 3.0.4 wheel: *"No malicious software was found in the attached files from 3.0.4. Sorry, it was a false detection on 3.0.1 and 3.0.3. It will be fixed."* That is a lab verdict on the one file we submitted — not a security certification of the product — and it says the 3.0.1/3.0.3 signatures are scheduled for removal.
+
+If 3.0.4 is still blocked, your antivirus databases predate that fix — update them and retry. If it persists, report it again — press **Submit to reanalyze** at <https://opentip.kaspersky.com/>, or use **Report a false positive** in the app's detection notification (KB: <https://support.kaspersky.com/1870>).
 
 #### Terminal commands say `node: command not found` (or `nvm`, `pyenv`, `asdf`, …)
 
@@ -437,7 +459,7 @@ Configure in `~/.elidia/config.yaml` under your gateway's settings. See the [Mes
 **Solution:**
 ```bash
 # Install core messaging gateway dependencies
-pip install "elidia-agent[messaging]"  # Telegram, Discord, Slack, and shared gateway deps
+pip install "elidia-agent-cli[messaging]"  # Telegram, Discord, Slack, and shared gateway deps
 
 # Check for port conflicts
 lsof -i :8080

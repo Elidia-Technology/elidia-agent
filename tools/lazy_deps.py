@@ -4,7 +4,7 @@ Lazy dependency installer for opt-in Elidia Agent backends.
 Many Elidia features (Mistral TTS, ElevenLabs TTS, Honcho memory, Bedrock,
 Slack, Matrix, etc.) require Python packages that not every user needs. The
 historical approach was to bundle them all under ``pyproject.toml`` extras
-(``elidia-agent[all]``) and install them eagerly at setup time. That has
+(``elidia-agent-cli[all]``) and install them eagerly at setup time. That has
 two problems:
 
 1. **Fragility.** When one extra's transitive dependency becomes

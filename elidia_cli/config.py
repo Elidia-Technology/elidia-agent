@@ -330,30 +330,139 @@ def stamp_install_method(method: str) -> None:
         pass
 
 
+#: Environment names a managed install can carry. ``elidia-agent-cli`` is the
+#: current PyPI distribution name. ``elidia-agent`` is the pre-rename name and
+#: is kept here so an environment created before the rename is still
+#: *recognised*: the update path replaces it with a current install, because
+#: ``elidia-agent`` no longer exists on PyPI (it resolves to 404), so
+#: ``uv tool upgrade elidia-agent`` / ``pipx upgrade elidia-agent`` can only
+#: fail — there is nothing left for them to resolve.
+_TOOL_ENV_NAMES = ("elidia-agent-cli", "elidia-agent")
+
+#: The distribution name to install/upgrade for a fresh pip-based install.
+PIP_DISTRIBUTION_NAME = "elidia-agent-cli"
+
+#: The pre-rename distribution name. Managed environments created from it
+#: cannot be upgraded in place; they are replaced (see
+#: ``managed_env_update_argv``).
+LEGACY_DISTRIBUTION_NAME = "elidia-agent"
+
+
+def _managed_env_name(
+    path: str, marker: str, parents: Optional[set[str]] = None
+) -> Optional[str]:
+    """Return the managed-environment name inside *path*, or None.
+
+    ``uv tool install elidia-agent-cli`` places the environment at
+    ``.../uv/tools/elidia-agent-cli/`` (``marker="tools"``) and
+    ``pipx install elidia-agent-cli`` places it at
+    ``.../pipx/venvs/elidia-agent-cli/`` (``marker="venvs"``). Both name the
+    environment after the distribution, so the directory name is the argument
+    ``uv tool upgrade`` / ``pipx upgrade`` needs. Deriving it from the running
+    interpreter's path is what lets the update path tell a current-name
+    environment from a pre-rename one.
+
+    *parents* pins the component that must precede *marker* so an unrelated
+    directory of the same name earlier in the path cannot be mistaken for the
+    managed one. The search runs from the end, so a deeper marker segment wins
+    and a non-matching one fails closed rather than falling back to a
+    shallower guess.
+    """
+    parts = [
+        part
+        for part in os.path.normpath(path).replace(os.sep, "/").lower().split("/")
+        if part
+    ]
+    for idx in range(len(parts) - 1, 0, -1):
+        if parts[idx] != marker:
+            continue
+        if parents is not None and parts[idx - 1] not in parents:
+            return None
+        if idx + 1 < len(parts) and parts[idx + 1] in _TOOL_ENV_NAMES:
+            return parts[idx + 1]
+        return None
+    return None
+
+
+def _pipx_home_parents() -> set[str]:
+    """Directory names a pipx ``venvs`` marker may sit under.
+
+    Every default ``PIPX_HOME`` (``~/.local/share/pipx``, ``~/.local/pipx``)
+    ends in ``pipx``. ``$PIPX_HOME`` is honoured as well, so a custom home is
+    recognised instead of being treated as a plain virtualenv.
+    """
+    parents = {"pipx"}
+    custom = os.environ.get("PIPX_HOME")
+    if custom:
+        name = os.path.basename(os.path.normpath(custom))
+        if name:
+            parents.add(name.lower())
+    return parents
+
+
+def uv_tool_env_name(path: Optional[str] = None) -> Optional[str]:
+    """Return the ``uv tool`` environment name for the running Elidia, if any."""
+    return _managed_env_name(sys.prefix if path is None else path, "tools", {"uv"})
+
+
+def pipx_env_name(path: Optional[str] = None) -> Optional[str]:
+    """Return the ``pipx`` environment name for the running Elidia, if any."""
+    return _managed_env_name(
+        sys.prefix if path is None else path, "venvs", _pipx_home_parents()
+    )
+
+
+def managed_env_update_argv(tool: str, env_name: Optional[str]) -> list[str]:
+    """Return the argv that updates a managed environment, executable excluded.
+
+    *tool* is ``"uv"`` or ``"pipx"``, and the returned arguments are everything
+    after that binary (``uv tool upgrade <name>``, ``pipx upgrade <name>``). A
+    current-name environment is upgraded in place. An environment created
+    before the rename is named ``elidia-agent``, and upgrading it would
+    re-resolve a distribution that is 404 on PyPI, so it is replaced by a
+    forced install of the current distribution instead — the user ends up on
+    the current release rather than on an error.
+    """
+    if tool not in ("uv", "pipx"):
+        raise ValueError(f"Unknown managed tool: {tool}")
+    prefix = ["tool"] if tool == "uv" else []
+    if env_name == LEGACY_DISTRIBUTION_NAME:
+        return [*prefix, "install", "--force", PIP_DISTRIBUTION_NAME]
+    name = env_name or PIP_DISTRIBUTION_NAME
+    return [*prefix, "upgrade", name]
+
+
+def managed_env_uninstall_command(tool: str, env_name: str) -> str:
+    """Return the command that removes a superseded managed environment."""
+    if tool not in ("uv", "pipx"):
+        raise ValueError(f"Unknown managed tool: {tool}")
+    if tool == "uv":
+        return f"uv tool uninstall {env_name}"
+    return f"pipx uninstall {env_name}"
+
+
 def is_uv_tool_install() -> bool:
     """Return True when the *running* Elidia lives in a ``uv tool`` layout.
 
-    ``uv tool install elidia-agent`` places the install at
-    ``.../uv/tools/elidia-agent/...`` (default ``~/.local/share/uv/tools``,
+    ``uv tool install elidia-agent-cli`` places the install at
+    ``.../uv/tools/elidia-agent-cli/...`` (default ``~/.local/share/uv/tools``,
     or ``$UV_TOOL_DIR/...``). Such installs live outside any virtualenv, so
     ``uv pip install`` fails with ``No virtual environment found`` and the
-    update path must use ``uv tool upgrade`` instead.
+    update path must go through ``uv tool`` instead — an in-place
+    ``uv tool upgrade``, or a forced ``uv tool install`` when the environment
+    predates the rename (see :func:`managed_env_update_argv`).
 
     Detection is intentionally restricted to properties of the running
     interpreter (``sys.prefix`` / ``sys.executable``). We deliberately do
     NOT consult ``uv tool list``: it would also return True when
-    ``elidia-agent`` happens to be uv-tool-installed on the machine while
+    ``elidia-agent-cli`` happens to be uv-tool-installed on the machine while
     the *active* Elidia is a regular pip/venv install, causing
     ``elidia update`` to upgrade the wrong copy. It would also block on a
     subprocess call (~seconds) just to compute a recommendation string.
     """
-    def _has_uv_tool_marker(path: str) -> bool:
-        norm = os.path.normpath(path).replace(os.sep, "/").lower()
-        return "/uv/tools/elidia-agent/" in norm + "/"
-
-    if _has_uv_tool_marker(sys.prefix):
+    if uv_tool_env_name(sys.prefix):
         return True
-    if _has_uv_tool_marker(sys.executable or ""):
+    if uv_tool_env_name(sys.executable or ""):
         return True
     return False
 
@@ -368,11 +477,16 @@ def recommended_update_command_for_method(method: str) -> str:
         return "docker pull ghcr.io/elidia-technology/elidia-agent:latest"
     if method == "pip":
         if is_uv_tool_install():
-            return "uv tool upgrade elidia-agent"
+            return "uv " + " ".join(
+                managed_env_update_argv("uv", uv_tool_env_name())
+            )
+        pipx_name = pipx_env_name()
+        if pipx_name:
+            return "pipx " + " ".join(managed_env_update_argv("pipx", pipx_name))
         import shutil
         if shutil.which("uv"):
-            return "uv pip install --upgrade elidia-agent"
-        return "pip install --upgrade elidia-agent"
+            return f"uv pip install --upgrade {PIP_DISTRIBUTION_NAME}"
+        return f"pip install --upgrade {PIP_DISTRIBUTION_NAME}"
     return "elidia update"
 
 

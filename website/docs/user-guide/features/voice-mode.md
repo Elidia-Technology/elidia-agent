@@ -14,7 +14,7 @@ If you want a practical setup walkthrough with recommended configurations and re
 
 Before using voice features, make sure you have:
 
-1. **Elidia Agent installed** — `pip install elidia-agent` (see [Installation](/getting-started/installation))
+1. **Elidia Agent installed** — `pip install elidia-agent-cli` (see [Installation](/getting-started/installation))
 2. **An LLM provider configured** — run `elidia model` or set your preferred provider credentials in `~/.elidia/.env`
 3. **A working base setup** — run `elidia` to verify the agent responds to text before enabling voice
 
@@ -40,19 +40,19 @@ A paid [Elidia Portal](/user-guide/features/tool-gateway) subscription supplies 
 
 ```bash
 # CLI voice mode (microphone + audio playback)
-pip install "elidia-agent[voice]"
+pip install "elidia-agent-cli[voice]"
 
 # Discord + Telegram messaging (includes discord.py[voice] for VC support)
-pip install "elidia-agent[messaging]"
+pip install "elidia-agent-cli[messaging]"
 
 # Premium TTS (ElevenLabs)
-pip install "elidia-agent[tts-premium]"
+pip install "elidia-agent-cli[tts-premium]"
 
 # Local TTS (NeuTTS, optional)
 python -m pip install -U neutts[all]
 
 # Everything at once
-pip install "elidia-agent[all]"
+pip install "elidia-agent-cli[all]"
 ```
 
 | Extra | Packages | Required For |

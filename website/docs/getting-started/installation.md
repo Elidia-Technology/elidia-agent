@@ -47,6 +47,18 @@ The installer handles **everything**: `uv`, Python 3.11, Node.js 22, `ripgrep`, 
 
 The installer also sets `ELIDIA_GIT_BASH_PATH` to the located `bash.exe` so Elidia resolves it deterministically in fresh shells.
 
+:::warning Antivirus blocks the install
+
+If `pip install elidia-agent-cli` aborts with `THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE`, your antivirus replaced the download mid-transfer. Wheels **3.0.1–3.0.3** ran the `uv` installer through `Invoke-Expression` (`irm … | iex`), a pattern heuristics score as generic PowerShell malware — Kaspersky Premium reported `HEUR:Trojan.PowerShell.Generic`. **3.0.4** saves the installer to a file and runs it as a file, and CI fails the build if the piped form returns. Install 3.0.4 or newer:
+
+```powershell
+python -m pip install --upgrade --no-cache-dir "elidia-agent-cli>=3.0.4"
+```
+
+Still blocked? Your antivirus databases predate the vendor's lab verdict: on 2026-12-24 19:23 UTC Kaspersky Lab's malware analysis team reported that **no malicious software was found in the 3.0.4 wheel we submitted**, and that the 3.0.1/3.0.3 detections were false positives they will fix. That is a lab verdict on that one file, not a security certification of the product. Update the databases and retry; if it persists, report it at <https://opentip.kaspersky.com/> (**Submit to reanalyze**) or from the detection notification (<https://support.kaspersky.com/1870>).
+
+:::
+
 If you prefer WSL2, the Linux installer above works inside it; both native and WSL installs can coexist without conflict (native data lives under `%LOCALAPPDATA%\elidia`, WSL data lives under `~/.elidia`).
 
 **Desktop installer (alternative):** A thin GUI installer is also available — download Elidia Desktop, run the `.exe`, and on first launch it calls `install.ps1` under the hood to provision Python (via `uv`), Node, PortableGit, and the rest of the dependencies. The desktop app and the PowerShell-installed CLI share the same install and data directories, so you can use either or both. See the [Windows (Native) guide](../user-guide/windows-native#desktop-installer-alternative) for details.

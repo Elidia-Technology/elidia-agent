@@ -2,7 +2,7 @@
 
 > **Bundled with Elidia Agent.** Originally authored by [@PCinkusz](https://github.com/PCinkusz) at https://github.com/PCinkusz/elidia-achievements — vendored into `plugins/elidia-achievements/` so it ships with the dashboard out-of-the-box and stays in lockstep with Elidia feature changes. Upstream repo remains the staging ground for new badges and UI iteration.
 >
-> When Elidia is installed via `pip install elidia-agent` or cloned from source, this plugin auto-registers as a dashboard tab on first `elidia dashboard` launch. No separate install step. See [Built-in Plugins → elidia-achievements](../../website/docs/user-guide/features/built-in-plugins.md) in the main docs.
+> When Elidia is installed via `pip install elidia-agent-cli` or cloned from source, this plugin auto-registers as a dashboard tab on first `elidia dashboard` launch. No separate install step. See [Built-in Plugins → elidia-achievements](../../website/docs/user-guide/features/built-in-plugins.md) in the main docs.
 
 Achievement system for the Elidia Dashboard: collectible, tiered badges generated from real local Elidia session history.
 
