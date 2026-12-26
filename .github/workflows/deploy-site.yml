@@ -1,8 +1,16 @@
 name: Deploy Site
 
 on:
-  release:
-    types: [published]
+  # No `release:` trigger on purpose. The `github-pages` environment allows
+  # only the `master` branch (custom branch policies), so a release run deploys
+  # from refs/tags/vX.Y.Z, the environment rejects the deployment before any
+  # step starts, and the job fails with no log at all. Every release-triggered
+  # run failed that way (v3.0.4 #51608075463, v3.0.5 #51691708778, v3.0.6
+  # #51870451952 — each deploy-docs job: 0 steps, ~2s, "log not found"), while
+  # the push and manual runs of the same commit deployed fine. Publishing a
+  # release therefore does not — and cannot — publish the docs; run this
+  # workflow by hand after tagging, or let the `push` trigger below catch the
+  # commit that ships the docs.
   push:
     branches: [master]
     paths:
@@ -27,7 +35,7 @@ jobs:
     # ship. If a Vercel project is connected (e.g. to serve aiutils.io/docs),
     # set the VERCEL_DEPLOY_HOOK secret; until then this job is a no-op so a
     # missing hook does not fail the workflow.
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Vercel Deploy (no-op if hook unset)
