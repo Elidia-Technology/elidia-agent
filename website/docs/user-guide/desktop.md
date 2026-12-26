@@ -63,7 +63,7 @@ You don't have to wait for the current turn to finish before your next message e
 
 | Mode | What happens |
 | --- | --- |
-| `"steer"` (desktop default) | The message is delivered into the running turn and read at the agent's next step. Nothing is interrupted and no work is lost. A message with an attachment can't ride on a steer, so it is queued instead. |
+| `"steer"` (desktop default) | The message is delivered into the running turn and read at the agent's next step. Nothing is interrupted and no work is lost — a message that arrives after the run's last tool call runs as a follow-up turn rather than being dropped. A message with an attachment can't ride on a steer, so it is queued instead. |
 | `"interrupt"` (CLI/TUI default) | The running turn stops, and your message goes out as the next turn. |
 | `"queue"` | The message waits in the composer and is sent once the turn settles. |
 
