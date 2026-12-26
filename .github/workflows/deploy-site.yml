@@ -126,7 +126,17 @@ jobs:
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3
         with:
           path: _site
+          # One artifact name per attempt. A job-level re-run keeps the
+          # artifact the first attempt uploaded, so a fixed name leaves two
+          # "github-pages" artifacts on the same run and actions/deploy-pages
+          # fails with "Multiple artifacts named github-pages were unexpectedly
+          # found for this workflow run. Artifact count is 2" (run 51869856061,
+          # attempt 2). Both actions accept the name, so each attempt now
+          # deploys exactly the artifact it built.
+          name: github-pages-${{ github.run_attempt }}
 
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
