@@ -352,7 +352,7 @@ Returns the 20 most recent sessions with metadata (model, token counts, timestam
 
 ### GET /api/config
 
-Returns the current `config.yaml` contents as JSON.
+Returns the effective config as JSON — your `config.yaml` deep-merged over the framework defaults, so a key you never set still appears with its default value. For the file exactly as written, use the gateway RPC `config.get` with `{"key": "full"}`: it skips the merge, so an unset key is genuinely absent (which is how the desktop app tells "you never chose a busy-input mode" from "you chose the framework default").
 
 ### GET /api/config/defaults
 
