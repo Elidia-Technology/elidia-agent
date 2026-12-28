@@ -15,6 +15,7 @@ from typing import Any, Dict, List
 
 from elidia_cli.personas.builtin import (
     advertising,
+    audio,
     business,
     creative,
     education,
@@ -39,6 +40,7 @@ _MODULES = (
     education,
     filmmaking,
     advertising,
+    audio,
 )
 
 # Display order for the desktop/web catalogue. Unknown categories sort last.

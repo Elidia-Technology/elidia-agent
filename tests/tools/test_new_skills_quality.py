@@ -2,7 +2,9 @@
 
 These 35 skills are the filmmaking and advertising packs added to the ``media``
 category — bundled method skills under ``skills/media/`` and software-driven
-skills under ``optional-skills/media/``. The tests enforce the batch contract:
+skills under ``optional-skills/media/`` — plus the 19 skills of batch 2 (D03
+music, singing and audio production) in the same two trees. The tests enforce
+the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
 * bounded, non-empty descriptions (<= 160 chars for new skills);
@@ -42,12 +44,20 @@ NEW_SKILLS = {
     "video-ad-production", "social-ad-creation", "advertising-psychology",
     "creative-copywriting", "commercial-photography", "product-photography",
     "motion-graphics", "promo-video-production", "ad-performance-analysis",
+    # D03 music, singing & audio production
+    "music-composition", "singing-technique", "vocal-training", "music-arrangement",
+    "music-theory", "music-production", "audio-engineering", "sound-design",
+    "mixing", "mastering", "instrumentation", "background-score-composition",
+    "film-scoring", "podcast-production", "voiceover-production", "audio-restoration",
+    "music-analysis", "rhythm-and-melody-development", "music-publishing-research",
 }
 
 OPTIONAL_SKILLS = {
     "film-editing", "color-grading", "visual-effects", "cgi-production", "3d-animation",
     "commercial-photography", "product-photography", "motion-graphics",
     "video-ad-production", "promo-video-production",
+    "music-production", "audio-engineering", "mixing", "mastering",
+    "film-scoring", "podcast-production", "voiceover-production", "audio-restoration",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")

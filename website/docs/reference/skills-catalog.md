@@ -130,6 +130,7 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`advertising-psychology`](/docs/user-guide/skills/bundled/media/media-advertising-psychology) | Apply evidence-based persuasion principles to ads — attention, memory, emotion and decision. | `media/advertising-psychology` |
 | [`advertising-strategy`](/docs/user-guide/skills/bundled/media/media-advertising-strategy) | Turn business goals and audience insight into an advertising strategy with one clear job to do. | `media/advertising-strategy` |
 | [`art-direction`](/docs/user-guide/skills/bundled/media/media-art-direction) | Direct the visual style — colour, texture, typography and graphics — across sets and on-screen media. | `media/art-direction` |
+| [`background-score-composition`](/docs/user-guide/skills/bundled/media/media-background-score-composition) | Compose background score that supports story, pace and emotion without competing. | `media/background-score-composition` |
 | [`brand-campaign-development`](/docs/user-guide/skills/bundled/media/media-brand-campaign-development) | Plan a multi-channel brand campaign — big idea, message hierarchy, channel roles, assets and measurement. | `media/brand-campaign-development` |
 | [`camera-operation`](/docs/user-guide/skills/bundled/media/media-camera-operation) | Plan and execute camera movement, focus, exposure and coverage safely and repeatably. | `media/camera-operation` |
 | [`character-development`](/docs/user-guide/skills/bundled/media/media-character-development) | Build characters with wants, needs, flaws and arcs that change through choices. | `media/character-development` |
@@ -143,17 +144,27 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`film-distribution`](/docs/user-guide/skills/bundled/media/media-film-distribution) | Plan release strategy, festivals, platforms, rights windows and marketing for a finished film. | `media/film-distribution` |
 | [`gif-search`](/docs/user-guide/skills/bundled/media/media-gif-search) | Search/download GIFs from Tenor via curl + jq. | `media/gif-search` |
 | [`heartmula`](/docs/user-guide/skills/bundled/media/media-heartmula) | HeartMuLa: Suno-like song generation from lyrics + tags. | `media/heartmula` |
+| [`instrumentation`](/docs/user-guide/skills/bundled/media/media-instrumentation) | Choose and combine instruments — ranges, roles, timbres and layering. | `media/instrumentation` |
 | [`lighting-design`](/docs/user-guide/skills/bundled/media/media-lighting-design) | Design a lighting plan per scene — motivation, key/fill ratio, colour and practicals. | `media/lighting-design` |
+| [`music-analysis`](/docs/user-guide/skills/bundled/media/media-music-analysis) | Analyse a piece of music — form, harmony, melody, rhythm, texture and production. | `media/music-analysis` |
+| [`music-arrangement`](/docs/user-guide/skills/bundled/media/media-music-arrangement) | Arrange a song — instrumentation, voicings, dynamics, texture and section roles. | `media/music-arrangement` |
+| [`music-composition`](/docs/user-guide/skills/bundled/media/media-music-composition) | Compose original music — idea, motif, harmony, form and a playable lead sheet. | `media/music-composition` |
+| [`music-publishing-research`](/docs/user-guide/skills/bundled/media/media-music-publishing-research) | Research music publishing — rights, royalties, split sheets, PROs and licensing basics. | `media/music-publishing-research` |
+| [`music-theory`](/docs/user-guide/skills/bundled/media/media-music-theory) | Explain and apply music theory — scales, chords, harmony, rhythm, form and voice leading. | `media/music-theory` |
 | [`product-ad-creation`](/docs/user-guide/skills/bundled/media/media-product-ad-creation) | Plan and write a product ad — hook, benefit, proof, offer and CTA — for a chosen channel. | `media/product-ad-creation` |
 | [`production-design`](/docs/user-guide/skills/bundled/media/media-production-design) | Design sets, locations, props and the visual world so every choice serves story and character. | `media/production-design` |
 | [`production-management`](/docs/user-guide/skills/bundled/media/media-production-management) | Plan and track a production — schedule, crew, locations, permits, call sheets and contingencies. | `media/production-management` |
+| [`rhythm-and-melody-development`](/docs/user-guide/skills/bundled/media/media-rhythm-and-melody-development) | Develop rhythmic and melodic ideas — motifs, variation, groove and phrasing. | `media/rhythm-and-melody-development` |
 | [`screenwriting`](/docs/user-guide/skills/bundled/media/media-screenwriting) | Write and revise screenplay pages in standard format with scene-level structure and speakable dialogue. | `media/screenwriting` |
 | [`shot-composition`](/docs/user-guide/skills/bundled/media/media-shot-composition) | Choose framing, balance, depth and visual hierarchy so each shot reads clearly and serves the story. | `media/shot-composition` |
+| [`singing-technique`](/docs/user-guide/skills/bundled/media/media-singing-technique) | Sing with reliable technique — breath, support, pitch, resonance, diction and expression. | `media/singing-technique` |
 | [`social-ad-creation`](/docs/user-guide/skills/bundled/media/media-social-ad-creation) | Create platform-native social ads — hooks, formats, copy, visuals and variants for testing. | `media/social-ad-creation` |
 | [`songsee`](/docs/user-guide/skills/bundled/media/media-songsee) | Audio spectrograms/features (mel, chroma, MFCC) via CLI. | `media/songsee` |
+| [`sound-design`](/docs/user-guide/skills/bundled/media/media-sound-design) | Design sound effects, ambience and sonic texture for film, games and media. | `media/sound-design` |
 | [`spotify`](/docs/user-guide/skills/bundled/media/media-spotify) | Spotify: play, search, queue, manage playlists and devices. | `media/spotify` |
 | [`story-development`](/docs/user-guide/skills/bundled/media/media-story-development) | Shape premise, structure, characters and theme into a story that can be written and produced. | `media/story-development` |
 | [`storyboarding`](/docs/user-guide/skills/bundled/media/media-storyboarding) | Translate a script or beat sheet into a shot-by-shot visual plan with panels, timing and shot notes. | `media/storyboarding` |
+| [`vocal-training`](/docs/user-guide/skills/bundled/media/media-vocal-training) | Plan vocal training — warm-ups, practice routines, range work and vocal-health habits. | `media/vocal-training` |
 | [`youtube-content`](/docs/user-guide/skills/bundled/media/media-youtube-content) | YouTube transcripts to summaries, threads, blogs. | `media/youtube-content` |
 
 ## mlops

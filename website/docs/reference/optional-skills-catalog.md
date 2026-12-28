@@ -116,15 +116,23 @@ elidia skills uninstall <skill-name>
 | Skill | Description |
 |-------|-------------|
 | [**3d-animation**](/docs/user-guide/skills/optional/media/media-3d-animation) | Animate 3D characters and objects — blocking, timing, arcs, polish and render delivery. |
+| [**audio-engineering**](/docs/user-guide/skills/optional/media/media-audio-engineering) | Record and process audio — signal flow, gain staging, editing, routing and delivery. |
+| [**audio-restoration**](/docs/user-guide/skills/optional/media/media-audio-restoration) | Restore damaged or noisy audio — denoise, declick, de-hum, repair and remaster. |
 | [**cgi-production**](/docs/user-guide/skills/optional/media/media-cgi-production) | Plan and run a CGI pipeline — modelling, look development, lighting, rendering and delivery. |
 | [**color-grading**](/docs/user-guide/skills/optional/media/media-color-grading) | Grade film and video — primary correction, shot matching, looks and LUTs — in a grading app or FFmpeg. |
 | [**commercial-photography**](/docs/user-guide/skills/optional/media/media-commercial-photography) | Plan and direct commercial photo shoots — brief, lighting, styling, shot list and delivery. |
 | [**film-editing**](/docs/user-guide/skills/optional/media/media-film-editing) | Edit film and video — assembly, pacing, trims, sound and delivery — with an NLE or FFmpeg. |
+| [**film-scoring**](/docs/user-guide/skills/optional/media/media-film-scoring) | Score to picture — spotting, cue writing, sync, orchestration and recording delivery. |
+| [**mastering**](/docs/user-guide/skills/optional/media/media-mastering) | Master finished mixes — loudness, dynamics, tone, sequencing and delivery specs. |
+| [**mixing**](/docs/user-guide/skills/optional/media/media-mixing) | Mix a multitrack session — balance, EQ, dynamics, space and automation to a clear mix. |
 | [**motion-graphics**](/docs/user-guide/skills/optional/media/media-motion-graphics) | Create motion graphics — kinetic type, logos, lower thirds, data and transitions — for video. |
+| [**music-production**](/docs/user-guide/skills/optional/media/media-music-production) | Produce a track — DAW session setup, tracking, editing, sound selection and release prep. |
+| [**podcast-production**](/docs/user-guide/skills/optional/media/media-podcast-production) | Produce a podcast — planning, recording, editing, levels, chapters and publishing. |
 | [**product-photography**](/docs/user-guide/skills/optional/media/media-product-photography) | Photograph products for e-commerce and ads — angles, lighting, backgrounds, retouching and specs. |
 | [**promo-video-production**](/docs/user-guide/skills/optional/media/media-promo-video-production) | Produce a promotional video — plan, script, assemble, brand and export for web and social. |
 | [**video-ad-production**](/docs/user-guide/skills/optional/media/media-video-ad-production) | Produce a video ad end to end — pre-production, shoot, edit, sound, graphics and delivery. |
 | [**visual-effects**](/docs/user-guide/skills/optional/media/media-visual-effects) | Plan and execute VFX — shot breakdown, tracking, compositing, cleanup and delivery. |
+| [**voiceover-production**](/docs/user-guide/skills/optional/media/media-voiceover-production) | Produce voiceover — script prep, performance direction, recording, editing and delivery. |
 
 ## migration
 

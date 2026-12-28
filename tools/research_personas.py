@@ -158,6 +158,21 @@ PACK_NOTES: Dict[str, str] = {
     "ad_copywriter": "The user's brief, product facts, proof points and brand voice guidelines, plus "
                      "public ad archives and platform ad-spec pages for format limits. Claims "
                      "must be supportable by the facts supplied.",
+    "music_composer": "The user's brief, mood and reference material, plus open-web and scholarly "
+                      "sources for music theory and composition technique. Scores are untested "
+                      "until played; the agent cannot hear a performance.",
+    "singer_vocal_coach": "The user's recordings, descriptions and practice notes, plus open-web and "
+                          "scholarly sources for vocal technique and vocal health. No medical "
+                          "diagnosis; persistent pain or hoarseness is referred to a professional.",
+    "audio_engineer": "The user's session notes, source formats, measurements and delivery specs, plus "
+                      "open-web and scholarly sources for audio engineering practice. Mix and master "
+                      "judgements require listening the agent cannot perform.",
+    "sound_designer": "The user's scene descriptions, timecodes, storyboards and asset inventory, plus "
+                      "open-web sources for sound-design technique. Library licences are flagged for "
+                      "confirmation, never assumed.",
+    "film_score_composer": "The user's scene list, timecodes, spotting notes and temp-track references, "
+                           "plus open-web and scholarly sources for scoring craft. Sync and "
+                           "feasibility depend on the picture and recording the agent cannot view or hear.",
 }
 
 
