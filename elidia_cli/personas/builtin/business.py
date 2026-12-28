@@ -38,6 +38,7 @@ PERSONAS = {
         ),
         inputs=["CRM export (CSV)", "meeting notes", "product and pricing sheet", "proposal drafts"],
         outputs=["qualified pipeline summary", "tailored proposal and email copy", "follow-up sequence with dates", "forecast with assumptions"],
+        skills=["searxng-search", "domain-intel", "airtable", "google-workspace"],
     ),
     "product_manager": persona(
         key="product_manager",
@@ -110,6 +111,7 @@ PERSONAS = {
         ),
         inputs=["job description", "CVs", "policy drafts", "org chart and jurisdiction"],
         outputs=["job description and scorecard", "interview questions with evaluation grid", "policy draft", "onboarding checklist"],
+        skills=["searxng-search", "himalaya"],
     ),
     "customer_support": persona(
         key="customer_support",
@@ -127,5 +129,6 @@ PERSONAS = {
         ),
         inputs=["ticket or thread", "error messages and logs", "account and product details", "knowledge base"],
         outputs=["reply draft", "reproduction steps", "escalation summary", "knowledge-base article"],
+        skills=["searxng-search", "notion", "himalaya"],
     ),
 }

@@ -47,38 +47,18 @@ from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
 from typing import Any, Dict, List, Tuple
+
+from elidia_cli.personas import BUILTIN_PERSONALITIES
 
 logger = logging.getLogger(__name__)
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-
-# Candidate skills per persona. Presence is verified at resolve time — this is
-# a list of what would help, not a claim that any of it is installed.
+# Candidate skills per persona, derived from the persona registry so a
+# persona's `skills` list is the single source of truth. Presence is verified
+# at resolve time — this is a list of what would help, not a claim that any of
+# it is installed.
 DOMAIN_PACKS: Dict[str, List[str]] = {
-    "legal": ["osint-investigation", "searxng-search", "domain-intel"],
-    "medical": ["arxiv", "bioinformatics", "drug-discovery"],
-    "research_scientist": ["arxiv", "bioinformatics", "huggingface-hub", "research-paper-writing"],
-    "business": ["searxng-search", "polymarket"],
-    "trader": ["polymarket", "searxng-search"],
-    "engineering": ["gitnexus-explorer", "arxiv"],
-    "creative": [],
-    "writer": ["research-paper-writing"],
-    "student": ["arxiv"],
-    "musician": [],
-    # Professional personas — the registry grew past the original ten, and a
-    # persona with no pack entry is offered as a lens with no grounding at all.
-    "accountant": ["3-statement-model", "excel-author", "searxng-search"],
-    "data_analyst": ["jupyter-live-kernel", "excel-author", "searxng-search"],
-    "sales": ["searxng-search", "domain-intel", "airtable", "google-workspace"],
-    "marketing_manager": ["searxng-search", "youtube-content", "xurl", "blogwatcher"],
-    "seo_specialist": ["searxng-search", "duckduckgo-search", "scrapling"],
-    "product_manager": ["linear", "notion", "writing-plans", "searxng-search"],
-    "project_manager": ["linear", "notion", "google-workspace", "kanban-orchestrator"],
-    "operations_manager": ["airtable", "excel-author", "linear", "searxng-search"],
-    "hr_manager": ["searxng-search", "himalaya"],
-    "customer_support": ["searxng-search", "notion", "himalaya"],
+    key: list(spec.get("skills") or []) for key, spec in BUILTIN_PERSONALITIES.items()
 }
 
 # Where a persona's work is grounded beyond the open web. Descriptive, so the
@@ -144,18 +124,19 @@ PACK_NOTES: Dict[str, str] = {
 
 
 def _skill_installed(name: str) -> bool:
-    """True when a skill directory with a SKILL.md exists in the repo tree.
+    """True when the installed skill tree exposes a skill with this name.
 
-    Checked, not assumed. Optional skills in particular are not activated by
-    default, so a persona naming one is expressing a preference, not a fact.
+    Checked, not assumed, through the same scan the skills tool uses (local
+    skills dir plus configured external dirs). Optional skills are not
+    installed by default, so a persona naming one is expressing a preference,
+    not a fact.
     """
-    for base in ("skills", "optional-skills"):
-        root = _REPO_ROOT / base
-        if not root.is_dir():
-            continue
-        for path in root.rglob(name):
-            if path.is_dir() and (path / "SKILL.md").is_file():
-                return True
+    logger.debug(f"Entered into _skill_installed: name={name!r}")
+    from tools import skills_tool
+
+    for skill_md, frontmatter, _body in skills_tool._iter_skill_manifests():
+        if skills_tool._skill_name_from_manifest(skill_md, frontmatter) == name:
+            return True
     return False
 
 
