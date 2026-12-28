@@ -1,0 +1,181 @@
+"""Quality gate for the new media skills (Phase 2 batch 1, Plane AIUT-4510).
+
+These 35 skills are the filmmaking and advertising packs added to the ``media``
+category — bundled method skills under ``skills/media/`` and software-driven
+skills under ``optional-skills/media/``. The tests enforce the batch contract:
+
+* valid, unique kebab-case names (directory name == frontmatter name);
+* bounded, non-empty descriptions (<= 160 chars for new skills);
+* the four required body sections;
+* ``metadata.elidia.category`` equal to the path category (``media``);
+* honest tool declarations — ``prerequisites.commands`` entries are plain
+  binary names, and optional skills declare at least one of commands or
+  ``requires_toolsets``;
+* ``related_skills`` point at real skills in either tree;
+* no placeholder text;
+* a clean ``skills_guard.scan_skill`` result (no dangerous findings).
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from agent.skill_utils import is_excluded_skill_path, parse_frontmatter
+from tools.skills_guard import scan_skill
+
+ROOT = Path(__file__).resolve().parents[2]
+MEDIA_DIRS = (ROOT / "skills" / "media", ROOT / "optional-skills" / "media")
+
+NEW_SKILLS = {
+    # D01 filmmaking
+    "film-direction", "cinematography", "screenwriting", "story-development",
+    "storyboarding", "shot-composition", "camera-operation", "lighting-design",
+    "production-design", "art-direction", "film-editing", "color-grading",
+    "visual-effects", "cgi-production", "3d-animation", "character-development",
+    "dialogue-writing", "film-budgeting", "production-management", "film-distribution",
+    # D02 advertising
+    "advertising-strategy", "commercial-scriptwriting", "ad-storyboarding",
+    "creative-concept-development", "brand-campaign-development", "product-ad-creation",
+    "video-ad-production", "social-ad-creation", "advertising-psychology",
+    "creative-copywriting", "commercial-photography", "product-photography",
+    "motion-graphics", "promo-video-production", "ad-performance-analysis",
+}
+
+OPTIONAL_SKILLS = {
+    "film-editing", "color-grading", "visual-effects", "cgi-production", "3d-animation",
+    "commercial-photography", "product-photography", "motion-graphics",
+    "video-ad-production", "promo-video-production",
+}
+
+REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
+
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+COMMAND_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+PLACEHOLDER_RE = re.compile(
+    r"\b(TODO|FIXME|TBD|lorem ipsum|coming soon|placeholder|dummy data|mock data)\b",
+    re.IGNORECASE,
+)
+
+
+def _new_skill_paths() -> list[Path]:
+    """The SKILL.md files for the 35 new media skills, in both trees."""
+    paths: list[Path] = []
+    for base in MEDIA_DIRS:
+        if not base.is_dir():
+            continue
+        for skill_md in sorted(base.rglob("SKILL.md")):
+            if is_excluded_skill_path(skill_md):
+                continue
+            if skill_md.parent.name in NEW_SKILLS:
+                paths.append(skill_md)
+    return paths
+
+
+def _all_skill_names() -> set[str]:
+    names: set[str] = set()
+    for base in ("skills", "optional-skills"):
+        for skill_md in (ROOT / base).rglob("SKILL.md"):
+            if is_excluded_skill_path(skill_md):
+                continue
+            frontmatter, _body = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+            if frontmatter.get("name"):
+                names.add(str(frontmatter["name"]))
+    return names
+
+
+SKILL_PATHS = _new_skill_paths()
+
+
+def test_every_new_skill_is_present():
+    found = {path.parent.name for path in SKILL_PATHS}
+    assert found == NEW_SKILLS, f"missing: {sorted(NEW_SKILLS - found)}; extra: {sorted(found - NEW_SKILLS)}"
+
+
+@pytest.mark.parametrize("path", SKILL_PATHS, ids=lambda p: p.parent.name)
+class TestNewSkillQuality:
+    def test_name_is_valid_kebab_case_and_matches_directory(self, path):
+        frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        name = str(frontmatter.get("name") or "")
+        assert NAME_RE.match(name), f"{path.parent.name}: invalid name {name!r}"
+        assert len(name) <= 64, f"{name!r} is longer than 64 characters"
+        assert name == path.parent.name, f"name {name!r} does not match directory {path.parent.name!r}"
+
+    def test_description_is_bounded(self, path):
+        frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        description = str(frontmatter.get("description") or "").strip()
+        assert description, f"{path.parent.name} has no description"
+        assert len(description) <= 160, f"{path.parent.name} description is {len(description)} chars (max 160)"
+
+    def test_body_has_the_four_required_sections(self, path):
+        text = path.read_text(encoding="utf-8")
+        for section in REQUIRED_SECTIONS:
+            assert section in text, f"{path.parent.name} is missing {section!r}"
+
+    def test_category_metadata_matches_path(self, path):
+        frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        metadata = frontmatter.get("metadata") or {}
+        elidia = metadata.get("elidia") or {}
+        assert elidia.get("category") == "media", f"{path.parent.name} category is not media"
+
+    def test_prerequisite_commands_are_plain_binaries(self, path):
+        frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        commands = (frontmatter.get("prerequisites") or {}).get("commands") or []
+        for command in commands:
+            assert COMMAND_RE.match(str(command)), f"{path.parent.name}: bad command {command!r}"
+
+    def test_optional_skills_declare_honest_tool_requirements(self, path):
+        if path.parent.name not in OPTIONAL_SKILLS:
+            pytest.skip("bundled skill")
+        frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        metadata = frontmatter.get("metadata") or {}
+        elidia = metadata.get("elidia") or {}
+        commands = (frontmatter.get("prerequisites") or {}).get("commands") or []
+        toolsets = elidia.get("requires_toolsets") or []
+        assert commands or toolsets, (
+            f"{path.parent.name} declares neither prerequisites.commands nor requires_toolsets"
+        )
+
+    def test_related_skills_point_at_real_skills(self, path):
+        frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        metadata = frontmatter.get("metadata") or {}
+        elidia = metadata.get("elidia") or {}
+        known = _all_skill_names()
+        for related in elidia.get("related_skills") or []:
+            assert related in known, f"{path.parent.name} references unknown skill {related!r}"
+
+    def test_no_placeholder_text(self, path):
+        text = path.read_text(encoding="utf-8")
+        match = PLACEHOLDER_RE.search(text)
+        assert match is None, f"{path.parent.name} contains placeholder text: {match.group(0)!r}"
+
+    def test_skills_guard_reports_no_dangerous_findings(self, path):
+        result = scan_skill(path.parent, source="official")
+        assert result.verdict != "dangerous", f"{path.parent.name}: {result.summary}"
+        assert not [f for f in result.findings if f.severity == "critical"], (
+            f"{path.parent.name}: {result.summary}"
+        )
+
+
+def test_names_are_unique_across_both_trees():
+    seen: dict[str, Path] = {}
+    for path in SKILL_PATHS:
+        frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        name = str(frontmatter.get("name") or path.parent.name)
+        assert name not in seen, f"duplicate skill name {name!r}: {seen[name]} and {path}"
+        seen[name] = path
+    assert len(seen) == len(NEW_SKILLS)
+
+    # A new skill must not shadow an existing skill from any other category.
+    counts: dict[str, list[str]] = {}
+    for base in ("skills", "optional-skills"):
+        for skill_md in (ROOT / base).rglob("SKILL.md"):
+            if is_excluded_skill_path(skill_md):
+                continue
+            frontmatter, _body = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+            name = str(frontmatter.get("name") or skill_md.parent.name)
+            counts.setdefault(name, []).append(str(skill_md.relative_to(ROOT)))
+    for name in NEW_SKILLS:
+        assert len(counts.get(name, [])) == 1, f"{name!r} appears in {counts.get(name)}"

@@ -111,6 +111,21 @@ elidia skills uninstall <skill-name>
 | [**fastmcp**](/docs/user-guide/skills/optional/mcp/mcp-fastmcp) | Build, test, inspect, install, and deploy MCP servers with FastMCP in Python. Use when creating a new MCP server, wrapping an API or database as MCP tools, exposing resources or prompts, or preparing a FastMCP server for Claude Code, Cur... |
 | [**mcporter**](/docs/user-guide/skills/optional/mcp/mcp-mcporter) | Use the mcporter CLI to list, configure, auth, and call MCP servers/tools directly (HTTP or stdio), including ad-hoc servers, config edits, and CLI/type generation. |
 
+## media
+
+| Skill | Description |
+|-------|-------------|
+| [**3d-animation**](/docs/user-guide/skills/optional/media/media-3d-animation) | Animate 3D characters and objects — blocking, timing, arcs, polish and render delivery. |
+| [**cgi-production**](/docs/user-guide/skills/optional/media/media-cgi-production) | Plan and run a CGI pipeline — modelling, look development, lighting, rendering and delivery. |
+| [**color-grading**](/docs/user-guide/skills/optional/media/media-color-grading) | Grade film and video — primary correction, shot matching, looks and LUTs — in a grading app or FFmpeg. |
+| [**commercial-photography**](/docs/user-guide/skills/optional/media/media-commercial-photography) | Plan and direct commercial photo shoots — brief, lighting, styling, shot list and delivery. |
+| [**film-editing**](/docs/user-guide/skills/optional/media/media-film-editing) | Edit film and video — assembly, pacing, trims, sound and delivery — with an NLE or FFmpeg. |
+| [**motion-graphics**](/docs/user-guide/skills/optional/media/media-motion-graphics) | Create motion graphics — kinetic type, logos, lower thirds, data and transitions — for video. |
+| [**product-photography**](/docs/user-guide/skills/optional/media/media-product-photography) | Photograph products for e-commerce and ads — angles, lighting, backgrounds, retouching and specs. |
+| [**promo-video-production**](/docs/user-guide/skills/optional/media/media-promo-video-production) | Produce a promotional video — plan, script, assemble, brand and export for web and social. |
+| [**video-ad-production**](/docs/user-guide/skills/optional/media/media-video-ad-production) | Produce a video ad end to end — pre-production, shoot, edit, sound, graphics and delivery. |
+| [**visual-effects**](/docs/user-guide/skills/optional/media/media-visual-effects) | Plan and execute VFX — shot breakdown, tracking, compositing, cleanup and delivery. |
+
 ## migration
 
 | Skill | Description |

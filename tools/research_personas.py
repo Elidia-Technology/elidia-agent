@@ -120,6 +120,44 @@ PACK_NOTES: Dict[str, str] = {
     "customer_support": "The product's own documentation and help centre, the ticket history the user "
                         "exports, and vendor status pages (statuspage.io) so an outage is correlated "
                         "instead of blamed on the customer.",
+    "film_director": "The user's script, treatment, budget and schedule documents, plus open-web and "
+                     "scholarly sources for film craft and industry reference. No box-office or "
+                     "ratings feed is wired in; any figure is quoted from the source the user supplies.",
+    "cinematographer": "The user's shot list, script, location notes and equipment inventory, plus "
+                       "open-web and scholarly sources for camera, lens and lighting technique. "
+                       "Exposure and lighting figures are estimates to confirm with a meter and tests.",
+    "screenwriter": "The user's treatment, outline and draft script, plus open-web and scholarly "
+                    "sources for screenplay format, structure and produced-script references.",
+    "executive_producer": "The user's budget, schedule, financing and delivery documents, plus public "
+                          "company filings and trade-press reporting for comparable productions. "
+                          "Contracts and tax questions are referred to a qualified professional.",
+    "film_editor": "The user's transcripts, footage logs, timecodes and edit notes, plus open-web "
+                   "sources for editing craft. The agent cannot watch or listen to media it was "
+                   "not given, so judgements state what they depend on.",
+    "vfx_supervisor": "The user's script, shot list, storyboards and asset inventory, plus open-web "
+                      "and scholarly sources for VFX technique and pipeline references. Cost and "
+                      "schedule figures are estimates pending test shots and vendor quotes.",
+    "production_designer": "The user's script, location notes and visual references, plus open-web "
+                           "and scholarly sources for period research, architecture and material "
+                           "references. Build costs need a location scout or quote.",
+    "casting_director": "The user's script, character breakdowns and audition material, plus open-web "
+                        "sources for casting practice and labour rules where the user names a "
+                        "jurisdiction. Candidates are judged only against stated criteria.",
+    "advertising_creative_director": "The user's client brief, brand guidelines and audience research, "
+                                     "plus public ad-library transparency data and trade press. "
+                                     "Claims needing legal or regulatory substantiation are flagged.",
+    "commercial_director": "The user's approved script or storyboard, brand guidelines and shoot "
+                           "schedule, plus public ad archives and trade press for reference. "
+                           "Feasibility and timing depend on a location and equipment test.",
+    "brand_strategist": "The user's brand audit, customer research and competitive materials, plus "
+                        "public filings and market reports. Market-share and survey figures are "
+                        "quoted only from a source the user supplies or names.",
+    "creative_producer": "The user's creative brief, budget range, schedule and vendor quotes, plus "
+                         "public rate-card and trade sources for ballpark comparisons. Costs are "
+                         "estimates until a vendor confirms them.",
+    "ad_copywriter": "The user's brief, product facts, proof points and brand voice guidelines, plus "
+                     "public ad archives and platform ad-spec pages for format limits. Claims "
+                     "must be supportable by the facts supplied.",
 }
 
 

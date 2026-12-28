@@ -125,10 +125,35 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 
 | Skill | Description | Path |
 |-------|-------------|------|
+| [`ad-performance-analysis`](/docs/user-guide/skills/bundled/media/media-ad-performance-analysis) | Analyse ad performance data — metrics, funnel, creative and audience — and recommend next tests. | `media/ad-performance-analysis` |
+| [`ad-storyboarding`](/docs/user-guide/skills/bundled/media/media-ad-storyboarding) | Turn an ad script into a shot-by-shot board with timing, product beats and frame notes. | `media/ad-storyboarding` |
+| [`advertising-psychology`](/docs/user-guide/skills/bundled/media/media-advertising-psychology) | Apply evidence-based persuasion principles to ads — attention, memory, emotion and decision. | `media/advertising-psychology` |
+| [`advertising-strategy`](/docs/user-guide/skills/bundled/media/media-advertising-strategy) | Turn business goals and audience insight into an advertising strategy with one clear job to do. | `media/advertising-strategy` |
+| [`art-direction`](/docs/user-guide/skills/bundled/media/media-art-direction) | Direct the visual style — colour, texture, typography and graphics — across sets and on-screen media. | `media/art-direction` |
+| [`brand-campaign-development`](/docs/user-guide/skills/bundled/media/media-brand-campaign-development) | Plan a multi-channel brand campaign — big idea, message hierarchy, channel roles, assets and measurement. | `media/brand-campaign-development` |
+| [`camera-operation`](/docs/user-guide/skills/bundled/media/media-camera-operation) | Plan and execute camera movement, focus, exposure and coverage safely and repeatably. | `media/camera-operation` |
+| [`character-development`](/docs/user-guide/skills/bundled/media/media-character-development) | Build characters with wants, needs, flaws and arcs that change through choices. | `media/character-development` |
+| [`cinematography`](/docs/user-guide/skills/bundled/media/media-cinematography) | Plan the camera, lens, exposure and lighting look for each scene from the script and director's intent. | `media/cinematography` |
+| [`commercial-scriptwriting`](/docs/user-guide/skills/bundled/media/media-commercial-scriptwriting) | Write video ad scripts — hook, product truth, story and call to action — for a set duration. | `media/commercial-scriptwriting` |
+| [`creative-concept-development`](/docs/user-guide/skills/bundled/media/media-creative-concept-development) | Develop distinct campaign concepts from insight, with rationale and execution directions. | `media/creative-concept-development` |
+| [`creative-copywriting`](/docs/user-guide/skills/bundled/media/media-creative-copywriting) | Write persuasive copy for ads, campaigns and brands — headlines, body, CTAs and variants. | `media/creative-copywriting` |
+| [`dialogue-writing`](/docs/user-guide/skills/bundled/media/media-dialogue-writing) | Write dialogue that sounds natural, reveals character and moves the scene forward. | `media/dialogue-writing` |
+| [`film-budgeting`](/docs/user-guide/skills/bundled/media/media-film-budgeting) | Build and review a film or video budget — above and below the line, contingency and cost drivers. | `media/film-budgeting` |
+| [`film-direction`](/docs/user-guide/skills/bundled/media/media-film-direction) | Turn a script into a director's vision, scene breakdown and actionable direction notes for cast and crew. | `media/film-direction` |
+| [`film-distribution`](/docs/user-guide/skills/bundled/media/media-film-distribution) | Plan release strategy, festivals, platforms, rights windows and marketing for a finished film. | `media/film-distribution` |
 | [`gif-search`](/docs/user-guide/skills/bundled/media/media-gif-search) | Search/download GIFs from Tenor via curl + jq. | `media/gif-search` |
 | [`heartmula`](/docs/user-guide/skills/bundled/media/media-heartmula) | HeartMuLa: Suno-like song generation from lyrics + tags. | `media/heartmula` |
+| [`lighting-design`](/docs/user-guide/skills/bundled/media/media-lighting-design) | Design a lighting plan per scene — motivation, key/fill ratio, colour and practicals. | `media/lighting-design` |
+| [`product-ad-creation`](/docs/user-guide/skills/bundled/media/media-product-ad-creation) | Plan and write a product ad — hook, benefit, proof, offer and CTA — for a chosen channel. | `media/product-ad-creation` |
+| [`production-design`](/docs/user-guide/skills/bundled/media/media-production-design) | Design sets, locations, props and the visual world so every choice serves story and character. | `media/production-design` |
+| [`production-management`](/docs/user-guide/skills/bundled/media/media-production-management) | Plan and track a production — schedule, crew, locations, permits, call sheets and contingencies. | `media/production-management` |
+| [`screenwriting`](/docs/user-guide/skills/bundled/media/media-screenwriting) | Write and revise screenplay pages in standard format with scene-level structure and speakable dialogue. | `media/screenwriting` |
+| [`shot-composition`](/docs/user-guide/skills/bundled/media/media-shot-composition) | Choose framing, balance, depth and visual hierarchy so each shot reads clearly and serves the story. | `media/shot-composition` |
+| [`social-ad-creation`](/docs/user-guide/skills/bundled/media/media-social-ad-creation) | Create platform-native social ads — hooks, formats, copy, visuals and variants for testing. | `media/social-ad-creation` |
 | [`songsee`](/docs/user-guide/skills/bundled/media/media-songsee) | Audio spectrograms/features (mel, chroma, MFCC) via CLI. | `media/songsee` |
 | [`spotify`](/docs/user-guide/skills/bundled/media/media-spotify) | Spotify: play, search, queue, manage playlists and devices. | `media/spotify` |
+| [`story-development`](/docs/user-guide/skills/bundled/media/media-story-development) | Shape premise, structure, characters and theme into a story that can be written and produced. | `media/story-development` |
+| [`storyboarding`](/docs/user-guide/skills/bundled/media/media-storyboarding) | Translate a script or beat sheet into a shot-by-shot visual plan with panels, timing and shot notes. | `media/storyboarding` |
 | [`youtube-content`](/docs/user-guide/skills/bundled/media/media-youtube-content) | YouTube transcripts to summaries, threads, blogs. | `media/youtube-content` |
 
 ## mlops

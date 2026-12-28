@@ -14,9 +14,11 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from elidia_cli.personas.builtin import (
+    advertising,
     business,
     creative,
     education,
+    filmmaking,
     finance,
     legal,
     marketing,
@@ -35,6 +37,8 @@ _MODULES = (
     research,
     creative,
     education,
+    filmmaking,
+    advertising,
 )
 
 # Display order for the desktop/web catalogue. Unknown categories sort last.
@@ -48,6 +52,7 @@ CATEGORY_ORDER: List[str] = [
     "research",
     "technology",
     "creative",
+    "media",
     "education",
     "support",
     "general",
@@ -64,6 +69,7 @@ CATEGORY_LABELS: Dict[str, str] = {
     "research": "Research",
     "technology": "Engineering & Data",
     "creative": "Creative & Media",
+    "media": "Film & Advertising",
     "education": "Education",
     "support": "Customer Support",
     "general": "General",
