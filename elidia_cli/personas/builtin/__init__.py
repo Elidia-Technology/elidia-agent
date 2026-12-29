@@ -24,6 +24,7 @@ from elidia_cli.personas.builtin import (
     engineering,
     filmmaking,
     finance,
+    gaming,
     legal,
     marketing,
     medical,
@@ -47,6 +48,7 @@ _MODULES = (
     audio,
     career,
     engineering,
+    gaming,
 )
 
 # Display order for the desktop/web catalogue. Unknown categories sort last.
@@ -61,6 +63,7 @@ CATEGORY_ORDER: List[str] = [
     "technology",
     "creative",
     "media",
+    "gaming",
     "education",
     "support",
     "general",
@@ -78,6 +81,7 @@ CATEGORY_LABELS: Dict[str, str] = {
     "technology": "Engineering & Data",
     "creative": "Creative & Media",
     "media": "Film & Advertising",
+    "gaming": "Game Development",
     "education": "Education",
     "support": "Customer Support",
     "general": "General",

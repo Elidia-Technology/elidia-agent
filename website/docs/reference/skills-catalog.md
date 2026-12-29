@@ -174,7 +174,19 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 
 | Skill | Description | Path |
 |-------|-------------|------|
+| [`character-design`](/docs/user-guide/skills/bundled/gaming/gaming-character-design) | Design game characters — silhouette, role, lore, visual identity, rigging needs and animation set. | `gaming/character-design` |
+| [`environment-design`](/docs/user-guide/skills/bundled/gaming/gaming-environment-design) | Design game environments — world building, biome, architecture, lighting, set dressing and navigation. | `gaming/environment-design` |
+| [`game-ai`](/docs/user-guide/skills/bundled/gaming/gaming-game-ai) | Design game AI — behaviour trees, pathfinding, state machines, perception, decision-making and NPCs. | `gaming/game-ai` |
+| [`game-design`](/docs/user-guide/skills/bundled/gaming/gaming-game-design) | Design a game from concept to playable loop — pillars, core loop, progression, scope and player experience. | `gaming/game-design` |
+| [`game-development`](/docs/user-guide/skills/bundled/gaming/gaming-game-development) | Plan and run game production — architecture, tooling, pipelines, milestones and team workflow. | `gaming/game-development` |
+| [`game-mechanics-design`](/docs/user-guide/skills/bundled/gaming/gaming-game-mechanics-design) | Design and tune game mechanics — rules, economy, balance, progression curves and player feedback. | `gaming/game-mechanics-design` |
+| [`game-physics`](/docs/user-guide/skills/bundled/gaming/gaming-game-physics) | Tune game physics — collisions, rigid bodies, character movement, physics budgets and feel. | `gaming/game-physics` |
+| [`game-publishing`](/docs/user-guide/skills/bundled/gaming/gaming-game-publishing) | Plan game publishing — platform requirements, store pages, ratings, pricing, launch and post-launch. | `gaming/game-publishing` |
+| [`game-testing`](/docs/user-guide/skills/bundled/gaming/gaming-game-testing) | Test games — functional, gameplay, balance, compatibility, performance and playtest evidence. | `gaming/game-testing` |
+| [`gameplay-programming`](/docs/user-guide/skills/bundled/gaming/gaming-gameplay-programming) | Implement gameplay systems — player controllers, combat, state machines, UI flow and event-driven logic. | `gaming/gameplay-programming` |
+| [`level-design`](/docs/user-guide/skills/bundled/gaming/gaming-level-design) | Design game levels — layout, flow, pacing, encounters, navigation and playtest iteration. | `gaming/level-design` |
 | [`minecraft-modpack-server`](/docs/user-guide/skills/bundled/gaming/gaming-minecraft-modpack-server) | Host modded Minecraft servers (CurseForge, Modrinth). | `gaming/minecraft-modpack-server` |
+| [`multiplayer-architecture`](/docs/user-guide/skills/bundled/gaming/gaming-multiplayer-architecture) | Design multiplayer games — client-server model, replication, lag compensation, matchmaking and authority. | `gaming/multiplayer-architecture` |
 | [`pokemon-player`](/docs/user-guide/skills/bundled/gaming/gaming-pokemon-player) | Play Pokemon via headless emulator + RAM reads. | `gaming/pokemon-player` |
 
 ## github

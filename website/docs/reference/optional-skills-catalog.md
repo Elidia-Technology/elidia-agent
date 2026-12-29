@@ -130,6 +130,17 @@ elidia skills uninstall <skill-name>
 | [**pptx-author**](/docs/user-guide/skills/optional/finance/finance-pptx-author) | Build PowerPoint decks headless with python-pptx. Pairs with excel-author for model-backed decks where every number traces to a workbook cell. Use for pitch decks, IC memos, earnings notes. |
 | [**stocks**](/docs/user-guide/skills/optional/finance/finance-stocks) | Stock quotes, history, search, compare, crypto via Yahoo. |
 
+## gaming
+
+| Skill | Description |
+|-------|-------------|
+| [**cpp-game-programming**](/docs/user-guide/skills/optional/gaming/gaming-cpp-game-programming) | Write C++ for games — Unreal C++, memory ownership, data-oriented design, build systems and hot reload. |
+| [**csharp-game-programming**](/docs/user-guide/skills/optional/gaming/gaming-csharp-game-programming) | Write C# for games — Unity/godot scripting, components, ECS patterns, memory and async patterns. |
+| [**game-optimization**](/docs/user-guide/skills/optional/gaming/gaming-game-optimization) | Optimize games — frame-time profiling, CPU/GPU budgets, memory, draw calls, loading and platform targets. |
+| [**shader-development**](/docs/user-guide/skills/optional/gaming/gaming-shader-development) | Write and tune game shaders — vertex/fragment, PBR, post-processing, HLSL/GLSL and shader graphs. |
+| [**unity-development**](/docs/user-guide/skills/optional/gaming/gaming-unity-development) | Build games in Unity — scenes, prefabs, components, scripting, packages, builds and editor tooling. |
+| [**unreal-engine-development**](/docs/user-guide/skills/optional/gaming/gaming-unreal-engine-development) | Build games in Unreal Engine — actors, Blueprints, C++, UMG, packaging, plugins and project settings. |
+
 ## health
 
 | Skill | Description |

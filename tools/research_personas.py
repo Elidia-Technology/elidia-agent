@@ -344,6 +344,31 @@ PACK_NOTES: Dict[str, str] = {
                               "standards. Supplier pricing and factory capability data are not "
                               "wired in — cost and lead-time figures are estimates until a "
                               "supplier confirms them.",
+    "game_director": "The user's game concept, pillars, scope, team and timeline, plus open-web "
+                     "and trade sources for game design and publishing practice. Market and "
+                     "store data are not wired in — quote only what the user supplies.",
+    "game_designer": "The user's concept, reference games, playtest notes and design docs, plus "
+                     "open-web and scholarly sources for game design and player-experience "
+                     "research. Balance and feel claims rest on playtests, not assumption.",
+    "unity_developer": "The user's Unity version, project files, scripts and build logs, plus "
+                       "open-web sources for Unity documentation. Unity itself is not wired in — "
+                       "confirm the version and pipeline with the user before version-specific steps.",
+    "unreal_engine_developer": "The user's engine version, project files, C++ modules and "
+                               "packaging logs, plus open-web sources for Unreal documentation. "
+                               "The editor is not wired in — confirm the engine version with the "
+                               "user before engine-specific steps.",
+    "gameplay_engineer": "The user's mechanic specs, gameplay code, repro steps and test output, "
+                         "plus open-web and scholarly sources for gameplay programming and netcode "
+                         "practice. Tuning and performance claims rest on measured results the "
+                         "user supplies.",
+    "technical_artist": "The user's visual targets, render pipeline, assets and profiling output, "
+                        "plus open-web and scholarly sources for rendering and shader practice. "
+                        "Shader tools are not wired in — confirm the pipeline and target hardware "
+                        "with the user.",
+    "game_ai_engineer": "The user's NPC specs, navigation data, AI debug output and playtest notes, "
+                        "plus arXiv and OpenAlex for game-AI research and open-web sources for "
+                        "engine AI documentation. Behaviour claims rest on observed tests, not "
+                        "assumption.",
 }
 
 
