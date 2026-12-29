@@ -267,7 +267,13 @@ elidia skills uninstall <skill-name>
 
 | Skill | Description |
 |-------|-------------|
+| [**application-security**](/docs/user-guide/skills/optional/software-development/software-development-application-security) | Secure applications — threat modeling, input validation, authn/authz, secrets and dependency risk. |
+| [**ci-cd-engineering**](/docs/user-guide/skills/optional/software-development/software-development-ci-cd-engineering) | Build CI/CD pipelines — builds, tests, artifacts, environments and release automation. |
+| [**cloud-architecture**](/docs/user-guide/skills/optional/software-development/software-development-cloud-architecture) | Design cloud architecture — providers, networking, compute, storage, cost and resilience. |
 | [**code-wiki**](/docs/user-guide/skills/optional/software-development/software-development-code-wiki) | Generate wiki docs + Mermaid diagrams for any codebase. |
+| [**database-optimization**](/docs/user-guide/skills/optional/software-development/software-development-database-optimization) | Optimize databases — query plans, indexing, schema tuning, connection pooling and load testing. |
+| [**devops-engineering**](/docs/user-guide/skills/optional/software-development/software-development-devops-engineering) | Run DevOps — environments, deployment, monitoring, incident response and infrastructure as code. |
+| [**performance-optimization**](/docs/user-guide/skills/optional/software-development/software-development-performance-optimization) | Optimize performance — profiling, bottlenecks, load testing, caching and measured improvements. |
 | [**rest-graphql-debug**](/docs/user-guide/skills/optional/software-development/software-development-rest-graphql-debug) | Debug REST/GraphQL APIs: status codes, auth, schemas, repro. |
 
 ## web-development

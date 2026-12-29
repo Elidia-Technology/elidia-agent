@@ -14,14 +14,17 @@ the ``medical`` category under ``skills/medical/`` and
 adds 24 skills in the ``marketing`` category under ``skills/marketing/`` and
 ``optional-skills/marketing/``. Batch 7 (D08 career, education, learning and
 lifestyle) adds 18 skills in the ``education`` category under
-``skills/education/`` and ``optional-skills/education/``. The tests enforce the
-batch contract:
+``skills/education/`` and ``optional-skills/education/``. Batch 8 (D09
+software, web and mobile development) adds 21 skills in the
+``software-development`` category under ``skills/software-development/`` and
+``optional-skills/software-development/``. The tests enforce the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
 * bounded, non-empty descriptions (<= 160 chars for new skills);
 * the four required body sections;
 * ``metadata.elidia.category`` equal to the path category (``media``,
-  ``business``, ``legal``, ``medical``, ``marketing`` or ``education``);
+  ``business``, ``legal``, ``medical``, ``marketing``, ``education`` or
+  ``software-development``);
 * honest tool declarations — ``prerequisites.commands`` entries are plain
   binary names, and optional skills declare at least one of commands or
   ``requires_toolsets``;
@@ -47,7 +50,19 @@ LEGAL_DIRS = (ROOT / "skills" / "legal", ROOT / "optional-skills" / "legal")
 MEDICAL_DIRS = (ROOT / "skills" / "medical", ROOT / "optional-skills" / "medical")
 MARKETING_DIRS = (ROOT / "skills" / "marketing", ROOT / "optional-skills" / "marketing")
 EDUCATION_DIRS = (ROOT / "skills" / "education", ROOT / "optional-skills" / "education")
-NEW_SKILL_DIRS = MEDIA_DIRS + BUSINESS_DIRS + LEGAL_DIRS + MEDICAL_DIRS + MARKETING_DIRS + EDUCATION_DIRS
+SOFTWARE_DEVELOPMENT_DIRS = (
+    ROOT / "skills" / "software-development",
+    ROOT / "optional-skills" / "software-development",
+)
+NEW_SKILL_DIRS = (
+    MEDIA_DIRS
+    + BUSINESS_DIRS
+    + LEGAL_DIRS
+    + MEDICAL_DIRS
+    + MARKETING_DIRS
+    + EDUCATION_DIRS
+    + SOFTWARE_DEVELOPMENT_DIRS
+)
 
 NEW_SKILLS = {
     # D01 filmmaking
@@ -114,6 +129,16 @@ NEW_SKILLS = {
     "personal-goal-management", "lifestyle-planning",
     "professional-communication", "public-speaking", "critical-thinking",
     "knowledge-management",
+    # D09 software, web & mobile development
+    "software-architecture", "backend-development", "frontend-development",
+    "full-stack-development", "website-development",
+    "web-application-development", "mobile-application-development",
+    "api-development", "database-architecture", "software-testing",
+    "quality-assurance", "distributed-systems-engineering",
+    "microservices-architecture", "system-integration",
+    "technical-documentation",
+    "database-optimization", "devops-engineering", "cloud-architecture",
+    "ci-cd-engineering", "performance-optimization", "application-security",
 }
 
 OPTIONAL_SKILLS = {
@@ -134,6 +159,8 @@ OPTIONAL_SKILLS = {
     "social-media-management", "local-seo", "conversion-rate-optimization",
     "marketing-analytics", "campaign-performance-analysis",
     "knowledge-management",
+    "database-optimization", "devops-engineering", "cloud-architecture",
+    "ci-cd-engineering", "performance-optimization", "application-security",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
@@ -205,7 +232,7 @@ class TestNewSkillQuality:
         metadata = frontmatter.get("metadata") or {}
         elidia = metadata.get("elidia") or {}
         expected = path.parent.parent.name
-        assert expected in {"media", "business", "legal", "medical", "marketing", "education"}, f"{path.parent.name} sits under unexpected category {expected!r}"
+        assert expected in {"media", "business", "legal", "medical", "marketing", "education", "software-development"}, f"{path.parent.name} sits under unexpected category {expected!r}"
         assert elidia.get("category") == expected, (
             f"{path.parent.name} category is {elidia.get('category')!r}, expected {expected!r}"
         )

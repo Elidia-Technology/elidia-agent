@@ -271,6 +271,30 @@ PACK_NOTES: Dict[str, str] = {
                                        "work examples, plus open-web and scholarly sources for "
                                        "professional skills and communication practice. Progress "
                                        "claims rest on the user's own evidence, not assumption.",
+    "frontend_architect": "The user's product requirements, design assets, existing frontend code "
+                          "and target device or browser reports, plus open-web and scholarly "
+                          "sources for interface, accessibility and rendering standards. "
+                          "Performance and compatibility claims need evidence the user supplies.",
+    "full_stack_engineer": "The user's feature requirements, existing frontend and backend code, "
+                           "API contracts and test setup, plus open-web and scholarly sources for "
+                           "implementation practice. End-to-end behaviour is verified against "
+                           "the running system, not assumed from separate layers.",
+    "mobile_application_architect": "The user's mobile requirements, target platforms, offline "
+                                    "and sync needs, existing code and store submission constraints, "
+                                    "plus open-web sources for platform and store policies. Device "
+                                    "and network behaviour needs real-device testing the user supplies.",
+    "devops_engineer": "The user's environment and deployment configuration, infrastructure or "
+                       "pipeline code, service health and logs, plus open-web sources for tool and "
+                       "platform documentation. Target environment, access and current state must "
+                       "be confirmed before any change.",
+    "database_architect": "The user's application queries, existing schema and migrations, data "
+                          "volume and access patterns, plus open-web and scholarly sources for "
+                          "data modelling and migration practice. Sensitive-data and retention "
+                          "requirements are taken from the user's policy, not assumed.",
+    "qa_architect": "The user's requirements, architecture, existing test suite and coverage, "
+                    "release scope and defect history, plus open-web and scholarly sources for "
+                    "testing practice. Release readiness rests on observed results; missing "
+                    "evidence is reported, never filled in.",
 }
 
 
