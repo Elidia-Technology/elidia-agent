@@ -209,7 +209,62 @@ PACK_NOTES: Dict[str, str] = {
                                       "Non-US regulators are not wired in — cite only the "
                                       "authoritative source the user names. Research support only — "
                                       "never legal advice.",
+    "biomedical_researcher": "PubMed and Europe PMC (biomedical literature), ClinicalTrials.gov "
+                             "(registered studies), UniProt (proteins), RCSB PDB (structures), and "
+                             "Crossref/OpenAlex (citation graph). Research support only — never a "
+                             "diagnosis or prescribing; findings are weighed by study design.",
+    "pharmaceutical_scientist": "PubMed and Europe PMC (literature), ClinicalTrials.gov (studies), "
+                                "OpenFDA (US drug labels and adverse-event reports), ChEMBL "
+                                "(drug-target and compound data), and US patents via PatentsView. "
+                                "Non-US labels and other regulators are not wired in. Research "
+                                "support only — never a diagnosis or prescribing.",
+    "drug_discovery_scientist": "ChEMBL (drug-target and compound data), UniProt (proteins), RCSB "
+                                "PDB (structures), OpenFDA (US drug labels and adverse events), "
+                                "ClinicalTrials.gov, PubMed/Europe PMC, and US patents via "
+                                "PatentsView. PubChem and OpenTargets are not wired in as "
+                                "research_sources — use the drug-discovery skill or the user's own "
+                                "queries. Research support only — never a diagnosis or prescribing.",
+    "bioinformatics_specialist": "PubMed and Europe PMC (literature), UniProt (proteins), RCSB PDB "
+                                 "(structures), and Crossref/OpenAlex (scholarly graph). Sequence, "
+                                 "variant and omics datasets (GEO, SRA, ClinVar, gnomAD) are not "
+                                 "wired in — work from files the user supplies or the "
+                                 "bioinformatics skill gateway. Research support only; variant "
+                                 "interpretations need clinical validation.",
+    "cancer_research_scientist": "PubMed and Europe PMC (literature), ClinicalTrials.gov "
+                                 "(oncology studies), ChEMBL (compounds), UniProt and RCSB PDB "
+                                 "(targets and structures), and US patents via PatentsView. "
+                                 "Cancer-genomics portals (TCGA, cBioPortal, COSMIC) are not wired "
+                                 "in. Research support only — never a diagnosis or prescribing; "
+                                 "imaging and biomarker outputs need clinical validation.",
+    "molecular_biologist": "UniProt (curated protein sequence and function), RCSB PDB "
+                           "(experimental 3D structures with method), PubMed and Europe PMC "
+                           "(literature), ChEMBL (compounds), and US patents via PatentsView. "
+                           "Research support only — never a diagnosis or prescribing; experimental "
+                           "validation is required for mechanistic claims.",
+    "clinical_research_analyst": "ClinicalTrials.gov (registered studies with status and phase), "
+                                 "PubMed and Europe PMC (literature), OpenFDA (US drug labels and "
+                                 "adverse events), and Crossref/OpenAlex (citation graph). "
+                                 "Patient-level trial datasets are not wired in — work from files "
+                                 "the user supplies. Research support only — never a diagnosis or "
+                                 "prescribing.",
 }
+
+
+def _installed_skill_names() -> set:
+    """Every skill name the installed tree exposes — one scan, not one per name.
+
+    ``_skill_installed`` used to re-scan all manifests for each candidate,
+    which made a full persona listing O(personas x skills) manifest reads
+    (44s+ on a populated ~/.elidia/skills). One scan per call keeps the same
+    answer at a fraction of the cost.
+    """
+    logger.debug("Entered into _installed_skill_names")
+    from tools import skills_tool
+
+    return {
+        skills_tool._skill_name_from_manifest(skill_md, frontmatter)
+        for skill_md, frontmatter, _body in skills_tool._iter_skill_manifests()
+    }
 
 
 def _skill_installed(name: str) -> bool:
@@ -221,12 +276,7 @@ def _skill_installed(name: str) -> bool:
     not a fact.
     """
     logger.debug(f"Entered into _skill_installed: name={name!r}")
-    from tools import skills_tool
-
-    for skill_md, frontmatter, _body in skills_tool._iter_skill_manifests():
-        if skills_tool._skill_name_from_manifest(skill_md, frontmatter) == name:
-            return True
-    return False
+    return name in _installed_skill_names()
 
 
 def _personas() -> Dict[str, Dict[str, Any]]:
@@ -245,9 +295,10 @@ def _list_payload() -> Dict[str, Any]:
     from tools.research_tools import RESEARCH_MODES
 
     personas = []
+    installed = _installed_skill_names()
     for key, spec in sorted(_personas().items()):
         candidates = DOMAIN_PACKS.get(key, [])
-        available = [s for s in candidates if _skill_installed(s)]
+        available = [s for s in candidates if s in installed]
         personas.append({
             "persona": key,
             "description": spec.get("description", ""),
@@ -285,7 +336,8 @@ def _resolve(persona: str, mode: str) -> Dict[str, Any]:
 
     spec = registry[persona]
     candidates = DOMAIN_PACKS.get(persona, [])
-    available = [s for s in candidates if _skill_installed(s)]
+    installed = _installed_skill_names()
+    available = [s for s in candidates if s in installed]
     missing = [s for s in candidates if s not in available]
 
     announcement = (

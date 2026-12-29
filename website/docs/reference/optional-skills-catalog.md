@@ -153,6 +153,20 @@ elidia skills uninstall <skill-name>
 | [**visual-effects**](/docs/user-guide/skills/optional/media/media-visual-effects) | Plan and execute VFX — shot breakdown, tracking, compositing, cleanup and delivery. |
 | [**voiceover-production**](/docs/user-guide/skills/optional/media/media-voiceover-production) | Produce voiceover — script prep, performance direction, recording, editing and delivery. |
 
+## medical
+
+| Skill | Description |
+|-------|-------------|
+| [**biomarker-discovery**](/docs/user-guide/skills/optional/medical/medical-biomarker-discovery) | Discover and evaluate biomarkers — association, validation and clinical utility. |
+| [**cancer-detection-research**](/docs/user-guide/skills/optional/medical/medical-cancer-detection-research) | Research cancer detection — screening, imaging and biomarker-based early detection. |
+| [**clinical-trial-research**](/docs/user-guide/skills/optional/medical/medical-clinical-trial-research) | Research clinical trials — registry search, design, endpoints and results. |
+| [**drug-repurposing-research**](/docs/user-guide/skills/optional/medical/medical-drug-repurposing-research) | Research drug repurposing opportunities — existing drugs, new indications and evidence. |
+| [**drug-target-identification**](/docs/user-guide/skills/optional/medical/medical-drug-target-identification) | Identify and validate drug targets — genetics, expression and tractability evidence. |
+| [**epidemiology-research**](/docs/user-guide/skills/optional/medical/medical-epidemiology-research) | Epidemiology research — incidence, risk factors, study design and public health. |
+| [**medical-data-analysis**](/docs/user-guide/skills/optional/medical/medical-medical-data-analysis) | Analyse de-identified health and clinical data — cohorts, outcomes and bias. |
+| [**medical-imaging-analysis**](/docs/user-guide/skills/optional/medical/medical-medical-imaging-analysis) | Research medical imaging findings — modalities, interpretation and clinical validation. |
+| [**proteomics-research**](/docs/user-guide/skills/optional/medical/medical-proteomics-research) | Proteomics research — protein identification, abundance and modification analysis. |
+
 ## migration
 
 | Skill | Description |

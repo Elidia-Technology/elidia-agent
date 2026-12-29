@@ -211,6 +211,27 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`vocal-training`](/docs/user-guide/skills/bundled/media/media-vocal-training) | Plan vocal training — warm-ups, practice routines, range work and vocal-health habits. | `media/vocal-training` |
 | [`youtube-content`](/docs/user-guide/skills/bundled/media/media-youtube-content) | YouTube transcripts to summaries, threads, blogs. | `media/youtube-content` |
 
+## medical
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`biomedical-engineering`](/docs/user-guide/skills/bundled/medical/medical-biomedical-engineering) | Biomedical engineering research — devices, biomaterials and systems evidence. | `medical/biomedical-engineering` |
+| [`biotechnology-research`](/docs/user-guide/skills/bundled/medical/medical-biotechnology-research) | Biotechnology research — bioprocess, genetic engineering and applied biology evidence. | `medical/biotechnology-research` |
+| [`cancer-biology-research`](/docs/user-guide/skills/bundled/medical/medical-cancer-biology-research) | Cancer biology research — hallmarks, genetics, tumour microenvironment evidence. | `medical/cancer-biology-research` |
+| [`clinical-research-analysis`](/docs/user-guide/skills/bundled/medical/medical-clinical-research-analysis) | Appraise clinical studies and trials — design, endpoints, bias and effect size. | `medical/clinical-research-analysis` |
+| [`differential-diagnosis-research-support`](/docs/user-guide/skills/bundled/medical/medical-differential-diagnosis-research-support) | Structure differential-diagnosis research — compare hypotheses and evidence. | `medical/differential-diagnosis-research-support` |
+| [`disease-mechanism-analysis`](/docs/user-guide/skills/bundled/medical/medical-disease-mechanism-analysis) | Analyse disease mechanisms — pathways, genetics, cellular and molecular processes. | `medical/disease-mechanism-analysis` |
+| [`disease-research`](/docs/user-guide/skills/bundled/medical/medical-disease-research) | Research a disease — epidemiology, mechanisms, diagnosis and management evidence. | `medical/disease-research` |
+| [`immunology-research`](/docs/user-guide/skills/bundled/medical/medical-immunology-research) | Immunology research — immune mechanisms, response and immunotherapy evidence. | `medical/immunology-research` |
+| [`medical-diagnosis-research-support`](/docs/user-guide/skills/bundled/medical/medical-medical-diagnosis-research-support) | Research support for diagnostic questions — evidence and criteria, not a diagnosis. | `medical/medical-diagnosis-research-support` |
+| [`medical-literature-systematic-review`](/docs/user-guide/skills/bundled/medical/medical-medical-literature-systematic-review) | Plan and conduct a systematic review — search strategy, screening, extraction, synthesis. | `medical/medical-literature-systematic-review` |
+| [`molecular-biology-research`](/docs/user-guide/skills/bundled/medical/medical-molecular-biology-research) | Molecular biology research — genes, proteins, pathways and experimental evidence. | `medical/molecular-biology-research` |
+| [`neuroscience-research`](/docs/user-guide/skills/bundled/medical/medical-neuroscience-research) | Neuroscience research — brain, nervous-system and behavioural evidence. | `medical/neuroscience-research` |
+| [`oncology-research`](/docs/user-guide/skills/bundled/medical/medical-oncology-research) | Oncology research — treatment evidence, trial outcomes and clinical guidelines. | `medical/oncology-research` |
+| [`pharmacology-research`](/docs/user-guide/skills/bundled/medical/medical-pharmacology-research) | Pharmacology research — mechanisms, dosing, interactions and safety evidence. | `medical/pharmacology-research` |
+| [`therapeutic-candidate-evaluation`](/docs/user-guide/skills/bundled/medical/medical-therapeutic-candidate-evaluation) | Evaluate therapeutic candidates — efficacy, safety, novelty and evidence quality. | `medical/therapeutic-candidate-evaluation` |
+| [`toxicology-research`](/docs/user-guide/skills/bundled/medical/medical-toxicology-research) | Toxicology research — hazards, dose-response and safety evidence. | `medical/toxicology-research` |
+
 ## mlops
 
 | Skill | Description | Path |

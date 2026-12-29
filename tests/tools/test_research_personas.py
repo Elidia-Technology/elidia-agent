@@ -118,7 +118,7 @@ def test_listed_pack_skills_actually_exist_on_disk(rp, tmp_path, monkeypatch):
 
 def test_unavailable_pack_skills_are_reported_not_hidden(rp, monkeypatch):
     """A missing skill must surface, so a thin run is visible as thin."""
-    monkeypatch.setattr(rp, "_skill_installed", lambda name: False)
+    monkeypatch.setattr(rp, "_installed_skill_names", lambda: set())
     payload = json.loads(rp.handle_research_personas({"action": "list"}))
 
     legal = next(p for p in payload["personas"] if p["persona"] == "legal")
@@ -149,7 +149,7 @@ def test_resolve_returns_prompt_pack_and_announcement(rp):
 
 def test_announcement_is_always_produced(rp, monkeypatch):
     """The choice must never be silent, even with an empty resource pack."""
-    monkeypatch.setattr(rp, "_skill_installed", lambda name: False)
+    monkeypatch.setattr(rp, "_installed_skill_names", lambda: set())
     out = json.loads(rp.handle_research_personas(
         {"action": "resolve", "persona": "musician", "mode": "planning"}))
     assert out["announcement"]
