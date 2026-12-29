@@ -34,7 +34,12 @@ PERSONAS = {
             "journal entries with narration",
             "variance and exception report",
         ],
-        skills=["excel-author", "3-statement-model", "ocr-and-documents"],
+        skills=[
+            "excel-author", "3-statement-model", "ocr-and-documents",
+            "financial-accounting", "management-accounting", "cost-accounting", "budgeting",
+            "tax-research", "gst-compliance-research", "payroll-management",
+            "financial-auditing-support",
+        ],
     ),
     "trader": persona(
         key="trader",
@@ -50,6 +55,10 @@ PERSONAS = {
         ),
         inputs=["price history", "position or portfolio data", "time horizon", "macro or sector context"],
         outputs=["risk/asymmetry assessment", "scenario analysis with levels", "explicit disclaimer"],
-        skills=["stocks", "polymarket", "hyperliquid"],
+        skills=[
+            "stocks", "polymarket", "hyperliquid",
+            "financial-statement-analysis", "financial-forecasting",
+            "cash-flow-analysis", "financial-risk-analysis", "corporate-finance",
+        ],
     ),
 }

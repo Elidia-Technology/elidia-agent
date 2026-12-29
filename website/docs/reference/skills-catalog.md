@@ -182,6 +182,21 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`structural-design-research`](/docs/user-guide/skills/bundled/engineering/engineering-structural-design-research) | Structural design research — load paths, codes, analysis methods and evidence. | `engineering/structural-design-research` |
 | [`technical-drawing-documentation`](/docs/user-guide/skills/bundled/engineering/engineering-technical-drawing-documentation) | Drawing documentation — BOM, revisions, change control and drawing packages. | `engineering/technical-drawing-documentation` |
 
+## finance
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`budgeting`](/docs/user-guide/skills/bundled/finance/finance-budgeting) | Build and control budgets — operating plans, cash budgets, zero-based and rolling forecasts with variance review. | `finance/budgeting` |
+| [`cash-flow-analysis`](/docs/user-guide/skills/bundled/finance/finance-cash-flow-analysis) | Analyse and project cash flow — operating, investing and financing flows, working capital, runway and cash conversion. | `finance/cash-flow-analysis` |
+| [`corporate-finance`](/docs/user-guide/skills/bundled/finance/finance-corporate-finance) | Corporate finance decisions — capital structure, WACC, investment appraisal, valuation, payout and M&A analysis. | `finance/corporate-finance` |
+| [`cost-accounting`](/docs/user-guide/skills/bundled/finance/finance-cost-accounting) | Determine product and service costs — job, process and activity-based costing, overhead allocation, standard cost variance. | `finance/cost-accounting` |
+| [`financial-accounting`](/docs/user-guide/skills/bundled/finance/finance-financial-accounting) | Record and close the books — double entry, accruals, adjustments, trial balance and financial statements. | `finance/financial-accounting` |
+| [`financial-auditing-support`](/docs/user-guide/skills/bundled/finance/finance-financial-auditing-support) | Support audit preparation — PBC lists, materiality, sampling, internal controls, evidence and workpaper structure. | `finance/financial-auditing-support` |
+| [`financial-statement-analysis`](/docs/user-guide/skills/bundled/finance/finance-financial-statement-analysis) | Analyse financial statements — ratios, common-size trends, DuPont, earnings quality and cash conversion. | `finance/financial-statement-analysis` |
+| [`gst-compliance-research`](/docs/user-guide/skills/bundled/finance/finance-gst-compliance-research) | Research GST and VAT compliance — registration, place of supply, input credit, invoicing, returns and rates. | `finance/gst-compliance-research` |
+| [`management-accounting`](/docs/user-guide/skills/bundled/finance/finance-management-accounting) | Prepare internal management reports — margins, variances, KPIs, segment performance and decision support. | `finance/management-accounting` |
+| [`tax-research`](/docs/user-guide/skills/bundled/finance/finance-tax-research) | Research tax rules from primary sources — jurisdiction, rates, filings, deductions, cross-border and treaty points. | `finance/tax-research` |
+
 ## gaming
 
 | Skill | Description | Path |

@@ -25,7 +25,9 @@ industrial design) adds 14 skills in the ``engineering`` category under
 development, Unity and Unreal Engine) adds 18 skills in the ``gaming`` category
 under ``skills/gaming/`` and ``optional-skills/gaming/``. Batch 12 (D13 electronics,
 embedded systems and robotics) adds 18 skills in the ``engineering`` category
-under ``skills/engineering/`` and ``optional-skills/engineering/``. The tests
+under ``skills/engineering/`` and ``optional-skills/engineering/``. Batch 13 (D14 accounting,
+finance and taxation) adds 13 skills in the ``finance`` category under ``skills/finance/`` and
+``optional-skills/finance/``. The tests
 enforce the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
@@ -33,7 +35,7 @@ enforce the batch contract:
 * the four required body sections;
 * ``metadata.elidia.category`` equal to the path category (``media``,
   ``business``, ``legal``, ``medical``, ``marketing``, ``education``,
-  ``software-development``, ``ai``, ``engineering`` or ``gaming``);
+  ``software-development``, ``ai``, ``engineering``, ``gaming`` or ``finance``);
 * honest tool declarations — ``prerequisites.commands`` entries are plain
   binary names, and optional skills declare at least one of commands or
   ``requires_toolsets``;
@@ -66,6 +68,7 @@ SOFTWARE_DEVELOPMENT_DIRS = (
 AI_DIRS = (ROOT / "skills" / "ai", ROOT / "optional-skills" / "ai")
 ENGINEERING_DIRS = (ROOT / "skills" / "engineering", ROOT / "optional-skills" / "engineering")
 GAMING_DIRS = (ROOT / "skills" / "gaming", ROOT / "optional-skills" / "gaming")
+FINANCE_DIRS = (ROOT / "skills" / "finance", ROOT / "optional-skills" / "finance")
 NEW_SKILL_DIRS = (
     MEDIA_DIRS
     + BUSINESS_DIRS
@@ -77,6 +80,7 @@ NEW_SKILL_DIRS = (
     + AI_DIRS
     + ENGINEERING_DIRS
     + GAMING_DIRS
+    + FINANCE_DIRS
 )
 
 NEW_SKILLS = {
@@ -176,6 +180,11 @@ NEW_SKILLS = {
     "robotics-engineering", "robot-motion-planning", "control-systems",
     "sensor-integration", "hardware-prototyping", "digital-electronics",
     "analog-electronics", "hardware-testing", "industrial-automation",
+    # D14 accounting, finance & taxation
+    "financial-accounting", "management-accounting", "financial-statement-analysis",
+    "budgeting", "cost-accounting", "tax-research", "gst-compliance-research",
+    "financial-auditing-support", "cash-flow-analysis", "corporate-finance",
+    "financial-forecasting", "payroll-management", "financial-risk-analysis",
 }
 
 OPTIONAL_SKILLS = {
@@ -206,6 +215,7 @@ OPTIONAL_SKILLS = {
     "cpp-game-programming", "shader-development", "game-optimization",
     "pcb-design", "firmware-development", "microcontroller-programming",
     "iot-development", "fpga-research", "electronic-simulation",
+    "financial-forecasting", "payroll-management", "financial-risk-analysis",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
@@ -277,7 +287,7 @@ class TestNewSkillQuality:
         metadata = frontmatter.get("metadata") or {}
         elidia = metadata.get("elidia") or {}
         expected = path.parent.parent.name
-        assert expected in {"media", "business", "legal", "medical", "marketing", "education", "software-development", "ai", "engineering", "gaming"}, f"{path.parent.name} sits under unexpected category {expected!r}"
+        assert expected in {"media", "business", "legal", "medical", "marketing", "education", "software-development", "ai", "engineering", "gaming", "finance"}, f"{path.parent.name} sits under unexpected category {expected!r}"
         assert elidia.get("category") == expected, (
             f"{path.parent.name} category is {elidia.get('category')!r}, expected {expected!r}"
         )
