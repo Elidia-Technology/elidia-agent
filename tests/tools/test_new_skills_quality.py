@@ -30,7 +30,9 @@ finance and taxation) adds 13 skills in the ``finance`` category under ``skills/
 ``optional-skills/finance/``. Batch 14 (D15 astronomy, astrophysics and space science) adds 13
 skills in the ``space`` category under ``skills/space/`` and ``optional-skills/space/``. Batch 15
 (D16 astrology and historical systems) adds 8 skills in the ``astrology`` category under
-``skills/astrology/`` and ``optional-skills/astrology/``. The tests
+``skills/astrology/`` and ``optional-skills/astrology/``. Batch 16 (D17 operating systems,
+desktop and application automation) adds 18 skills in the ``system`` category under
+``skills/system/`` and ``optional-skills/system/``. The tests
 enforce the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
@@ -38,8 +40,8 @@ enforce the batch contract:
 * the four required body sections;
 * ``metadata.elidia.category`` equal to the path category (``media``,
   ``business``, ``legal``, ``medical``, ``marketing``, ``education``,
-  ``software-development``, ``ai``, ``engineering``, ``gaming``, ``finance``, ``space`` or
-  ``astrology``);
+  ``software-development``, ``ai``, ``engineering``, ``gaming``, ``finance``, ``space``,
+  ``astrology`` or ``system``);
 * honest tool declarations — ``prerequisites.commands`` entries are plain
   binary names, and optional skills declare at least one of commands or
   ``requires_toolsets``;
@@ -75,6 +77,7 @@ GAMING_DIRS = (ROOT / "skills" / "gaming", ROOT / "optional-skills" / "gaming")
 FINANCE_DIRS = (ROOT / "skills" / "finance", ROOT / "optional-skills" / "finance")
 SPACE_DIRS = (ROOT / "skills" / "space", ROOT / "optional-skills" / "space")
 ASTROLOGY_DIRS = (ROOT / "skills" / "astrology", ROOT / "optional-skills" / "astrology")
+SYSTEM_DIRS = (ROOT / "skills" / "system", ROOT / "optional-skills" / "system")
 NEW_SKILL_DIRS = (
     MEDIA_DIRS
     + BUSINESS_DIRS
@@ -89,6 +92,7 @@ NEW_SKILL_DIRS = (
     + FINANCE_DIRS
     + SPACE_DIRS
     + ASTROLOGY_DIRS
+    + SYSTEM_DIRS
 )
 
 NEW_SKILLS = {
@@ -204,6 +208,15 @@ NEW_SKILLS = {
     "historical-astrology-research", "comparative-astrology",
     "astrological-text-research", "planetary-position-calculation",
     "astrological-compatibility-analysis",
+    # D17 operating systems, desktop & application automation
+    "windows-administration", "linux-administration", "macos-administration",
+    "operating-system-troubleshooting", "desktop-application-automation",
+    "gui-interaction", "file-system-management", "software-installation",
+    "application-configuration", "system-diagnostics", "log-analysis",
+    "endpoint-security-management",
+    "powershell-automation", "bash-automation",
+    "system-performance-optimization", "network-configuration",
+    "virtual-machine-management", "remote-system-administration",
 }
 
 OPTIONAL_SKILLS = {
@@ -237,6 +250,9 @@ OPTIONAL_SKILLS = {
     "financial-forecasting", "payroll-management", "financial-risk-analysis",
     "astronomical-data-analysis", "telescope-data-interpretation", "astrophotography",
     "planetary-position-calculation", "astrological-compatibility-analysis",
+    "powershell-automation", "bash-automation",
+    "system-performance-optimization", "network-configuration",
+    "virtual-machine-management", "remote-system-administration",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
@@ -308,7 +324,7 @@ class TestNewSkillQuality:
         metadata = frontmatter.get("metadata") or {}
         elidia = metadata.get("elidia") or {}
         expected = path.parent.parent.name
-        assert expected in {"media", "business", "legal", "medical", "marketing", "education", "software-development", "ai", "engineering", "gaming", "finance", "space", "astrology"}, f"{path.parent.name} sits under unexpected category {expected!r}"
+        assert expected in {"media", "business", "legal", "medical", "marketing", "education", "software-development", "ai", "engineering", "gaming", "finance", "space", "astrology", "system"}, f"{path.parent.name} sits under unexpected category {expected!r}"
         assert elidia.get("category") == expected, (
             f"{path.parent.name} category is {elidia.get('category')!r}, expected {expected!r}"
         )

@@ -434,6 +434,31 @@ PACK_NOTES: Dict[str, str] = {
                                        "the primary sources the user supplies. Astrology is "
                                        "treated as a cultural and historical subject, never as "
                                        "a validated predictive method.",
+    "windows_system_administrator": "Microsoft Learn documentation, Windows event log and "
+                                    "policy exports, and the host's own state supplied by the "
+                                    "user. Every change names its owning layer and rollback; "
+                                    "no change is reported without re-reading the state.",
+    "linux_system_administrator": "Distribution and upstream documentation, man pages, the "
+                                  "service journal and the host's own state supplied by the "
+                                  "user. Changes name their distribution, init system and "
+                                  "reversal path, and are verified against the journal.",
+    "macos_administrator": "Apple platform deployment and command-line documentation, the "
+                           "unified log, and the Mac's own state supplied by the user. Changes "
+                           "name their owning layer, account for MDM and privacy permissions, "
+                           "and are verified against the unified log.",
+    "it_support_engineer": "Vendor documentation, public knowledge bases and the user's own "
+                           "error messages, logs and device details. Triage separates symptom "
+                           "from cause, prefers the least invasive fix, and records the root "
+                           "cause once the fix is verified.",
+    "systems_automation_engineer": "Platform and application documentation for the chosen "
+                                   "interface (CLI, API or GUI), plus the user's task details "
+                                   "and test data. Designs prefer CLI or API over GUI, use "
+                                   "explicit waits and error handling, and are tested on safe "
+                                   "data before production use.",
+    "infrastructure_engineer": "Vendor and standards documentation for networking, "
+                               "virtualization and remote access, plus the user's topology "
+                               "and configuration. Changes state their blast radius and "
+                               "rollback, and connectivity is tested rather than assumed.",
 }
 
 

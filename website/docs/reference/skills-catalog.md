@@ -461,6 +461,23 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`space-technology-research`](/docs/user-guide/skills/bundled/space/space-space-technology-research) | Space technology research — spacecraft subsystems, environment, materials, qualification and readiness. | `space/space-technology-research` |
 | [`stellar-evolution-research`](/docs/user-guide/skills/bundled/space/space-stellar-evolution-research) | Stellar evolution — life cycles, nucleosynthesis, remnants, binaries and stellar populations. | `space/stellar-evolution-research` |
 
+## system
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`application-configuration`](/docs/user-guide/skills/bundled/system/system-application-configuration) | Configure applications and services — settings, profiles, defaults, environment and migration. | `system/application-configuration` |
+| [`desktop-application-automation`](/docs/user-guide/skills/bundled/system/system-desktop-application-automation) | Automate desktop applications — UI scripting, window control, clipboard, macros and batch operations. | `system/desktop-application-automation` |
+| [`endpoint-security-management`](/docs/user-guide/skills/bundled/system/system-endpoint-security-management) | Manage endpoint security — hardening, patching, antivirus, firewall, least privilege and incident response. | `system/endpoint-security-management` |
+| [`file-system-management`](/docs/user-guide/skills/bundled/system/system-file-system-management) | Manage files and filesystems — layout, permissions, mounts, backups, cleanup and search. | `system/file-system-management` |
+| [`gui-interaction`](/docs/user-guide/skills/bundled/system/system-gui-interaction) | Interact with graphical interfaces — screenshots, clicks, keyboard input, menus and accessibility trees. | `system/gui-interaction` |
+| [`linux-administration`](/docs/user-guide/skills/bundled/system/system-linux-administration) | Administer Linux hosts — users, permissions, systemd services, packages, storage, kernels and logs. | `system/linux-administration` |
+| [`log-analysis`](/docs/user-guide/skills/bundled/system/system-log-analysis) | Analyse system and application logs — locate, filter, correlate, timeline and interpret events. | `system/log-analysis` |
+| [`macos-administration`](/docs/user-guide/skills/bundled/system/system-macos-administration) | Administer macOS hosts — users, launchd, Homebrew, permissions, MDM profiles and system settings. | `system/macos-administration` |
+| [`operating-system-troubleshooting`](/docs/user-guide/skills/bundled/system/system-operating-system-troubleshooting) | Diagnose operating-system faults — boot failures, crashes, driver issues, updates and instability. | `system/operating-system-troubleshooting` |
+| [`software-installation`](/docs/user-guide/skills/bundled/system/system-software-installation) | Install, upgrade and remove software across platforms — package managers, installers, dependencies and rollback. | `system/software-installation` |
+| [`system-diagnostics`](/docs/user-guide/skills/bundled/system/system-system-diagnostics) | Diagnose system health — CPU, memory, disk, processes, services and hardware from live evidence. | `system/system-diagnostics` |
+| [`windows-administration`](/docs/user-guide/skills/bundled/system/system-windows-administration) | Administer Windows hosts — accounts, services, registry, policy, updates, drivers and event logs. | `system/windows-administration` |
+
 ## yuanbao
 
 | Skill | Description | Path |

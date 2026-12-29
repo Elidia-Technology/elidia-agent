@@ -330,6 +330,17 @@ elidia skills uninstall <skill-name>
 | [**astrophotography**](/docs/user-guide/skills/optional/space/space-astrophotography) | Astrophotography — planning, acquisition, calibration frames, stacking and post-processing. |
 | [**telescope-data-interpretation**](/docs/user-guide/skills/optional/space/space-telescope-data-interpretation) | Interpret telescope data products — headers, calibration, artifacts, signal and noise. |
 
+## system
+
+| Skill | Description |
+|-------|-------------|
+| [**bash-automation**](/docs/user-guide/skills/optional/system/system-bash-automation) | Automate POSIX shell tasks with Bash — scripts, pipelines, text processing, error handling and scheduling. |
+| [**network-configuration**](/docs/user-guide/skills/optional/system/system-network-configuration) | Configure host networking — interfaces, routes, DNS, firewall rules and connectivity testing. |
+| [**powershell-automation**](/docs/user-guide/skills/optional/system/system-powershell-automation) | Automate Windows and cross-platform tasks with PowerShell — objects, pipelines, remoting and modules. |
+| [**remote-system-administration**](/docs/user-guide/skills/optional/system/system-remote-system-administration) | Administer remote systems securely — SSH, remote sessions, file transfer, tunnelling and audit. |
+| [**system-performance-optimization**](/docs/user-guide/skills/optional/system/system-system-performance-optimization) | Tune system performance — measure bottlenecks, tune CPU, memory, disk, I/O and services. |
+| [**virtual-machine-management**](/docs/user-guide/skills/optional/system/system-virtual-machine-management) | Manage virtual machines — create, configure, snapshot, network and operate VMs and hypervisors. |
+
 ## web-development
 
 | Skill | Description |

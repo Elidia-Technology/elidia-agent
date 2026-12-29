@@ -32,6 +32,7 @@ from elidia_cli.personas.builtin import (
     medical,
     research,
     space,
+    system,
     technology,
 )
 
@@ -55,6 +56,7 @@ _MODULES = (
     electronics,
     space,
     astrology,
+    system,
 )
 
 # Display order for the desktop/web catalogue. Unknown categories sort last.
@@ -69,6 +71,7 @@ CATEGORY_ORDER: List[str] = [
     "space",
     "astrology",
     "technology",
+    "system",
     "creative",
     "media",
     "gaming",
@@ -89,6 +92,7 @@ CATEGORY_LABELS: Dict[str, str] = {
     "space": "Space & Astronomy",
     "astrology": "Astrology & Historical Systems",
     "technology": "Engineering & Data",
+    "system": "Systems & IT",
     "creative": "Creative & Media",
     "media": "Film & Advertising",
     "gaming": "Game Development",
