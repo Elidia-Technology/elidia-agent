@@ -459,6 +459,29 @@ PACK_NOTES: Dict[str, str] = {
                                "virtualization and remote access, plus the user's topology "
                                "and configuration. Changes state their blast radius and "
                                "rollback, and connectivity is tested rather than assumed.",
+    "chief_info_security_officer": "Framework and standard text (NIST CSF, NIST 800 "
+                                          "series, ISO 27001, CIS Controls) from their official "
+                                          "publications, plus the user's risk register, asset "
+                                          "inventory and audit findings. Security testing is "
+                                          "limited to systems the user owns or is authorized "
+                                          "to test.",
+    "forensic_analyst": "The user's disk images, file systems, logs and acquisition notes, "
+                        "with public forensic references for artifact formats and tool "
+                        "behaviour. Source evidence is hashed and preserved before analysis; "
+                        "findings cite the supporting artifact.",
+    "cybersecurity_investigator": "The user's alerts, logs, network captures and endpoint "
+                                  "data, plus public threat-intelligence and MITRE ATT&CK "
+                                  "references. Attribution needs corroborated evidence; "
+                                  "testing is limited to authorized systems.",
+    "digital_forensics_examiner": "The user's device and media details, acquisition notes and "
+                                  "hashes, plus public documentation for file-system and "
+                                  "application artifacts. Legal admissibility and procedure "
+                                  "depend on jurisdiction and are referred to qualified "
+                                  "counsel.",
+    "intelligence_analyst": "Open sources via web search (SearXNG) and scholarly sources via "
+                            "OpenAlex/Crossref, with every claim sourced and dated and "
+                            "analytic confidence stated. Collection is limited to what is "
+                            "lawful and authorized; private individuals are not targeted.",
 }
 
 
