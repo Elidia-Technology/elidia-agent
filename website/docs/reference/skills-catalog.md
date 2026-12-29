@@ -159,6 +159,27 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`policy-analysis`](/docs/user-guide/skills/bundled/legal/legal-policy-analysis) | Analyse policy and regulation — text, intent, effects, stakeholders and implementation gaps. | `legal/policy-analysis` |
 | [`tax-law-research`](/docs/user-guide/skills/bundled/legal/legal-tax-law-research) | Research tax law — income, indirect, employment and cross-border tax — as research, not tax advice. | `legal/tax-law-research` |
 
+## marketing
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`brand-management`](/docs/user-guide/skills/bundled/marketing/marketing-brand-management) | Manage a brand consistently — positioning, voice, visual identity and guardrails. | `marketing/brand-management` |
+| [`competitor-seo-analysis`](/docs/user-guide/skills/bundled/marketing/marketing-competitor-seo-analysis) | Analyse competitors' search footprint — keywords, content gaps and links you can act on. | `marketing/competitor-seo-analysis` |
+| [`content-strategy`](/docs/user-guide/skills/bundled/marketing/marketing-content-strategy) | Plan content that serves a business goal — audience, topics, formats and a publishing cadence. | `marketing/content-strategy` |
+| [`content-writing`](/docs/user-guide/skills/bundled/marketing/marketing-content-writing) | Write clear, useful content — structure, evidence and editing for the reader's job to be done. | `marketing/content-writing` |
+| [`copywriting`](/docs/user-guide/skills/bundled/marketing/marketing-copywriting) | Write copy that persuades — headline, offer, proof and call to action grounded in the product. | `marketing/copywriting` |
+| [`digital-marketing`](/docs/user-guide/skills/bundled/marketing/marketing-digital-marketing) | Plan digital marketing across paid, owned and earned channels — tied to one measurable objective. | `marketing/digital-marketing` |
+| [`lead-generation`](/docs/user-guide/skills/bundled/marketing/marketing-lead-generation) | Design lead generation — channels, offers and capture paths that attract qualified buyers. | `marketing/lead-generation` |
+| [`off-page-seo`](/docs/user-guide/skills/bundled/marketing/marketing-off-page-seo) | Earn authority off-site — link building, mentions and digital PR without shortcuts. | `marketing/off-page-seo` |
+| [`reputation-management`](/docs/user-guide/skills/bundled/marketing/marketing-reputation-management) | Monitor and respond to how a brand is perceived — reviews, mentions and crisis response. | `marketing/reputation-management` |
+| [`sales-funnel-optimization`](/docs/user-guide/skills/bundled/marketing/marketing-sales-funnel-optimization) | Diagnose a sales funnel stage by stage — find the leak and fix the conversion step. | `marketing/sales-funnel-optimization` |
+| [`sales-negotiation`](/docs/user-guide/skills/bundled/marketing/marketing-sales-negotiation) | Prepare and run a sales negotiation — interests, concessions and a walk-away that holds. | `marketing/sales-negotiation` |
+| [`sales-prospecting`](/docs/user-guide/skills/bundled/marketing/marketing-sales-prospecting) | Build and prioritise a prospect list — public research, signals and honest outreach angles. | `marketing/sales-prospecting` |
+| [`sales-strategy`](/docs/user-guide/skills/bundled/marketing/marketing-sales-strategy) | Build a sales strategy — segments, motion, pricing and pipeline math that supports the target. | `marketing/sales-strategy` |
+| [`seo-strategy`](/docs/user-guide/skills/bundled/marketing/marketing-seo-strategy) | Set an SEO strategy — priorities, site architecture and a roadmap tied to search intent. | `marketing/seo-strategy` |
+| [`social-media-strategy`](/docs/user-guide/skills/bundled/marketing/marketing-social-media-strategy) | Plan social media around a goal — platform choice, content mix and community rules. | `marketing/social-media-strategy` |
+| [`technical-writing`](/docs/user-guide/skills/bundled/marketing/marketing-technical-writing) | Write technical documentation — procedures, references and troubleshooting that stay accurate. | `marketing/technical-writing` |
+
 ## mcp
 
 | Skill | Description | Path |

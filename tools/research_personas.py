@@ -247,6 +247,14 @@ PACK_NOTES: Dict[str, str] = {
                                  "Patient-level trial datasets are not wired in — work from files "
                                  "the user supplies. Research support only — never a diagnosis or "
                                  "prescribing.",
+    "growth_hacker": "The user's funnel metrics, analytics exports and experiment history, "
+                     "plus public ad-library transparency data and open-web sources for "
+                     "channel benchmarks. No internal analytics are wired in — work from "
+                     "what the user supplies and label assumptions.",
+    "content_strategist": "The user's content audit, audience research and brand guidelines, "
+                          "plus search interest from Google Trends and open-web sources for "
+                          "topic and competitor content. Traffic and ranking figures are "
+                          "quoted only from a source the user supplies or names.",
 }
 
 

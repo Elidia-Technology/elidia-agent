@@ -36,7 +36,7 @@ PERSONAS = {
         ),
         inputs=["draft text", "audience and purpose", "style guide", "length limit"],
         outputs=["edited draft", "change notes", "outline or restructure proposal"],
-        skills=["humanizer", "research-paper-writing"],
+        skills=["humanizer", "research-paper-writing", "content-writing", "technical-writing", "copywriting"],
     ),
     "musician": persona(
         key="musician",

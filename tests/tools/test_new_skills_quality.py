@@ -10,13 +10,15 @@ Batch 4 (D05 legal, regulatory and compliance) adds 19 skills in the
 ``legal`` category under ``skills/legal/`` and ``optional-skills/legal/``.
 Batch 5 (D06 medical, healthcare and biomedical research) adds 25 skills in
 the ``medical`` category under ``skills/medical/`` and
-``optional-skills/medical/``. The tests enforce the batch contract:
+``optional-skills/medical/``. Batch 6 (D07 sales, marketing, SEO and content)
+adds 24 skills in the ``marketing`` category under ``skills/marketing/`` and
+``optional-skills/marketing/``. The tests enforce the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
 * bounded, non-empty descriptions (<= 160 chars for new skills);
 * the four required body sections;
 * ``metadata.elidia.category`` equal to the path category (``media``,
-  ``business``, ``legal`` or ``medical``);
+  ``business``, ``legal``, ``medical`` or ``marketing``);
 * honest tool declarations — ``prerequisites.commands`` entries are plain
   binary names, and optional skills declare at least one of commands or
   ``requires_toolsets``;
@@ -40,7 +42,8 @@ MEDIA_DIRS = (ROOT / "skills" / "media", ROOT / "optional-skills" / "media")
 BUSINESS_DIRS = (ROOT / "skills" / "business", ROOT / "optional-skills" / "business")
 LEGAL_DIRS = (ROOT / "skills" / "legal", ROOT / "optional-skills" / "legal")
 MEDICAL_DIRS = (ROOT / "skills" / "medical", ROOT / "optional-skills" / "medical")
-NEW_SKILL_DIRS = MEDIA_DIRS + BUSINESS_DIRS + LEGAL_DIRS + MEDICAL_DIRS
+MARKETING_DIRS = (ROOT / "skills" / "marketing", ROOT / "optional-skills" / "marketing")
+NEW_SKILL_DIRS = MEDIA_DIRS + BUSINESS_DIRS + LEGAL_DIRS + MEDICAL_DIRS + MARKETING_DIRS
 
 NEW_SKILLS = {
     # D01 filmmaking
@@ -90,6 +93,15 @@ NEW_SKILLS = {
     "cancer-detection-research", "biomarker-discovery", "immunology-research",
     "neuroscience-research", "epidemiology-research",
     "medical-literature-systematic-review", "therapeutic-candidate-evaluation",
+    # D07 sales, marketing, SEO & content
+    "sales-strategy", "lead-generation", "sales-prospecting", "sales-negotiation",
+    "sales-funnel-optimization", "digital-marketing", "seo-strategy", "off-page-seo",
+    "competitor-seo-analysis", "content-strategy", "content-writing",
+    "technical-writing", "copywriting", "social-media-strategy", "brand-management",
+    "reputation-management", "crm-management", "email-marketing",
+    "marketing-automation", "social-media-management", "local-seo",
+    "conversion-rate-optimization", "marketing-analytics",
+    "campaign-performance-analysis",
 }
 
 OPTIONAL_SKILLS = {
@@ -106,6 +118,9 @@ OPTIONAL_SKILLS = {
     "drug-target-identification", "drug-repurposing-research",
     "clinical-trial-research", "cancer-detection-research", "biomarker-discovery",
     "epidemiology-research",
+    "crm-management", "email-marketing", "marketing-automation",
+    "social-media-management", "local-seo", "conversion-rate-optimization",
+    "marketing-analytics", "campaign-performance-analysis",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
@@ -119,7 +134,7 @@ PLACEHOLDER_RE = re.compile(
 
 
 def _new_skill_paths() -> list[Path]:
-    """The SKILL.md files for the new media, business, legal and medical skills, in both trees."""
+    """The SKILL.md files for the new media, business, legal, medical and marketing skills, in both trees."""
     paths: list[Path] = []
     for base in NEW_SKILL_DIRS:
         if not base.is_dir():
@@ -177,7 +192,7 @@ class TestNewSkillQuality:
         metadata = frontmatter.get("metadata") or {}
         elidia = metadata.get("elidia") or {}
         expected = path.parent.parent.name
-        assert expected in {"media", "business", "legal", "medical"}, f"{path.parent.name} sits under unexpected category {expected!r}"
+        assert expected in {"media", "business", "legal", "medical", "marketing"}, f"{path.parent.name} sits under unexpected category {expected!r}"
         assert elidia.get("category") == expected, (
             f"{path.parent.name} category is {elidia.get('category')!r}, expected {expected!r}"
         )

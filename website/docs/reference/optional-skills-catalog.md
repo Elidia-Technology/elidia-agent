@@ -122,6 +122,19 @@ elidia skills uninstall <skill-name>
 | [**regulatory-change-monitoring**](/docs/user-guide/skills/optional/legal/legal-regulatory-change-monitoring) | Monitor and summarise regulatory changes — proposed rules, final rules, guidance and effective dates. |
 | [**trademark-research**](/docs/user-guide/skills/optional/legal/legal-trademark-research) | Search and assess trademarks — registers, similarity, classes and conflicts — via trademark databases. |
 
+## marketing
+
+| Skill | Description |
+|-------|-------------|
+| [**campaign-performance-analysis**](/docs/user-guide/skills/optional/marketing/marketing-campaign-performance-analysis) | Analyse campaign results — what worked, what didn't, and what to change next time. |
+| [**conversion-rate-optimization**](/docs/user-guide/skills/optional/marketing/marketing-conversion-rate-optimization) | Improve conversion through evidence — research, hypotheses, tests and analysis. |
+| [**crm-management**](/docs/user-guide/skills/optional/marketing/marketing-crm-management) | Manage CRM data — pipeline hygiene, records, reporting and data quality. |
+| [**email-marketing**](/docs/user-guide/skills/optional/marketing/marketing-email-marketing) | Plan and run email marketing — list health, segmentation, deliverability and campaigns. |
+| [**local-seo**](/docs/user-guide/skills/optional/marketing/marketing-local-seo) | Improve local search visibility — profiles, citations, reviews and location pages. |
+| [**marketing-analytics**](/docs/user-guide/skills/optional/marketing/marketing-marketing-analytics) | Measure marketing performance — tracking, attribution, dashboards and honest reporting. |
+| [**marketing-automation**](/docs/user-guide/skills/optional/marketing/marketing-marketing-automation) | Design marketing automation workflows — triggers, segmentation and QA before launch. |
+| [**social-media-management**](/docs/user-guide/skills/optional/marketing/marketing-social-media-management) | Operate social accounts day to day — scheduling, publishing, community and reporting. |
+
 ## mcp
 
 | Skill | Description |
