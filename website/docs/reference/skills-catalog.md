@@ -140,6 +140,25 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`github-pr-workflow`](/docs/user-guide/skills/bundled/github/github-github-pr-workflow) | GitHub PR lifecycle: branch, commit, open, CI, merge. | `github/github-pr-workflow` |
 | [`github-repo-management`](/docs/user-guide/skills/bundled/github/github-github-repo-management) | Clone/create/fork repos; manage remotes, releases. | `github/github-repo-management` |
 
+## legal
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`compliance-auditing`](/docs/user-guide/skills/bundled/legal/legal-compliance-auditing) | Design and run compliance audits — scope, evidence, testing, findings and remediation tracking. | `legal/compliance-auditing` |
+| [`contract-drafting-assistance`](/docs/user-guide/skills/bundled/legal/legal-contract-drafting-assistance) | Draft and redline contract clauses — structure, risk allocation and plain language — as drafting assistance. | `legal/contract-drafting-assistance` |
+| [`copyright-research`](/docs/user-guide/skills/bundled/legal/legal-copyright-research) | Research copyright — protectable subject matter, ownership, licences, exceptions and infringement. | `legal/copyright-research` |
+| [`corporate-law-research`](/docs/user-guide/skills/bundled/legal/legal-corporate-law-research) | Research corporate law — formation, governance, fiduciary duties, securities and transactions. | `legal/corporate-law-research` |
+| [`cyber-law-research`](/docs/user-guide/skills/bundled/legal/legal-cyber-law-research) | Research cyber law — computer-crime statutes, cybersecurity duties, breach reporting and platform rules. | `legal/cyber-law-research` |
+| [`data-protection-compliance`](/docs/user-guide/skills/bundled/legal/legal-data-protection-compliance) | Map data protection obligations — GDPR, DPDP, CCPA and similar — to processing activities and controls. | `legal/data-protection-compliance` |
+| [`employment-law-research`](/docs/user-guide/skills/bundled/legal/legal-employment-law-research) | Research employment law — hiring, contracts, wages, leave, termination and workplace duties by jurisdiction. | `legal/employment-law-research` |
+| [`indian-law-research`](/docs/user-guide/skills/bundled/legal/legal-indian-law-research) | Research Indian law — Constitution, statutes, Supreme Court and High Court decisions, rules and regulators. | `legal/indian-law-research` |
+| [`intellectual-property-research`](/docs/user-guide/skills/bundled/legal/legal-intellectual-property-research) | Research IP rights — patents, trademarks, copyright, trade secrets and licensing — by right and jurisdiction. | `legal/intellectual-property-research` |
+| [`international-law-research`](/docs/user-guide/skills/bundled/legal/legal-international-law-research) | Research public and private international law — treaties, customary law, international courts and comparative rules. | `legal/international-law-research` |
+| [`legal-research`](/docs/user-guide/skills/bundled/legal/legal-legal-research) | Find, verify and synthesise legal authorities — statutes, cases and guidance — for a stated jurisdiction. | `legal/legal-research` |
+| [`legal-risk-assessment`](/docs/user-guide/skills/bundled/legal/legal-legal-risk-assessment) | Assess legal and regulatory risk — likelihood, exposure, mitigations and escalation to counsel. | `legal/legal-risk-assessment` |
+| [`policy-analysis`](/docs/user-guide/skills/bundled/legal/legal-policy-analysis) | Analyse policy and regulation — text, intent, effects, stakeholders and implementation gaps. | `legal/policy-analysis` |
+| [`tax-law-research`](/docs/user-guide/skills/bundled/legal/legal-tax-law-research) | Research tax law — income, indirect, employment and cross-border tax — as research, not tax advice. | `legal/tax-law-research` |
+
 ## mcp
 
 | Skill | Description | Path |

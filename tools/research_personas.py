@@ -188,6 +188,27 @@ PACK_NOTES: Dict[str, str] = {
     "startup_advisor": "The user's pitch deck, traction metrics, market notes and runway figures, "
                        "plus public filings, market reports and open-web sources where the user "
                        "names them. Traction and investor terms are taken only from supplied material.",
+    "corporate_legal_researcher": "US corporate filings via SEC EDGAR, US case law via CourtListener, "
+                                  "federal regulations via Federal Register API, and legal scholarship "
+                                  "via OpenAlex/Crossref. State-law and non-US corporate sources are "
+                                  "not wired in; cite only what the user supplies or names. Research "
+                                  "support only — never legal advice.",
+    "intellectual_property_researcher": "US patents via PatentsView, scholarly IP research via "
+                                         "OpenAlex/Crossref, and open-web sources for IP offices. "
+                                         "Official trademark and copyright registers are not wired in — "
+                                         "verify against the relevant registry or user-supplied "
+                                         "documents. Research support only — never legal advice.",
+    "cyber_law_researcher": "US case law via CourtListener, federal regulations via Federal Register "
+                             "API, legal scholarship via OpenAlex/Crossref, and open-web sources for "
+                             "data-protection and cybersecurity authorities. Non-US statutes and "
+                             "regulator guidance are not wired in — cite only the authoritative "
+                             "source the user names. Research support only — never legal advice.",
+    "regulatory_affairs_specialist": "Federal regulations via Federal Register API (proposed and "
+                                      "final rules), US case law via CourtListener, SEC EDGAR for "
+                                      "corporate filings, and OpenAlex for regulatory scholarship. "
+                                      "Non-US regulators are not wired in — cite only the "
+                                      "authoritative source the user names. Research support only — "
+                                      "never legal advice.",
 }
 
 

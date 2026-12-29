@@ -5,14 +5,16 @@ skills of batch 2 (D03 music, singing and audio production) live in the
 ``media`` category — bundled method skills under ``skills/media/`` and
 software-driven skills under ``optional-skills/media/``. Batch 3 (D04
 enterprise and business management) adds 24 skills in the ``business``
-category under ``skills/business/`` and ``optional-skills/business/``. The
-tests enforce the batch contract:
+category under ``skills/business/`` and ``optional-skills/business/``.
+Batch 4 (D05 legal, regulatory and compliance) adds 19 skills in the
+``legal`` category under ``skills/legal/`` and ``optional-skills/legal/``.
+The tests enforce the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
 * bounded, non-empty descriptions (<= 160 chars for new skills);
 * the four required body sections;
-* ``metadata.elidia.category`` equal to the path category (``media`` or
-  ``business``);
+* ``metadata.elidia.category`` equal to the path category (``media``,
+  ``business`` or ``legal``);
 * honest tool declarations — ``prerequisites.commands`` entries are plain
   binary names, and optional skills declare at least one of commands or
   ``requires_toolsets``;
@@ -34,7 +36,8 @@ from tools.skills_guard import scan_skill
 ROOT = Path(__file__).resolve().parents[2]
 MEDIA_DIRS = (ROOT / "skills" / "media", ROOT / "optional-skills" / "media")
 BUSINESS_DIRS = (ROOT / "skills" / "business", ROOT / "optional-skills" / "business")
-NEW_SKILL_DIRS = MEDIA_DIRS + BUSINESS_DIRS
+LEGAL_DIRS = (ROOT / "skills" / "legal", ROOT / "optional-skills" / "legal")
+NEW_SKILL_DIRS = MEDIA_DIRS + BUSINESS_DIRS + LEGAL_DIRS
 
 NEW_SKILLS = {
     # D01 filmmaking
@@ -65,6 +68,14 @@ NEW_SKILLS = {
     "startup-development", "investor-relations", "grant-research",
     "grant-application-preparation", "enterprise-digital-transformation",
     "organizational-development",
+    # D05 legal, regulatory & compliance
+    "legal-research", "indian-law-research", "international-law-research",
+    "corporate-law-research", "contract-drafting-assistance",
+    "data-protection-compliance", "intellectual-property-research",
+    "patent-research", "trademark-research", "copyright-research",
+    "employment-law-research", "tax-law-research", "cyber-law-research",
+    "case-law-research", "litigation-research-support", "compliance-auditing",
+    "legal-risk-assessment", "policy-analysis", "regulatory-change-monitoring",
 }
 
 OPTIONAL_SKILLS = {
@@ -75,6 +86,8 @@ OPTIONAL_SKILLS = {
     "film-scoring", "podcast-production", "voiceover-production", "audio-restoration",
     "business-intelligence", "enterprise-architecture", "financial-planning",
     "procurement-management",
+    "patent-research", "trademark-research", "case-law-research",
+    "litigation-research-support", "regulatory-change-monitoring",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
@@ -88,7 +101,7 @@ PLACEHOLDER_RE = re.compile(
 
 
 def _new_skill_paths() -> list[Path]:
-    """The SKILL.md files for the new media and business skills, in both trees."""
+    """The SKILL.md files for the new media, business and legal skills, in both trees."""
     paths: list[Path] = []
     for base in NEW_SKILL_DIRS:
         if not base.is_dir():
@@ -146,7 +159,7 @@ class TestNewSkillQuality:
         metadata = frontmatter.get("metadata") or {}
         elidia = metadata.get("elidia") or {}
         expected = path.parent.parent.name
-        assert expected in {"media", "business"}, f"{path.parent.name} sits under unexpected category {expected!r}"
+        assert expected in {"media", "business", "legal"}, f"{path.parent.name} sits under unexpected category {expected!r}"
         assert elidia.get("category") == expected, (
             f"{path.parent.name} category is {elidia.get('category')!r}, expected {expected!r}"
         )

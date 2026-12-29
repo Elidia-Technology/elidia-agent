@@ -290,6 +290,28 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: 'category',
+                  label: 'legal',
+                  key: 'skills-bundled-legal',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/bundled/legal/legal-compliance-auditing',
+                    'user-guide/skills/bundled/legal/legal-contract-drafting-assistance',
+                    'user-guide/skills/bundled/legal/legal-copyright-research',
+                    'user-guide/skills/bundled/legal/legal-corporate-law-research',
+                    'user-guide/skills/bundled/legal/legal-cyber-law-research',
+                    'user-guide/skills/bundled/legal/legal-data-protection-compliance',
+                    'user-guide/skills/bundled/legal/legal-employment-law-research',
+                    'user-guide/skills/bundled/legal/legal-indian-law-research',
+                    'user-guide/skills/bundled/legal/legal-intellectual-property-research',
+                    'user-guide/skills/bundled/legal/legal-international-law-research',
+                    'user-guide/skills/bundled/legal/legal-legal-research',
+                    'user-guide/skills/bundled/legal/legal-legal-risk-assessment',
+                    'user-guide/skills/bundled/legal/legal-policy-analysis',
+                    'user-guide/skills/bundled/legal/legal-tax-law-research',
+                  ],
+                },
+                {
+                  type: 'category',
                   label: 'mcp',
                   key: 'skills-bundled-mcp',
                   collapsed: true,
@@ -579,6 +601,19 @@ const sidebars: SidebarsConfig = {
                   items: [
                     'user-guide/skills/optional/health/health-fitness-nutrition',
                     'user-guide/skills/optional/health/health-neuroskill-bci',
+                  ],
+                },
+                {
+                  type: 'category',
+                  label: 'legal',
+                  key: 'skills-optional-legal',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/optional/legal/legal-case-law-research',
+                    'user-guide/skills/optional/legal/legal-litigation-research-support',
+                    'user-guide/skills/optional/legal/legal-patent-research',
+                    'user-guide/skills/optional/legal/legal-regulatory-change-monitoring',
+                    'user-guide/skills/optional/legal/legal-trademark-research',
                   ],
                 },
                 {

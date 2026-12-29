@@ -112,6 +112,16 @@ elidia skills uninstall <skill-name>
 | [**fitness-nutrition**](/docs/user-guide/skills/optional/health/health-fitness-nutrition) | Gym workout planner and nutrition tracker. Search 690+ exercises by muscle, equipment, or category via wger. Look up macros and calories for 380,000+ foods via USDA FoodData Central. Compute BMI, TDEE, one-rep max, macro splits, and body... |
 | [**neuroskill-bci**](/docs/user-guide/skills/optional/health/health-neuroskill-bci) | Connect to a running NeuroSkill instance and incorporate the user's real-time cognitive and emotional state (focus, relaxation, mood, cognitive load, drowsiness, heart rate, HRV, sleep staging, and 40+ derived EXG scores) into responses.... |
 
+## legal
+
+| Skill | Description |
+|-------|-------------|
+| [**case-law-research**](/docs/user-guide/skills/optional/legal/legal-case-law-research) | Search and verify case law — citations, reporters and subsequent treatment — via court databases and official sources. |
+| [**litigation-research-support**](/docs/user-guide/skills/optional/legal/legal-litigation-research-support) | Support litigation research — dockets, filings, parties, procedural history and precedent by forum. |
+| [**patent-research**](/docs/user-guide/skills/optional/legal/legal-patent-research) | Search and analyse patents — prior art, claims, families and legal status — via patent-office databases. |
+| [**regulatory-change-monitoring**](/docs/user-guide/skills/optional/legal/legal-regulatory-change-monitoring) | Monitor and summarise regulatory changes — proposed rules, final rules, guidance and effective dates. |
+| [**trademark-research**](/docs/user-guide/skills/optional/legal/legal-trademark-research) | Search and assess trademarks — registers, similarity, classes and conflicts — via trademark databases. |
+
 ## mcp
 
 | Skill | Description |
