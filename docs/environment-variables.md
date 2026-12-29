@@ -106,6 +106,8 @@ All variables go in `~/.elidia/.env`. You can also set them with `elidia config 
 | `ELIDIA_KANBAN_WORKSPACES_ROOT` | Pin the kanban workspaces root directly (highest precedence for workspaces; beats `ELIDIA_KANBAN_HOME`). The dispatcher injects this into worker subprocess env |
 | `ELIDIA_KANBAN_DISPATCH_IN_GATEWAY` | Runtime override for `kanban.dispatch_in_gateway`. Set to `0`, `false`, `no`, or `off` to keep the gateway from starting the embedded Kanban dispatcher; any other non-empty value enables it. Useful when a separate dispatcher process owns the board. |
 
+> The `aiutils` toolset (AiUtils Developer API tools, including `aiutils_quantum` and `aiutils_messages`) needs the optional `aiutils` extra: `pip install elidia-agent-cli[aiutils]`, which pins `aiutils-sdk==1.2.0`. Without it, the quantum/messages tools are hidden while the rest of the toolset still works.
+
 ## Provider Auth (OAuth)
 
 For native Anthropic auth, Elidia prefers Claude Code's own credential files when they exist because those credentials can refresh automatically. **OAuth against Anthropic requires a Claude Max plan with purchased extra usage credits** — Elidia routes as Claude Code, which only draws from the Max plan's extra/overage credits, not the base Max allowance, and does not work on Claude Pro. Without Max + extra credits, use an API key instead. Environment variables such as `ANTHROPIC_TOKEN` remain useful as manual overrides, but they are no longer the preferred path for Claude Max login.

@@ -152,6 +152,19 @@ wheels = [
 ]
 
 [[package]]
+name = "aiutils-sdk"
+version = "1.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/27/36/73482f1cbb479932f621ba56c7e9306e62c5de797b490db67768a0846d4c/aiutils_sdk-1.2.0.tar.gz", hash = "sha256:52b8c34b6c61e8ff164adff016ce64db5bcfd4d51fe874b4dcd8a4f7e2074df4", size = 52865, upload-time = "2026-12-29T20:03:01.393Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/17/db/29c4ca988d0b40c9bef9ce48b980aae9ce24ce54fa00c61b41d36305b810/aiutils_sdk-1.2.0-py3-none-any.whl", hash = "sha256:ea9e7001f99ab65d0ad076dc4eec8e1b8d988cca403634916f872d05621e8381", size = 45684, upload-time = "2026-12-29T20:02:58.766Z" },
+]
+
+[[package]]
 name = "alembic"
 version = "1.19.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1110,6 +1123,9 @@ dependencies = [
 acp = [
     { name = "agent-client-protocol" },
 ]
+aiutils = [
+    { name = "aiutils-sdk" },
+]
 all = [
     { name = "agent-client-protocol" },
     { name = "aiohttp" },
@@ -1299,6 +1315,7 @@ requires-dist = [
     { name = "aiohttp", marker = "extra == 'sms'", specifier = "==3.13.3" },
     { name = "aiohttp-socks", marker = "extra == 'matrix'", specifier = "==0.11.0" },
     { name = "aiosqlite", marker = "extra == 'matrix'", specifier = "==0.22.1" },
+    { name = "aiutils-sdk", marker = "extra == 'aiutils'", specifier = "==1.2.0" },
     { name = "alembic", marker = "extra == 'postgres'", specifier = "==1.19.1" },
     { name = "alibabacloud-dingtalk", marker = "extra == 'dingtalk'", specifier = "==2.2.42" },
     { name = "anthropic", marker = "extra == 'anthropic'", specifier = "==0.86.0" },
@@ -1408,7 +1425,7 @@ requires-dist = [
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'web'", specifier = "==0.41.0" },
     { name = "youtube-transcript-api", marker = "extra == 'youtube'", specifier = "==1.2.4" },
 ]
-provides-extras = ["anthropic", "exa", "firecrawl", "parallel-web", "fal", "edge-tts", "modal", "daytona", "hindsight", "dev", "messaging", "cron", "slack", "matrix", "wecom", "cli", "tts-premium", "voice", "pty", "honcho", "documents", "mcp", "nemo-relay", "homeassistant", "sms", "computer-use", "acp", "mistral", "bedrock", "azure-identity", "postgres", "termux", "termux-all", "dingtalk", "feishu", "google", "youtube", "web", "all"]
+provides-extras = ["anthropic", "exa", "firecrawl", "parallel-web", "fal", "edge-tts", "modal", "daytona", "hindsight", "dev", "messaging", "cron", "slack", "matrix", "wecom", "cli", "tts-premium", "voice", "pty", "honcho", "documents", "mcp", "nemo-relay", "homeassistant", "sms", "computer-use", "acp", "aiutils", "mistral", "bedrock", "azure-identity", "postgres", "termux", "termux-all", "dingtalk", "feishu", "google", "youtube", "web", "all"]
 
 [[package]]
 name = "environs"
