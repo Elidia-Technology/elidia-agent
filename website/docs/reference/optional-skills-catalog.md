@@ -315,6 +315,14 @@ elidia skills uninstall <skill-name>
 | [**performance-optimization**](/docs/user-guide/skills/optional/software-development/software-development-performance-optimization) | Optimize performance — profiling, bottlenecks, load testing, caching and measured improvements. |
 | [**rest-graphql-debug**](/docs/user-guide/skills/optional/software-development/software-development-rest-graphql-debug) | Debug REST/GraphQL APIs: status codes, auth, schemas, repro. |
 
+## space
+
+| Skill | Description |
+|-------|-------------|
+| [**astronomical-data-analysis**](/docs/user-guide/skills/optional/space/space-astronomical-data-analysis) | Analyse astronomical data — FITS images, spectra, light curves, catalogs and statistical inference. |
+| [**astrophotography**](/docs/user-guide/skills/optional/space/space-astrophotography) | Astrophotography — planning, acquisition, calibration frames, stacking and post-processing. |
+| [**telescope-data-interpretation**](/docs/user-guide/skills/optional/space/space-telescope-data-interpretation) | Interpret telescope data products — headers, calibration, artifacts, signal and noise. |
+
 ## web-development
 
 | Skill | Description |

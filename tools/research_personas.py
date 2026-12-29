@@ -398,6 +398,27 @@ PACK_NOTES: Dict[str, str] = {
                                    "engineering research, plus the user's HDL, simulation, "
                                    "synthesis and measurement data. Tool versions, device part "
                                    "and conditions must be stated before results are compared.",
+    "astronomer": "Gaia, SDSS, Pan-STARRS, ZTF, Rubin/LSST, 2MASS and WISE survey data through "
+                  "their public archives and VizieR, plus ADS and arXiv for the literature. "
+                  "Every measurement names its survey, epoch and calibration; upper limits are "
+                  "never reported as detections.",
+    "astrophysicist": "arXiv and OpenAlex/Crossref for the literature, ADS for astronomy "
+                      "papers, and the user's spectra, light curves and model files. Units are "
+                      "converted explicitly and model assumptions are stated; no simulation "
+                      "result is presented as an observation.",
+    "planetary_scientist": "NASA PDS and ESA planetary archives for spacecraft images and "
+                           "spectra, meteorite and sample literature via OpenAlex/Crossref, "
+                           "arXiv for preprints, and the user's mission data. Chronology models "
+                           "and habitability criteria are stated as assumptions, never as facts.",
+    "space_systems_researcher": "NASA NTRS and ESA technical documents, launch-vehicle user "
+                                "guides and public standards (ECSS, NASA, ITU) for mission and "
+                                "subsystem reference, plus the user's concept, budget and risk "
+                                "documents. Cost and schedule figures are estimates with their "
+                                "method stated, not vendor quotes.",
+    "cosmology_researcher": "arXiv and OpenAlex/Crossref for cosmology papers, ADS for "
+                            "astronomical literature, and public survey releases (Planck, DESI, "
+                            "Euclid, SDSS) where the user names them. Constraints name their "
+                            "probe and model; tensions are reported in sigma, not as discoveries.",
 }
 
 

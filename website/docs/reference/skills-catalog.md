@@ -435,6 +435,21 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`website-development`](/docs/user-guide/skills/bundled/software-development/software-development-website-development) | Build and maintain websites — structure, content, performance, SEO and accessibility. | `software-development/website-development` |
 | [`writing-plans`](/docs/user-guide/skills/bundled/software-development/software-development-writing-plans) | Write implementation plans: bite-sized tasks, paths, code. | `software-development/writing-plans` |
 
+## space
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`astronomy-research`](/docs/user-guide/skills/bundled/space/space-astronomy-research) | Plan and appraise observational astronomy research — targets, surveys, catalogs and evidence. | `space/astronomy-research` |
+| [`astrophysics-research`](/docs/user-guide/skills/bundled/space/space-astrophysics-research) | Theory and physical interpretation in astrophysics — radiation, plasmas, compact objects and evidence. | `space/astrophysics-research` |
+| [`celestial-mechanics`](/docs/user-guide/skills/bundled/space/space-celestial-mechanics) | Two-body and N-body celestial mechanics — orbits, coordinates, time scales and ephemerides. | `space/celestial-mechanics` |
+| [`cosmology-research`](/docs/user-guide/skills/bundled/space/space-cosmology-research) | Cosmology research — expansion history, CMB, large-scale structure, dark matter and parameter inference. | `space/cosmology-research` |
+| [`exoplanet-research`](/docs/user-guide/skills/bundled/space/space-exoplanet-research) | Exoplanet research — detection, characterisation, atmospheres, habitability and occurrence rates. | `space/exoplanet-research` |
+| [`orbital-mechanics`](/docs/user-guide/skills/bundled/space/space-orbital-mechanics) | Spacecraft orbital mechanics — transfers, delta-v budgets, launch windows and station-keeping. | `space/orbital-mechanics` |
+| [`planetary-science`](/docs/user-guide/skills/bundled/space/space-planetary-science) | Planetary science — formation, interiors, atmospheres, surfaces, small bodies and habitability. | `space/planetary-science` |
+| [`space-mission-research`](/docs/user-guide/skills/bundled/space/space-space-mission-research) | Space mission research — concept studies, requirements, launch, operations, cost and risk. | `space/space-mission-research` |
+| [`space-technology-research`](/docs/user-guide/skills/bundled/space/space-space-technology-research) | Space technology research — spacecraft subsystems, environment, materials, qualification and readiness. | `space/space-technology-research` |
+| [`stellar-evolution-research`](/docs/user-guide/skills/bundled/space/space-stellar-evolution-research) | Stellar evolution — life cycles, nucleosynthesis, remnants, binaries and stellar populations. | `space/stellar-evolution-research` |
+
 ## yuanbao
 
 | Skill | Description | Path |

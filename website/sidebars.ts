@@ -636,6 +636,24 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: 'category',
+                  label: 'space',
+                  key: 'skills-bundled-space',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/bundled/space/space-astronomy-research',
+                    'user-guide/skills/bundled/space/space-astrophysics-research',
+                    'user-guide/skills/bundled/space/space-celestial-mechanics',
+                    'user-guide/skills/bundled/space/space-cosmology-research',
+                    'user-guide/skills/bundled/space/space-exoplanet-research',
+                    'user-guide/skills/bundled/space/space-orbital-mechanics',
+                    'user-guide/skills/bundled/space/space-planetary-science',
+                    'user-guide/skills/bundled/space/space-space-mission-research',
+                    'user-guide/skills/bundled/space/space-space-technology-research',
+                    'user-guide/skills/bundled/space/space-stellar-evolution-research',
+                  ],
+                },
+                {
+                  type: 'category',
                   label: 'yuanbao',
                   key: 'skills-bundled-yuanbao',
                   collapsed: true,
@@ -1011,6 +1029,17 @@ const sidebars: SidebarsConfig = {
                     'user-guide/skills/optional/software-development/software-development-devops-engineering',
                     'user-guide/skills/optional/software-development/software-development-performance-optimization',
                     'user-guide/skills/optional/software-development/software-development-rest-graphql-debug',
+                  ],
+                },
+                {
+                  type: 'category',
+                  label: 'space',
+                  key: 'skills-optional-space',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/optional/space/space-astronomical-data-analysis',
+                    'user-guide/skills/optional/space/space-astrophotography',
+                    'user-guide/skills/optional/space/space-telescope-data-interpretation',
                   ],
                 },
                 {
