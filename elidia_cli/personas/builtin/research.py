@@ -19,6 +19,13 @@ PERSONAS = {
         ),
         inputs=["research question", "prior literature or datasets", "methods section", "reviewer comments"],
         outputs=["literature synthesis", "method critique with limitations", "reproducibility checklist"],
-        skills=["arxiv", "bioinformatics", "huggingface-hub", "research-paper-writing"],
+        skills=[
+            "arxiv",
+            "bioinformatics",
+            "huggingface-hub",
+            "research-paper-writing",
+            "machine-learning-engineering",
+            "deep-learning",
+        ],
     ),
 }

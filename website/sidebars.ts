@@ -129,6 +129,20 @@ const sidebars: SidebarsConfig = {
               items: [
                 {
                   type: 'category',
+                  label: 'ai',
+                  key: 'skills-bundled-ai',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/bundled/ai/ai-agent-development',
+                    'user-guide/skills/bundled/ai/ai-ai-architecture',
+                    'user-guide/skills/bundled/ai/ai-deep-learning',
+                    'user-guide/skills/bundled/ai/ai-llm-application-development',
+                    'user-guide/skills/bundled/ai/ai-natural-language-processing',
+                    'user-guide/skills/bundled/ai/ai-prompt-engineering',
+                  ],
+                },
+                {
+                  type: 'category',
                   label: 'aiutils',
                   key: 'skills-bundled-aiutils',
                   collapsed: true,
@@ -576,6 +590,19 @@ const sidebars: SidebarsConfig = {
               label: 'Optional',
               collapsed: true,
               items: [
+                {
+                  type: 'category',
+                  label: 'ai',
+                  key: 'skills-optional-ai',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/optional/ai/ai-ai-security',
+                    'user-guide/skills/optional/ai/ai-machine-learning-engineering',
+                    'user-guide/skills/optional/ai/ai-model-optimization',
+                    'user-guide/skills/optional/ai/ai-quantization',
+                    'user-guide/skills/optional/ai/ai-synthetic-data-generation',
+                  ],
+                },
                 {
                   type: 'category',
                   label: 'autonomous-ai-agents',

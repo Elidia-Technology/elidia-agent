@@ -191,6 +191,12 @@ PERSONAS = {
         ),
         inputs=["CSV/Excel data", "SQL queries or database access", "dashboard exports", "data dictionary"],
         outputs=["data-quality report", "analysis queries or notebook", "charts", "findings memo with caveats"],
-        skills=["excel-author", "jupyter-live-kernel"],
+        skills=[
+            "excel-author",
+            "jupyter-live-kernel",
+            "machine-learning-engineering",
+            "natural-language-processing",
+            "synthetic-data-generation",
+        ],
     ),
 }

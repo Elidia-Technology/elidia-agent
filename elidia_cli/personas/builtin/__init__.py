@@ -15,6 +15,7 @@ from typing import Any, Dict, List
 
 from elidia_cli.personas.builtin import (
     advertising,
+    ai,
     audio,
     business,
     career,
@@ -31,6 +32,7 @@ from elidia_cli.personas.builtin import (
 
 _MODULES = (
     legal,
+    ai,
     medical,
     business,
     finance,

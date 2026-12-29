@@ -295,6 +295,30 @@ PACK_NOTES: Dict[str, str] = {
                     "release scope and defect history, plus open-web and scholarly sources for "
                     "testing practice. Release readiness rests on observed results; missing "
                     "evidence is reported, never filled in.",
+    "machine_learning_architect": "The user's task definition, data sources, latency, cost and "
+                                  "privacy constraints, plus arXiv and OpenAlex for ML methods "
+                                  "and open-web sources for platform and model documentation. "
+                                  "Quality, cost and latency claims rest on measured results "
+                                  "the user supplies, not on assumption.",
+    "llm_engineer": "The user's evaluation inputs and expected outputs, corpus or knowledge "
+                    "sources, and safety requirements, plus arXiv and OpenAlex for papers and "
+                    "open-web sources for model and API documentation. Prompt, retrieval and "
+                    "model comparisons rest on results from the same evaluation set.",
+    "ai_agent_architect": "The user's task definition, tool contracts, permissions and "
+                          "approval policy, plus arXiv and OpenAlex for agent research and "
+                          "open-web sources for tool and platform documentation. Agent "
+                          "behaviour is evaluated on expected tool calls and outcomes, not "
+                          "assumed.",
+    "computer_vision_engineer": "The user's image or video datasets, annotation notes and "
+                                "deployment constraints, plus arXiv and OpenAlex for vision "
+                                "methods and open-web sources for model and framework "
+                                "documentation. Accuracy claims rest on a held-out evaluation "
+                                "the user supplies.",
+    "ai_security_researcher": "The user's system description, authorization and test scope, "
+                              "model and tool configuration, and data sources, plus arXiv and "
+                              "OpenAlex for AI security research and open-web sources for "
+                              "known threat classes. Testing is limited to systems the user "
+                              "owns or is authorized to test.",
 }
 
 

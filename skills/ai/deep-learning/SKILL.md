@@ -1,0 +1,51 @@
+---
+name: deep-learning
+description: "Design and train deep neural networks — architectures, loss, training and debugging."
+version: 1.0.0
+platforms: [linux, macos, windows]
+metadata:
+  elidia:
+    tags: [ai, deep-learning, neural-networks, training, pytorch]
+    related_skills: [machine-learning-engineering, ai-architecture, model-optimization, quantization, pytorch-lightning]
+    category: ai
+---
+
+# Deep Learning
+
+Deep learning covers the design, training and diagnosis of neural networks: choosing an architecture for the task, defining the loss and optimiser, managing data and regularisation, and debugging when training does not converge.
+
+Knowledge-only: no software is required.
+
+## When to Use
+- Selecting or adapting an architecture for a vision, language or tabular task.
+- Diagnosing training that diverges, overfits or stalls.
+- Planning loss functions, optimisers, schedules and regularisation.
+- Reviewing a training run's metrics and data pipeline.
+
+Not for: production pipelines and serving (use `machine-learning-engineering`), inference speedups (use `model-optimization`), or low-precision formats (use `quantization`).
+
+## Procedure
+1. Define the task, the input and output shapes, and the metric that will judge success.
+2. Check the data: volume, class balance, label quality, leakage and splits.
+3. Choose an architecture that fits the task and data size, and record the baseline it must beat.
+4. Pick the loss, optimiser, learning-rate schedule and regularisation with a stated reason.
+5. Start with a small overfit run on a tiny subset to confirm the model can learn the task.
+6. Train on the full set while watching train and validation metrics for divergence or overfitting.
+7. Use learning-rate sweeps, gradient clipping and normalisation only when the run needs them.
+8. Evaluate on a held-out test set and compare against the baseline; save the config and seed.
+
+## Pitfalls
+- Data leakage across train, validation and test splits.
+- Evaluating on the validation set so often it becomes a training target.
+- Blaming the architecture when the labels or preprocessing are wrong.
+- Comparing runs with different data, seeds or metrics.
+- Leaving out the random seed so results cannot be reproduced.
+- Ignoring class imbalance and reporting accuracy alone.
+
+## Verification
+- Task, metric and baseline are stated before training.
+- Data splits and leakage checks are recorded.
+- A small overfit run confirmed the model can learn the task.
+- Loss, optimiser and schedule are documented with their reasons.
+- Final metrics come from a held-out test set.
+- Seed, config and data version are saved for reproduction.

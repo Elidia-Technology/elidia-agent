@@ -27,6 +27,16 @@ To uninstall:
 elidia skills uninstall <skill-name>
 ```
 
+## ai
+
+| Skill | Description |
+|-------|-------------|
+| [**ai-security**](/docs/user-guide/skills/optional/ai/ai-ai-security) | Secure AI systems — threat modeling, adversarial robustness, prompt injection and data protection. |
+| [**machine-learning-engineering**](/docs/user-guide/skills/optional/ai/ai-machine-learning-engineering) | ML engineering — data pipelines, training, experiment tracking, deployment and monitoring. |
+| [**model-optimization**](/docs/user-guide/skills/optional/ai/ai-model-optimization) | Optimize model inference — batching, caching, compilation, distillation and latency budgets. |
+| [**quantization**](/docs/user-guide/skills/optional/ai/ai-quantization) | Quantize models — precision formats, calibration, accuracy checks and runtime support. |
+| [**synthetic-data-generation**](/docs/user-guide/skills/optional/ai/ai-synthetic-data-generation) | Generate synthetic data — schema, realism, privacy, deduplication and quality validation. |
+
 ## autonomous-ai-agents
 
 | Skill | Description |
