@@ -47,6 +47,17 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`imessage`](/docs/user-guide/skills/bundled/apple/apple-imessage) | Send and receive iMessages/SMS via the imsg CLI on macOS. | `apple/imessage` |
 | [`macos-computer-use`](/docs/user-guide/skills/bundled/apple/apple-macos-computer-use) | Drive the macOS desktop in the background — screenshots, mouse, keyboard, scroll, drag — without stealing the user's cursor, keyboard focus, or Space. Works with any tool-capable model. Load this skill whenever the `computer_use` tool is... | `apple/macos-computer-use` |
 
+## astrology
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`astrological-text-research`](/docs/user-guide/skills/bundled/astrology/astrology-astrological-text-research) | Research astrological primary texts — editions, translations, commentaries and citation practice. | `astrology/astrological-text-research` |
+| [`birth-chart-interpretation`](/docs/user-guide/skills/bundled/astrology/astrology-birth-chart-interpretation) | Read a natal chart as an interpretive exercise — inputs, house systems, aspects and synthesis. | `astrology/birth-chart-interpretation` |
+| [`comparative-astrology`](/docs/user-guide/skills/bundled/astrology/astrology-comparative-astrology) | Compare astrological traditions — Vedic, Western, Chinese, Mesoamerican and Babylonian frameworks and methods. | `astrology/comparative-astrology` |
+| [`historical-astrology-research`](/docs/user-guide/skills/bundled/astrology/astrology-historical-astrology-research) | Research the history of astrology — ancient, medieval, Islamic, European and Asian traditions and sources. | `astrology/historical-astrology-research` |
+| [`vedic-astrology`](/docs/user-guide/skills/bundled/astrology/astrology-vedic-astrology) | Study Vedic (Jyotish) astrology as a cultural tradition — grahas, rashis, nakshatras, dashas and vargas. | `astrology/vedic-astrology` |
+| [`western-astrology`](/docs/user-guide/skills/bundled/astrology/astrology-western-astrology) | Study Western astrology as a cultural tradition — tropical zodiac, houses, aspects, transits and synastry. | `astrology/western-astrology` |
+
 ## autonomous-ai-agents
 
 | Skill | Description | Path |

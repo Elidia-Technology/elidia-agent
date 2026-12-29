@@ -419,6 +419,21 @@ PACK_NOTES: Dict[str, str] = {
                             "astronomical literature, and public survey releases (Planck, DESI, "
                             "Euclid, SDSS) where the user names them. Constraints name their "
                             "probe and model; tensions are reported in sigma, not as discoveries.",
+    "vedic_astrology_researcher": "OpenAlex/Crossref for Indology, history of science and "
+                                  "astrology scholarship, and primary jyotiṣa texts and "
+                                  "translations the user supplies or names. Astrology is a "
+                                  "cultural and historical belief system, not a validated "
+                                  "predictive method — readings are interpretive research only.",
+    "western_astrology_researcher": "OpenAlex/Crossref for history-of-astrology and cultural "
+                                    "scholarship, and editions or translations of primary texts "
+                                    "the user supplies or names. Astrology is a cultural and "
+                                    "historical belief system, not a validated predictive "
+                                    "method — readings are interpretive research only.",
+    "historical_astrology_researcher": "OpenAlex/Crossref and the open web for historiography, "
+                                       "editions, translations and scholarly catalogues, plus "
+                                       "the primary sources the user supplies. Astrology is "
+                                       "treated as a cultural and historical subject, never as "
+                                       "a validated predictive method.",
 }
 
 

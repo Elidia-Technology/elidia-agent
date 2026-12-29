@@ -28,7 +28,9 @@ embedded systems and robotics) adds 18 skills in the ``engineering`` category
 under ``skills/engineering/`` and ``optional-skills/engineering/``. Batch 13 (D14 accounting,
 finance and taxation) adds 13 skills in the ``finance`` category under ``skills/finance/`` and
 ``optional-skills/finance/``. Batch 14 (D15 astronomy, astrophysics and space science) adds 13
-skills in the ``space`` category under ``skills/space/`` and ``optional-skills/space/``. The tests
+skills in the ``space`` category under ``skills/space/`` and ``optional-skills/space/``. Batch 15
+(D16 astrology and historical systems) adds 8 skills in the ``astrology`` category under
+``skills/astrology/`` and ``optional-skills/astrology/``. The tests
 enforce the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
@@ -36,7 +38,8 @@ enforce the batch contract:
 * the four required body sections;
 * ``metadata.elidia.category`` equal to the path category (``media``,
   ``business``, ``legal``, ``medical``, ``marketing``, ``education``,
-  ``software-development``, ``ai``, ``engineering``, ``gaming``, ``finance`` or ``space``);
+  ``software-development``, ``ai``, ``engineering``, ``gaming``, ``finance``, ``space`` or
+  ``astrology``);
 * honest tool declarations — ``prerequisites.commands`` entries are plain
   binary names, and optional skills declare at least one of commands or
   ``requires_toolsets``;
@@ -71,6 +74,7 @@ ENGINEERING_DIRS = (ROOT / "skills" / "engineering", ROOT / "optional-skills" / 
 GAMING_DIRS = (ROOT / "skills" / "gaming", ROOT / "optional-skills" / "gaming")
 FINANCE_DIRS = (ROOT / "skills" / "finance", ROOT / "optional-skills" / "finance")
 SPACE_DIRS = (ROOT / "skills" / "space", ROOT / "optional-skills" / "space")
+ASTROLOGY_DIRS = (ROOT / "skills" / "astrology", ROOT / "optional-skills" / "astrology")
 NEW_SKILL_DIRS = (
     MEDIA_DIRS
     + BUSINESS_DIRS
@@ -84,6 +88,7 @@ NEW_SKILL_DIRS = (
     + GAMING_DIRS
     + FINANCE_DIRS
     + SPACE_DIRS
+    + ASTROLOGY_DIRS
 )
 
 NEW_SKILLS = {
@@ -194,6 +199,11 @@ NEW_SKILLS = {
     "stellar-evolution-research", "exoplanet-research", "space-mission-research",
     "space-technology-research", "astronomical-data-analysis",
     "telescope-data-interpretation", "astrophotography",
+    # D16 astrology & historical systems
+    "vedic-astrology", "western-astrology", "birth-chart-interpretation",
+    "historical-astrology-research", "comparative-astrology",
+    "astrological-text-research", "planetary-position-calculation",
+    "astrological-compatibility-analysis",
 }
 
 OPTIONAL_SKILLS = {
@@ -226,6 +236,7 @@ OPTIONAL_SKILLS = {
     "iot-development", "fpga-research", "electronic-simulation",
     "financial-forecasting", "payroll-management", "financial-risk-analysis",
     "astronomical-data-analysis", "telescope-data-interpretation", "astrophotography",
+    "planetary-position-calculation", "astrological-compatibility-analysis",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
@@ -297,7 +308,7 @@ class TestNewSkillQuality:
         metadata = frontmatter.get("metadata") or {}
         elidia = metadata.get("elidia") or {}
         expected = path.parent.parent.name
-        assert expected in {"media", "business", "legal", "medical", "marketing", "education", "software-development", "ai", "engineering", "gaming", "finance", "space"}, f"{path.parent.name} sits under unexpected category {expected!r}"
+        assert expected in {"media", "business", "legal", "medical", "marketing", "education", "software-development", "ai", "engineering", "gaming", "finance", "space", "astrology"}, f"{path.parent.name} sits under unexpected category {expected!r}"
         assert elidia.get("category") == expected, (
             f"{path.parent.name} category is {elidia.get('category')!r}, expected {expected!r}"
         )

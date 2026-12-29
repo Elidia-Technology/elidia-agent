@@ -173,6 +173,20 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: 'category',
+                  label: 'astrology',
+                  key: 'skills-bundled-astrology',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/bundled/astrology/astrology-astrological-text-research',
+                    'user-guide/skills/bundled/astrology/astrology-birth-chart-interpretation',
+                    'user-guide/skills/bundled/astrology/astrology-comparative-astrology',
+                    'user-guide/skills/bundled/astrology/astrology-historical-astrology-research',
+                    'user-guide/skills/bundled/astrology/astrology-vedic-astrology',
+                    'user-guide/skills/bundled/astrology/astrology-western-astrology',
+                  ],
+                },
+                {
+                  type: 'category',
                   label: 'autonomous-ai-agents',
                   key: 'skills-bundled-autonomous-ai-agents',
                   collapsed: true,
@@ -679,6 +693,16 @@ const sidebars: SidebarsConfig = {
                     'user-guide/skills/optional/ai/ai-model-optimization',
                     'user-guide/skills/optional/ai/ai-quantization',
                     'user-guide/skills/optional/ai/ai-synthetic-data-generation',
+                  ],
+                },
+                {
+                  type: 'category',
+                  label: 'astrology',
+                  key: 'skills-optional-astrology',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/optional/astrology/astrology-astrological-compatibility-analysis',
+                    'user-guide/skills/optional/astrology/astrology-planetary-position-calculation',
                   ],
                 },
                 {

@@ -37,6 +37,13 @@ elidia skills uninstall <skill-name>
 | [**quantization**](/docs/user-guide/skills/optional/ai/ai-quantization) | Quantize models — precision formats, calibration, accuracy checks and runtime support. |
 | [**synthetic-data-generation**](/docs/user-guide/skills/optional/ai/ai-synthetic-data-generation) | Generate synthetic data — schema, realism, privacy, deduplication and quality validation. |
 
+## astrology
+
+| Skill | Description |
+|-------|-------------|
+| [**astrological-compatibility-analysis**](/docs/user-guide/skills/optional/astrology/astrology-astrological-compatibility-analysis) | Analyse chart compatibility within astrological traditions — synastry, composites and Ashtakoota matching. |
+| [**planetary-position-calculation**](/docs/user-guide/skills/optional/astrology/astrology-planetary-position-calculation) | Compute planetary positions, ascendant and houses with astronomical software for astrological study. |
+
 ## autonomous-ai-agents
 
 | Skill | Description |

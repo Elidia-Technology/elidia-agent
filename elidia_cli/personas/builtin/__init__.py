@@ -16,6 +16,7 @@ from typing import Any, Dict, List
 from elidia_cli.personas.builtin import (
     advertising,
     ai,
+    astrology,
     audio,
     business,
     career,
@@ -53,6 +54,7 @@ _MODULES = (
     gaming,
     electronics,
     space,
+    astrology,
 )
 
 # Display order for the desktop/web catalogue. Unknown categories sort last.
@@ -65,6 +67,7 @@ CATEGORY_ORDER: List[str] = [
     "medical",
     "research",
     "space",
+    "astrology",
     "technology",
     "creative",
     "media",
@@ -84,6 +87,7 @@ CATEGORY_LABELS: Dict[str, str] = {
     "medical": "Medical & Clinical",
     "research": "Research",
     "space": "Space & Astronomy",
+    "astrology": "Astrology & Historical Systems",
     "technology": "Engineering & Data",
     "creative": "Creative & Media",
     "media": "Film & Advertising",
