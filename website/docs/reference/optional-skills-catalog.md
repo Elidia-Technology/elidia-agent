@@ -86,6 +86,12 @@ elidia skills uninstall <skill-name>
 |-------|-------------|
 | [**adversarial-ux-test**](/docs/user-guide/skills/optional/dogfood/dogfood-adversarial-ux-test) | Roleplay the most difficult, tech-resistant user for your product. Browse the app as that persona, find every UX pain point, then filter complaints through a pragmatism layer to separate real problems from noise. Creates actionable ticke... |
 
+## education
+
+| Skill | Description |
+|-------|-------------|
+| [**knowledge-management**](/docs/user-guide/skills/optional/education/education-knowledge-management) | Capture, organise and retrieve personal or team knowledge with notes, links and review. |
+
 ## email
 
 | Skill | Description |

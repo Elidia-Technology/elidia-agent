@@ -12,13 +12,16 @@ Batch 5 (D06 medical, healthcare and biomedical research) adds 25 skills in
 the ``medical`` category under ``skills/medical/`` and
 ``optional-skills/medical/``. Batch 6 (D07 sales, marketing, SEO and content)
 adds 24 skills in the ``marketing`` category under ``skills/marketing/`` and
-``optional-skills/marketing/``. The tests enforce the batch contract:
+``optional-skills/marketing/``. Batch 7 (D08 career, education, learning and
+lifestyle) adds 18 skills in the ``education`` category under
+``skills/education/`` and ``optional-skills/education/``. The tests enforce the
+batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
 * bounded, non-empty descriptions (<= 160 chars for new skills);
 * the four required body sections;
 * ``metadata.elidia.category`` equal to the path category (``media``,
-  ``business``, ``legal``, ``medical`` or ``marketing``);
+  ``business``, ``legal``, ``medical``, ``marketing`` or ``education``);
 * honest tool declarations — ``prerequisites.commands`` entries are plain
   binary names, and optional skills declare at least one of commands or
   ``requires_toolsets``;
@@ -43,7 +46,8 @@ BUSINESS_DIRS = (ROOT / "skills" / "business", ROOT / "optional-skills" / "busin
 LEGAL_DIRS = (ROOT / "skills" / "legal", ROOT / "optional-skills" / "legal")
 MEDICAL_DIRS = (ROOT / "skills" / "medical", ROOT / "optional-skills" / "medical")
 MARKETING_DIRS = (ROOT / "skills" / "marketing", ROOT / "optional-skills" / "marketing")
-NEW_SKILL_DIRS = MEDIA_DIRS + BUSINESS_DIRS + LEGAL_DIRS + MEDICAL_DIRS + MARKETING_DIRS
+EDUCATION_DIRS = (ROOT / "skills" / "education", ROOT / "optional-skills" / "education")
+NEW_SKILL_DIRS = MEDIA_DIRS + BUSINESS_DIRS + LEGAL_DIRS + MEDICAL_DIRS + MARKETING_DIRS + EDUCATION_DIRS
 
 NEW_SKILLS = {
     # D01 filmmaking
@@ -102,6 +106,14 @@ NEW_SKILLS = {
     "marketing-automation", "social-media-management", "local-seo",
     "conversion-rate-optimization", "marketing-analytics",
     "campaign-performance-analysis",
+    # D08 career, education, learning & lifestyle
+    "career-planning", "resume-development", "interview-preparation",
+    "professional-development", "skill-gap-analysis", "personalized-learning",
+    "curriculum-development", "educational-research", "technical-tutoring",
+    "learning-path-creation", "productivity-optimization", "time-management",
+    "personal-goal-management", "lifestyle-planning",
+    "professional-communication", "public-speaking", "critical-thinking",
+    "knowledge-management",
 }
 
 OPTIONAL_SKILLS = {
@@ -121,6 +133,7 @@ OPTIONAL_SKILLS = {
     "crm-management", "email-marketing", "marketing-automation",
     "social-media-management", "local-seo", "conversion-rate-optimization",
     "marketing-analytics", "campaign-performance-analysis",
+    "knowledge-management",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
@@ -192,7 +205,7 @@ class TestNewSkillQuality:
         metadata = frontmatter.get("metadata") or {}
         elidia = metadata.get("elidia") or {}
         expected = path.parent.parent.name
-        assert expected in {"media", "business", "legal", "medical", "marketing"}, f"{path.parent.name} sits under unexpected category {expected!r}"
+        assert expected in {"media", "business", "legal", "medical", "marketing", "education"}, f"{path.parent.name} sits under unexpected category {expected!r}"
         assert elidia.get("category") == expected, (
             f"{path.parent.name} category is {elidia.get('category')!r}, expected {expected!r}"
         )

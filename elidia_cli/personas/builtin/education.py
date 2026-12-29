@@ -19,6 +19,6 @@ PERSONAS = {
         ),
         inputs=["topic or syllabus", "current level", "past answers or mistakes", "exam format"],
         outputs=["worked explanation", "practice questions with solutions", "revision plan"],
-        skills=["arxiv", "memento-flashcards"],
+        skills=["arxiv", "memento-flashcards", "personalized-learning", "technical-tutoring", "learning-path-creation"],
     ),
 }

@@ -17,6 +17,7 @@ from elidia_cli.personas.builtin import (
     advertising,
     audio,
     business,
+    career,
     creative,
     education,
     filmmaking,
@@ -41,6 +42,7 @@ _MODULES = (
     filmmaking,
     advertising,
     audio,
+    career,
 )
 
 # Display order for the desktop/web catalogue. Unknown categories sort last.

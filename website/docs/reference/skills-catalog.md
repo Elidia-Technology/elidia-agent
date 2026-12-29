@@ -116,6 +116,28 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 |-------|-------------|------|
 | [`dogfood`](/docs/user-guide/skills/bundled/dogfood/dogfood-dogfood) | Exploratory QA of web apps: find bugs, evidence, reports. | `dogfood` |
 
+## education
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`career-planning`](/docs/user-guide/skills/bundled/education/education-career-planning) | Plan a career direction or transition — options, evidence, constraints and a concrete plan. | `education/career-planning` |
+| [`critical-thinking`](/docs/user-guide/skills/bundled/education/education-critical-thinking) | Think critically — question assumptions, weigh evidence, spot bias and reason to a conclusion. | `education/critical-thinking` |
+| [`curriculum-development`](/docs/user-guide/skills/bundled/education/education-curriculum-development) | Design a curriculum — objectives, sequencing, assessment and alignment to outcomes. | `education/curriculum-development` |
+| [`educational-research`](/docs/user-guide/skills/bundled/education/education-educational-research) | Research education questions — evidence on learning, teaching and policy with citations. | `education/educational-research` |
+| [`interview-preparation`](/docs/user-guide/skills/bundled/education/education-interview-preparation) | Prepare for interviews — role research, story practice, likely questions and honest feedback. | `education/interview-preparation` |
+| [`learning-path-creation`](/docs/user-guide/skills/bundled/education/education-learning-path-creation) | Build a learning path — milestones, resources, practice and review from goal to outcome. | `education/learning-path-creation` |
+| [`lifestyle-planning`](/docs/user-guide/skills/bundled/education/education-lifestyle-planning) | Plan a balanced lifestyle — priorities, routines, health basics and sustainable trade-offs. | `education/lifestyle-planning` |
+| [`personal-goal-management`](/docs/user-guide/skills/bundled/education/education-personal-goal-management) | Set, track and review personal goals — outcome, milestones, habits and course correction. | `education/personal-goal-management` |
+| [`personalized-learning`](/docs/user-guide/skills/bundled/education/education-personalized-learning) | Adapt learning to the individual — level, goals, pace, feedback and retrieval practice. | `education/personalized-learning` |
+| [`productivity-optimization`](/docs/user-guide/skills/bundled/education/education-productivity-optimization) | Improve how work gets done — find bottlenecks, design a system and measure the change. | `education/productivity-optimization` |
+| [`professional-communication`](/docs/user-guide/skills/bundled/education/education-professional-communication) | Communicate clearly at work — audience, structure, tone and follow-up. | `education/professional-communication` |
+| [`professional-development`](/docs/user-guide/skills/bundled/education/education-professional-development) | Plan and review professional growth — goals, feedback, learning and visible progress. | `education/professional-development` |
+| [`public-speaking`](/docs/user-guide/skills/bundled/education/education-public-speaking) | Prepare and deliver a talk — message, structure, delivery, visuals and rehearsal. | `education/public-speaking` |
+| [`resume-development`](/docs/user-guide/skills/bundled/education/education-resume-development) | Write and improve a resume — evidence-led achievements, clear structure and honest framing. | `education/resume-development` |
+| [`skill-gap-analysis`](/docs/user-guide/skills/bundled/education/education-skill-gap-analysis) | Identify the gap between current and required skills — evidence, priority and a closing plan. | `education/skill-gap-analysis` |
+| [`technical-tutoring`](/docs/user-guide/skills/bundled/education/education-technical-tutoring) | Tutor technical subjects — worked examples, debugging reasoning, checks and staged practice. | `education/technical-tutoring` |
+| [`time-management`](/docs/user-guide/skills/bundled/education/education-time-management) | Manage time deliberately — priorities, blocks, boundaries and realistic estimates. | `education/time-management` |
+
 ## email
 
 | Skill | Description | Path |

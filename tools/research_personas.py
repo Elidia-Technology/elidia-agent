@@ -255,6 +255,22 @@ PACK_NOTES: Dict[str, str] = {
                           "plus search interest from Google Trends and open-web sources for "
                           "topic and competitor content. Traffic and ranking figures are "
                           "quoted only from a source the user supplies or names.",
+    "career_consultant": "The user's CV, role history, feedback and target job descriptions, "
+                         "plus public job postings, labour-market statistics (BLS, ONS, Eurostat) "
+                         "and open-web sources for industry context. Salary and demand figures "
+                         "are quoted only from a named source or the user's own market research.",
+    "learning_architect": "Education research via OpenAlex/Crossref and arXiv (learning "
+                          "science, instructional design), public curriculum and standards "
+                          "documents, and the user's own materials. Empirical claims are cited; "
+                          "learner outcomes are never assumed or fabricated.",
+    "productivity_coach": "The user's own calendar, task and time-use records, plus open-web "
+                          "and scholarly sources for productivity and habit research. No "
+                          "tracking data is wired in — work from what the user supplies; "
+                          "medical, mental-health and financial questions are referred out.",
+    "professional_development_mentor": "The user's role expectations, performance feedback and "
+                                       "work examples, plus open-web and scholarly sources for "
+                                       "professional skills and communication practice. Progress "
+                                       "claims rest on the user's own evidence, not assumption.",
 }
 
 

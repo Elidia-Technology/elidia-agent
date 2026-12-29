@@ -257,6 +257,31 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: 'category',
+                  label: 'education',
+                  key: 'skills-bundled-education',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/bundled/education/education-career-planning',
+                    'user-guide/skills/bundled/education/education-critical-thinking',
+                    'user-guide/skills/bundled/education/education-curriculum-development',
+                    'user-guide/skills/bundled/education/education-educational-research',
+                    'user-guide/skills/bundled/education/education-interview-preparation',
+                    'user-guide/skills/bundled/education/education-learning-path-creation',
+                    'user-guide/skills/bundled/education/education-lifestyle-planning',
+                    'user-guide/skills/bundled/education/education-personal-goal-management',
+                    'user-guide/skills/bundled/education/education-personalized-learning',
+                    'user-guide/skills/bundled/education/education-productivity-optimization',
+                    'user-guide/skills/bundled/education/education-professional-communication',
+                    'user-guide/skills/bundled/education/education-professional-development',
+                    'user-guide/skills/bundled/education/education-public-speaking',
+                    'user-guide/skills/bundled/education/education-resume-development',
+                    'user-guide/skills/bundled/education/education-skill-gap-analysis',
+                    'user-guide/skills/bundled/education/education-technical-tutoring',
+                    'user-guide/skills/bundled/education/education-time-management',
+                  ],
+                },
+                {
+                  type: 'category',
                   label: 'email',
                   key: 'skills-bundled-email',
                   collapsed: true,
@@ -614,6 +639,15 @@ const sidebars: SidebarsConfig = {
                   collapsed: true,
                   items: [
                     'user-guide/skills/optional/dogfood/dogfood-adversarial-ux-test',
+                  ],
+                },
+                {
+                  type: 'category',
+                  label: 'education',
+                  key: 'skills-optional-education',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/optional/education/education-knowledge-management',
                   ],
                 },
                 {
