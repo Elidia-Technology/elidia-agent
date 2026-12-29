@@ -115,7 +115,13 @@ elidia skills uninstall <skill-name>
 | [**3d-printing-design**](/docs/user-guide/skills/optional/engineering/engineering-3d-printing-design) | Design for additive manufacturing — orientation, supports, tolerances and slicing. |
 | [**autocad-drafting**](/docs/user-guide/skills/optional/engineering/engineering-autocad-drafting) | AutoCAD drafting — command workflow, layers, blocks, layouts and plotting. |
 | [**cad-automation**](/docs/user-guide/skills/optional/engineering/engineering-cad-automation) | CAD automation — scripts, API calls, parametric exports and batch drawing tasks. |
+| [**electronic-simulation**](/docs/user-guide/skills/optional/engineering/engineering-electronic-simulation) | Electronic simulation — SPICE, mixed-signal, thermal and EMC modelling with result validation. |
+| [**firmware-development**](/docs/user-guide/skills/optional/engineering/engineering-firmware-development) | Firmware development — C/C++/Rust, HAL, build systems, debugging, bootloaders, OTA and on-target tests. |
+| [**fpga-research**](/docs/user-guide/skills/optional/engineering/engineering-fpga-research) | FPGA research — HDL, HLS, simulation, synthesis, timing closure and open-source FPGA toolchains. |
+| [**iot-development**](/docs/user-guide/skills/optional/engineering/engineering-iot-development) | IoT development — MQTT, CoAP, BLE, LoRaWAN, edge gateways, device management, provisioning and OTA. |
+| [**microcontroller-programming**](/docs/user-guide/skills/optional/engineering/engineering-microcontroller-programming) | Microcontroller programming — GPIO, timers, ADC, DMA, interrupts, RTOS and vendor SDKs. |
 | [**parametric-modeling**](/docs/user-guide/skills/optional/engineering/engineering-parametric-modeling) | Parametric CAD — sketches, constraints, parameters, configurations and rebuilds. |
+| [**pcb-design**](/docs/user-guide/skills/optional/engineering/engineering-pcb-design) | PCB design — stackup, placement, routing, design rules, DRC, Gerber and assembly outputs. |
 
 ## finance
 

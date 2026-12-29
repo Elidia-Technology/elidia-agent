@@ -21,6 +21,7 @@ from elidia_cli.personas.builtin import (
     career,
     creative,
     education,
+    electronics,
     engineering,
     filmmaking,
     finance,
@@ -49,6 +50,7 @@ _MODULES = (
     career,
     engineering,
     gaming,
+    electronics,
 )
 
 # Display order for the desktop/web catalogue. Unknown categories sort last.

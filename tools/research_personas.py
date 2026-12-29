@@ -369,6 +369,35 @@ PACK_NOTES: Dict[str, str] = {
                         "plus arXiv and OpenAlex for game-AI research and open-web sources for "
                         "engine AI documentation. Behaviour claims rest on observed tests, not "
                         "assumption.",
+    "electronics_engineer": "US patents via PatentsView for circuits and electronic devices, "
+                            "scholarly engineering research via OpenAlex/Crossref, arXiv for "
+                            "preprints, and the user's schematics, datasheets and bench "
+                            "measurements. Component stock and pricing feeds are not wired in — "
+                            "availability and pricing come from the user or a named source.",
+    "pcb_design_engineer": "The user's schematic, netlist, stackup, design rules, DRC reports and "
+                           "fabricator capability data, plus open-web and scholarly sources for PCB "
+                           "layout, signal integrity and manufacturing practice. EDA tools are not "
+                           "wired in — confirm the tool and version with the user before giving "
+                           "layout steps.",
+    "embedded_systems_architect": "The user's requirements, hardware and peripheral list, timing "
+                                  "and power budgets, firmware architecture and boot logs, plus "
+                                  "open-web sources for vendor and RTOS documentation and arXiv "
+                                  "for embedded-systems research. Target hardware and SDK versions "
+                                  "are confirmed with the user, never assumed.",
+    "robotics_engineer": "US patents via PatentsView for robotics and mechanisms, scholarly "
+                         "robotics research via OpenAlex/Crossref, arXiv for preprints, and the "
+                         "user's kinematic, actuator, sensor and test data. Simulation and "
+                         "hardware results are taken from what the user supplies; performance "
+                         "claims need measured evidence.",
+    "automation_engineer": "The user's process description, I/O list, risk assessment, PLC/SCADA "
+                           "configuration and commissioning logs, plus open-web and scholarly "
+                           "sources for automation and safety standards. Standards texts are "
+                           "cited by edition and source the user names, never quoted from memory.",
+    "hardware_research_scientist": "US patents via PatentsView, arXiv for hardware and "
+                                   "accelerator preprints, and OpenAlex/Crossref for scholarly "
+                                   "engineering research, plus the user's HDL, simulation, "
+                                   "synthesis and measurement data. Tool versions, device part "
+                                   "and conditions must be stated before results are compared.",
 }
 
 

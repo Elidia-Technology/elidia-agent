@@ -23,8 +23,10 @@ intelligence and machine learning) adds 11 skills in the ``ai`` category under
 industrial design) adds 14 skills in the ``engineering`` category under
 ``skills/engineering/`` and ``optional-skills/engineering/``. Batch 11 (D12 game
 development, Unity and Unreal Engine) adds 18 skills in the ``gaming`` category
-under ``skills/gaming/`` and ``optional-skills/gaming/``. The tests enforce
-the batch contract:
+under ``skills/gaming/`` and ``optional-skills/gaming/``. Batch 12 (D13 electronics,
+embedded systems and robotics) adds 18 skills in the ``engineering`` category
+under ``skills/engineering/`` and ``optional-skills/engineering/``. The tests
+enforce the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
 * bounded, non-empty descriptions (<= 160 chars for new skills);
@@ -169,6 +171,11 @@ NEW_SKILLS = {
     "gameplay-programming", "game-ai", "character-design", "environment-design",
     "level-design", "game-physics", "multiplayer-architecture", "game-testing",
     "game-publishing",
+    # D13 electronics, embedded systems & robotics
+    "electronic-circuit-design", "schematic-design", "embedded-systems",
+    "robotics-engineering", "robot-motion-planning", "control-systems",
+    "sensor-integration", "hardware-prototyping", "digital-electronics",
+    "analog-electronics", "hardware-testing", "industrial-automation",
 }
 
 OPTIONAL_SKILLS = {
@@ -197,6 +204,8 @@ OPTIONAL_SKILLS = {
     "cad-automation",
     "unity-development", "unreal-engine-development", "csharp-game-programming",
     "cpp-game-programming", "shader-development", "game-optimization",
+    "pcb-design", "firmware-development", "microcontroller-programming",
+    "iot-development", "fpga-research", "electronic-simulation",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
