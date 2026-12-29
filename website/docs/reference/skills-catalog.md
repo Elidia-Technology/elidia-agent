@@ -155,6 +155,21 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 |-------|-------------|------|
 | [`himalaya`](/docs/user-guide/skills/bundled/email/email-himalaya) | Himalaya CLI: IMAP/SMTP email from terminal. | `email/himalaya` |
 
+## engineering
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`2d-cad-design`](/docs/user-guide/skills/bundled/engineering/engineering-2d-cad-design) | 2D CAD drafting — views, layers, dimensions, blocks and drawing sheets. | `engineering/2d-cad-design` |
+| [`3d-cad-modeling`](/docs/user-guide/skills/bundled/engineering/engineering-3d-cad-modeling) | 3D CAD modeling — features, sketches, assemblies and design intent. | `engineering/3d-cad-modeling` |
+| [`architectural-drafting`](/docs/user-guide/skills/bundled/engineering/engineering-architectural-drafting) | Architectural drafting — plans, sections, elevations, schedules and code checks. | `engineering/architectural-drafting` |
+| [`design-for-manufacturing`](/docs/user-guide/skills/bundled/engineering/engineering-design-for-manufacturing) | DFM — process selection, tolerances, cost and manufacturability review. | `engineering/design-for-manufacturing` |
+| [`engineering-drawing`](/docs/user-guide/skills/bundled/engineering/engineering-engineering-drawing) | Engineering drawings — projections, views, GD&T, tolerances and standards. | `engineering/engineering-drawing` |
+| [`industrial-design`](/docs/user-guide/skills/bundled/engineering/engineering-industrial-design) | Industrial design — form, ergonomics, CMF and design language. | `engineering/industrial-design` |
+| [`mechanical-design`](/docs/user-guide/skills/bundled/engineering/engineering-mechanical-design) | Mechanical design — load paths, fits, tolerances, materials and mechanisms. | `engineering/mechanical-design` |
+| [`product-design`](/docs/user-guide/skills/bundled/engineering/engineering-product-design) | Product design — user needs, requirements, form and concept development. | `engineering/product-design` |
+| [`structural-design-research`](/docs/user-guide/skills/bundled/engineering/engineering-structural-design-research) | Structural design research — load paths, codes, analysis methods and evidence. | `engineering/structural-design-research` |
+| [`technical-drawing-documentation`](/docs/user-guide/skills/bundled/engineering/engineering-technical-drawing-documentation) | Drawing documentation — BOM, revisions, change control and drawing packages. | `engineering/technical-drawing-documentation` |
+
 ## gaming
 
 | Skill | Description | Path |

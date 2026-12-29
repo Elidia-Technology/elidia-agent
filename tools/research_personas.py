@@ -319,6 +319,31 @@ PACK_NOTES: Dict[str, str] = {
                               "OpenAlex for AI security research and open-web sources for "
                               "known threat classes. Testing is limited to systems the user "
                               "owns or is authorized to test.",
+    "industrial_designer": "The user's product brief, reference images, ergonomic data and "
+                           "material or finish samples, plus open-web and scholarly sources "
+                           "(OpenAlex/Crossref) for design history, anthropometry and materials "
+                           "research. Supplier catalogues and CMF costs are not wired in — quote "
+                           "only what the user supplies or names.",
+    "mechanical_design_engineer": "US patents via PatentsView for mechanical devices and "
+                                  "mechanisms, scholarly engineering research via "
+                                  "OpenAlex/Crossref, arXiv for preprints, and the user's "
+                                  "drawings, CAD models, load data and standard references. "
+                                  "Material property databases and standards texts are not wired "
+                                  "in — cite the edition and source the user names.",
+    "cad_specialist": "The user's CAD files, drawings, templates and script logs, plus "
+                      "open-web and scholarly sources for CAD standards and file formats. CAD "
+                      "applications and their scripting interfaces are not wired in — confirm "
+                      "the tool and version with the user before giving tool-specific steps.",
+    "product_design_architect": "The user's user research, brief, requirements and prototype "
+                                "feedback, plus public app-store reviews and trade sources for "
+                                "market context. No internal analytics or user-research "
+                                "platform is wired in — work from what the user supplies and "
+                                "label assumptions.",
+    "manufacturing_engineer": "The user's drawings, BOM, process data and supplier quotes, plus "
+                              "open-web and scholarly sources for manufacturing processes and "
+                              "standards. Supplier pricing and factory capability data are not "
+                              "wired in — cost and lead-time figures are estimates until a "
+                              "supplier confirms them.",
 }
 
 

@@ -305,6 +305,24 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: 'category',
+                  label: 'engineering',
+                  key: 'skills-bundled-engineering',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/bundled/engineering/engineering-2d-cad-design',
+                    'user-guide/skills/bundled/engineering/engineering-3d-cad-modeling',
+                    'user-guide/skills/bundled/engineering/engineering-architectural-drafting',
+                    'user-guide/skills/bundled/engineering/engineering-design-for-manufacturing',
+                    'user-guide/skills/bundled/engineering/engineering-engineering-drawing',
+                    'user-guide/skills/bundled/engineering/engineering-industrial-design',
+                    'user-guide/skills/bundled/engineering/engineering-mechanical-design',
+                    'user-guide/skills/bundled/engineering/engineering-product-design',
+                    'user-guide/skills/bundled/engineering/engineering-structural-design-research',
+                    'user-guide/skills/bundled/engineering/engineering-technical-drawing-documentation',
+                  ],
+                },
+                {
+                  type: 'category',
                   label: 'gaming',
                   key: 'skills-bundled-gaming',
                   collapsed: true,
@@ -699,6 +717,18 @@ const sidebars: SidebarsConfig = {
                   collapsed: true,
                   items: [
                     'user-guide/skills/optional/email/email-agentmail',
+                  ],
+                },
+                {
+                  type: 'category',
+                  label: 'engineering',
+                  key: 'skills-optional-engineering',
+                  collapsed: true,
+                  items: [
+                    'user-guide/skills/optional/engineering/engineering-3d-printing-design',
+                    'user-guide/skills/optional/engineering/engineering-autocad-drafting',
+                    'user-guide/skills/optional/engineering/engineering-cad-automation',
+                    'user-guide/skills/optional/engineering/engineering-parametric-modeling',
                   ],
                 },
                 {

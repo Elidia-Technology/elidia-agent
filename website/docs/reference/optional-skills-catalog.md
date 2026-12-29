@@ -108,6 +108,15 @@ elidia skills uninstall <skill-name>
 |-------|-------------|
 | [**agentmail**](/docs/user-guide/skills/optional/email/email-agentmail) | Give the agent its own dedicated email inbox via AgentMail. Send, receive, and manage email autonomously using agent-owned email addresses (e.g. elidia-agent@agentmail.to). |
 
+## engineering
+
+| Skill | Description |
+|-------|-------------|
+| [**3d-printing-design**](/docs/user-guide/skills/optional/engineering/engineering-3d-printing-design) | Design for additive manufacturing — orientation, supports, tolerances and slicing. |
+| [**autocad-drafting**](/docs/user-guide/skills/optional/engineering/engineering-autocad-drafting) | AutoCAD drafting — command workflow, layers, blocks, layouts and plotting. |
+| [**cad-automation**](/docs/user-guide/skills/optional/engineering/engineering-cad-automation) | CAD automation — scripts, API calls, parametric exports and batch drawing tasks. |
+| [**parametric-modeling**](/docs/user-guide/skills/optional/engineering/engineering-parametric-modeling) | Parametric CAD — sketches, constraints, parameters, configurations and rebuilds. |
+
 ## finance
 
 | Skill | Description |
