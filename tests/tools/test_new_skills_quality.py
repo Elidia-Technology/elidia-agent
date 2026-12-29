@@ -1,15 +1,18 @@
-"""Quality gate for the new media skills (Phase 2 batch 1, Plane AIUT-4510).
+"""Quality gate for the new skills (Phase 2, Plane AIUT-4510).
 
-These 35 skills are the filmmaking and advertising packs added to the ``media``
-category — bundled method skills under ``skills/media/`` and software-driven
-skills under ``optional-skills/media/`` — plus the 19 skills of batch 2 (D03
-music, singing and audio production) in the same two trees. The tests enforce
-the batch contract:
+The 35 skills of batch 1 (filmmaking and advertising, D01/D02) and the 19
+skills of batch 2 (D03 music, singing and audio production) live in the
+``media`` category — bundled method skills under ``skills/media/`` and
+software-driven skills under ``optional-skills/media/``. Batch 3 (D04
+enterprise and business management) adds 24 skills in the ``business``
+category under ``skills/business/`` and ``optional-skills/business/``. The
+tests enforce the batch contract:
 
 * valid, unique kebab-case names (directory name == frontmatter name);
 * bounded, non-empty descriptions (<= 160 chars for new skills);
 * the four required body sections;
-* ``metadata.elidia.category`` equal to the path category (``media``);
+* ``metadata.elidia.category`` equal to the path category (``media`` or
+  ``business``);
 * honest tool declarations — ``prerequisites.commands`` entries are plain
   binary names, and optional skills declare at least one of commands or
   ``requires_toolsets``;
@@ -30,6 +33,8 @@ from tools.skills_guard import scan_skill
 
 ROOT = Path(__file__).resolve().parents[2]
 MEDIA_DIRS = (ROOT / "skills" / "media", ROOT / "optional-skills" / "media")
+BUSINESS_DIRS = (ROOT / "skills" / "business", ROOT / "optional-skills" / "business")
+NEW_SKILL_DIRS = MEDIA_DIRS + BUSINESS_DIRS
 
 NEW_SKILLS = {
     # D01 filmmaking
@@ -50,6 +55,16 @@ NEW_SKILLS = {
     "mixing", "mastering", "instrumentation", "background-score-composition",
     "film-scoring", "podcast-production", "voiceover-production", "audio-restoration",
     "music-analysis", "rhythm-and-melody-development", "music-publishing-research",
+    # D04 enterprise & business management
+    "business-strategy", "business-planning", "business-model-development",
+    "market-research", "competitive-intelligence", "enterprise-architecture",
+    "business-process-optimization", "operations-management", "project-management",
+    "product-management", "risk-management", "corporate-governance",
+    "strategic-planning", "business-intelligence", "business-development",
+    "financial-planning", "procurement-management", "vendor-management",
+    "startup-development", "investor-relations", "grant-research",
+    "grant-application-preparation", "enterprise-digital-transformation",
+    "organizational-development",
 }
 
 OPTIONAL_SKILLS = {
@@ -58,6 +73,8 @@ OPTIONAL_SKILLS = {
     "video-ad-production", "promo-video-production",
     "music-production", "audio-engineering", "mixing", "mastering",
     "film-scoring", "podcast-production", "voiceover-production", "audio-restoration",
+    "business-intelligence", "enterprise-architecture", "financial-planning",
+    "procurement-management",
 }
 
 REQUIRED_SECTIONS = ("## When to Use", "## Procedure", "## Pitfalls", "## Verification")
@@ -71,9 +88,9 @@ PLACEHOLDER_RE = re.compile(
 
 
 def _new_skill_paths() -> list[Path]:
-    """The SKILL.md files for the 35 new media skills, in both trees."""
+    """The SKILL.md files for the new media and business skills, in both trees."""
     paths: list[Path] = []
-    for base in MEDIA_DIRS:
+    for base in NEW_SKILL_DIRS:
         if not base.is_dir():
             continue
         for skill_md in sorted(base.rglob("SKILL.md")):
@@ -128,7 +145,11 @@ class TestNewSkillQuality:
         frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))
         metadata = frontmatter.get("metadata") or {}
         elidia = metadata.get("elidia") or {}
-        assert elidia.get("category") == "media", f"{path.parent.name} category is not media"
+        expected = path.parent.parent.name
+        assert expected in {"media", "business"}, f"{path.parent.name} sits under unexpected category {expected!r}"
+        assert elidia.get("category") == expected, (
+            f"{path.parent.name} category is {elidia.get('category')!r}, expected {expected!r}"
+        )
 
     def test_prerequisite_commands_are_plain_binaries(self, path):
         frontmatter, _body = parse_frontmatter(path.read_text(encoding="utf-8"))

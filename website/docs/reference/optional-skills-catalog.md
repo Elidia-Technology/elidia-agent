@@ -45,6 +45,15 @@ elidia skills uninstall <skill-name>
 | [**hyperliquid**](/docs/user-guide/skills/optional/blockchain/blockchain-hyperliquid) | Hyperliquid market data, account history, trade review. |
 | [**solana**](/docs/user-guide/skills/optional/blockchain/blockchain-solana) | Query Solana blockchain data with USD pricing — wallet balances, token portfolios with values, transaction details, NFTs, whale detection, and live network stats. Uses Solana RPC + CoinGecko. No API key required. |
 
+## business
+
+| Skill | Description |
+|-------|-------------|
+| [**business-intelligence**](/docs/user-guide/skills/optional/business/business-business-intelligence) | Design BI reporting — metrics, data sources, dashboards and decision cadence with honest data caveats. |
+| [**enterprise-architecture**](/docs/user-guide/skills/optional/business/business-enterprise-architecture) | Map capabilities, applications, data and technology — current and target architecture, gaps and roadmap. |
+| [**financial-planning**](/docs/user-guide/skills/optional/business/business-financial-planning) | Build financial plans and forecasts — revenue, costs, cash, scenarios and runway with stated assumptions. |
+| [**procurement-management**](/docs/user-guide/skills/optional/business/business-procurement-management) | Plan and run procurement — requirements, sourcing, supplier evaluation, contracts and compliance. |
+
 ## communication
 
 | Skill | Description |

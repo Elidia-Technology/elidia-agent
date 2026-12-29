@@ -46,6 +46,31 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`kanban-codex-lane`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-kanban-codex-lane) | Use when an Elidia Kanban worker wants to run Codex CLI as an isolated implementation lane while Elidia keeps ownership of task lifecycle, reconciliation, testing, and handoff. | `autonomous-ai-agents/kanban-codex-lane` |
 | [`opencode`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-opencode) | Delegate coding to OpenCode CLI (features, PR review). | `autonomous-ai-agents/opencode` |
 
+## business
+
+| Skill | Description | Path |
+|-------|-------------|------|
+| [`business-development`](/docs/user-guide/skills/bundled/business/business-business-development) | Find and win growth opportunities — partnerships, channels, markets and deals with clear fit. | `business/business-development` |
+| [`business-model-development`](/docs/user-guide/skills/bundled/business/business-business-model-development) | Design and test a business model — value proposition, revenue, costs, unit economics and riskiest assumptions. | `business/business-model-development` |
+| [`business-planning`](/docs/user-guide/skills/bundled/business/business-business-planning) | Write a business plan — market, model, operations, financials and risks, with every assumption stated. | `business/business-planning` |
+| [`business-process-optimization`](/docs/user-guide/skills/bundled/business/business-business-process-optimization) | Map, measure and redesign business processes — remove waste, cut cycle time and fix hand-offs. | `business/business-process-optimization` |
+| [`business-strategy`](/docs/user-guide/skills/bundled/business/business-business-strategy) | Choose where to play and how to win — diagnose, weigh options, pick a strategy and define what would change it. | `business/business-strategy` |
+| [`competitive-intelligence`](/docs/user-guide/skills/bundled/business/business-competitive-intelligence) | Track competitors — profiles, positioning, pricing and moves — from public and supplied sources. | `business/competitive-intelligence` |
+| [`corporate-governance`](/docs/user-guide/skills/bundled/business/business-corporate-governance) | Governance structures and controls — board roles, policies, compliance and accountability. | `business/corporate-governance` |
+| [`enterprise-digital-transformation`](/docs/user-guide/skills/bundled/business/business-enterprise-digital-transformation) | Plan digital transformation — vision, operating model, technology, change and phased delivery. | `business/enterprise-digital-transformation` |
+| [`grant-application-preparation`](/docs/user-guide/skills/bundled/business/business-grant-application-preparation) | Prepare grant applications — narrative, budget, evidence, attachments and submission checks. | `business/grant-application-preparation` |
+| [`grant-research`](/docs/user-guide/skills/bundled/business/business-grant-research) | Find and assess grant funding — eligibility, deadlines, fit and evidence from official sources. | `business/grant-research` |
+| [`investor-relations`](/docs/user-guide/skills/bundled/business/business-investor-relations) | Communicate with investors and the board — updates, narrative, data and disclosure discipline. | `business/investor-relations` |
+| [`market-research`](/docs/user-guide/skills/bundled/business/business-market-research) | Plan and synthesise market research — sizing, segmentation, demand and evidence quality from real sources. | `business/market-research` |
+| [`operations-management`](/docs/user-guide/skills/bundled/business/business-operations-management) | Run operations — capacity, quality, suppliers and continuous improvement with measured baselines. | `business/operations-management` |
+| [`organizational-development`](/docs/user-guide/skills/bundled/business/business-organizational-development) | Develop the organisation — structure, roles, capability, culture and change with clear ownership. | `business/organizational-development` |
+| [`product-management`](/docs/user-guide/skills/bundled/business/business-product-management) | Discover, prioritise and specify product work — problems, evidence, experiments and outcomes. | `business/product-management` |
+| [`project-management`](/docs/user-guide/skills/bundled/business/business-project-management) | Plan and run projects — scope, schedule, dependencies, risks and stakeholder communication. | `business/project-management` |
+| [`risk-management`](/docs/user-guide/skills/bundled/business/business-risk-management) | Identify, assess and treat business risk — register, likelihood, impact, owners and controls. | `business/risk-management` |
+| [`startup-development`](/docs/user-guide/skills/bundled/business/business-startup-development) | Build a startup from idea to traction — validation, MVP, go-to-market, funding and milestones. | `business/startup-development` |
+| [`strategic-planning`](/docs/user-guide/skills/bundled/business/business-strategic-planning) | Turn strategy into an annual or multi-year plan — priorities, initiatives, budgets and measures. | `business/strategic-planning` |
+| [`vendor-management`](/docs/user-guide/skills/bundled/business/business-vendor-management) | Select, onboard and manage vendors — SLAs, scorecards, risk and renewal decisions. | `business/vendor-management` |
+
 ## creative
 
 | Skill | Description | Path |

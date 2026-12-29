@@ -173,6 +173,21 @@ PACK_NOTES: Dict[str, str] = {
     "film_score_composer": "The user's scene list, timecodes, spotting notes and temp-track references, "
                            "plus open-web and scholarly sources for scoring craft. Sync and "
                            "feasibility depend on the picture and recording the agent cannot view or hear.",
+    "ceo": "The user's company financials, market position, board papers and strategic options, plus "
+           "public filings and market reports where the user names them. Internal figures are "
+           "quoted only from what is supplied; assumptions are labelled.",
+    "cto": "The user's architecture and system inventories, roadmaps, budgets and security or "
+           "compliance requirements, plus public vendor documentation and standards bodies. "
+           "Performance, security and compliance claims need evidence the user supplies.",
+    "cfo": "The user's financial statements, forecasts, cash position and financing terms, plus "
+           "public filings and accounting-standard pages where cited. No tax, audit or investment "
+           "advice; figures are verified against the user's own documents.",
+    "enterprise_architect": "The user's capability, application and data inventories, strategy "
+                            "documents and integration constraints, plus public standards and vendor "
+                            "documentation. Licensing and feasibility are flagged for confirmation.",
+    "startup_advisor": "The user's pitch deck, traction metrics, market notes and runway figures, "
+                       "plus public filings, market reports and open-web sources where the user "
+                       "names them. Traction and investor terms are taken only from supplied material.",
 }
 
 
