@@ -1,0 +1,45 @@
+---
+name: voiceover-production
+description: "Produce voiceover — script prep, performance direction, recording, editing and delivery."
+version: 1.0.0
+platforms: [linux, macos, windows]
+prerequisites:
+  commands: [ffmpeg]
+metadata:
+  elidia:
+    tags: [voiceover, audio, production, narration, recording]
+    related_skills: [podcast-production, audio-engineering, mixing, audio-restoration]
+    category: media
+    requires_toolsets: [terminal]
+---
+
+# Voiceover Production
+
+The `ffmpeg` command-line tool must be installed and on PATH for trimming, loudness processing and export (the skill declares it as a prerequisite and the skill catalogue checks it). Recording software or a DAW (Audacity, Adobe Audition, Logic Pro, Reaper or similar) must be installed by the user for interactive work; the agent cannot verify that a desktop application is installed — confirm with the user before giving application-specific steps.
+
+## When to Use
+- Preparing a script for narration or an advert voiceover.
+- Directing a performer's pace, tone and emphasis.
+- Editing, levelling and delivering a finished voiceover.
+
+Not for: producing a full podcast episode (use `podcast-production`) or composing music (use `music-composition`).
+
+## Procedure
+1. Confirm the script, runtime, intended tone, audience and delivery format.
+2. Prepare the script: mark breaths, pauses, emphasis and pronunciation for difficult words.
+3. Direct the performance: give notes on pace, energy, emphasis and character, and offer an alternative read.
+4. Record with clean gain staging, a quiet room and a consistent microphone distance.
+5. Edit in `ffmpeg` or the user's editor: remove flubs, clicks and long breaths, keep the natural rhythm.
+6. Process lightly: high-pass rumble, gentle de-noise if needed, balance and set the loudness target.
+7. Deliver in the requested format and loudness; verify duration, sample rate and levels.
+
+## Pitfalls
+- Editing out every breath and pause until the read sounds robotic.
+- Heavy noise reduction or compression that dulls the voice.
+- Delivering the wrong loudness or format for the platform.
+- Assuming a recording application is installed; confirm with the user.
+
+## Verification
+- Edited duration matches the script and target runtime.
+- Measured loudness and true peak from `ffmpeg ebur128` meet the delivery spec.
+- Export format, sample rate and bit depth match the brief.

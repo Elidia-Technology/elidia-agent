@@ -1,0 +1,2632 @@
+{
+  "domains": [
+    {
+      "id": "D01",
+      "name": "Filmmaking, Cinema & Movie Production",
+      "items": [
+        {
+          "n": 1,
+          "name": "Film Direction",
+          "status": "new",
+          "match": "",
+          "note": "No film-direction skill or persona."
+        },
+        {
+          "n": 2,
+          "name": "Cinematography",
+          "status": "new",
+          "match": "",
+          "note": "No cinematography skill or persona."
+        },
+        {
+          "n": 3,
+          "name": "Screenwriting",
+          "status": "new",
+          "match": "",
+          "note": "No screenwriting skill; songwriting-and-ai-music is songs only."
+        },
+        {
+          "n": 4,
+          "name": "Story Development",
+          "status": "new",
+          "match": "",
+          "note": "No story-development skill."
+        },
+        {
+          "n": 5,
+          "name": "Storyboarding",
+          "status": "new",
+          "match": "",
+          "note": "No storyboarding skill."
+        },
+        {
+          "n": 6,
+          "name": "Shot Composition",
+          "status": "new",
+          "match": "",
+          "note": "No shot-composition skill."
+        },
+        {
+          "n": 7,
+          "name": "Camera Operation",
+          "status": "new",
+          "match": "",
+          "note": "No camera-operation skill."
+        },
+        {
+          "n": 8,
+          "name": "Lighting Design",
+          "status": "new",
+          "match": "",
+          "note": "No lighting-design skill."
+        },
+        {
+          "n": 9,
+          "name": "Production Design",
+          "status": "new",
+          "match": "",
+          "note": "No production-design skill."
+        },
+        {
+          "n": 10,
+          "name": "Art Direction",
+          "status": "new",
+          "match": "",
+          "note": "No art-direction skill."
+        },
+        {
+          "n": 11,
+          "name": "Film Editing",
+          "status": "new",
+          "match": "",
+          "note": "No film-editing skill."
+        },
+        {
+          "n": 12,
+          "name": "Color Grading",
+          "status": "new",
+          "match": "",
+          "note": "No color-grading skill."
+        },
+        {
+          "n": 13,
+          "name": "Visual Effects",
+          "status": "new",
+          "match": "",
+          "note": "No VFX skill."
+        },
+        {
+          "n": 14,
+          "name": "CGI Production",
+          "status": "extend",
+          "match": "skill:blender-mcp (optional-skills/creative/blender-mcp/SKILL.md)",
+          "note": "blender-mcp creates 3D objects/materials/animations in Blender; no CGI pipeline skill."
+        },
+        {
+          "n": 15,
+          "name": "3D Animation",
+          "status": "extend",
+          "match": "skill:blender-mcp (optional-skills/creative/blender-mcp/SKILL.md)",
+          "note": "blender-mcp animates 3D objects in Blender; no dedicated 3D-animation skill."
+        },
+        {
+          "n": 16,
+          "name": "Character Development",
+          "status": "new",
+          "match": "",
+          "note": "No character-development skill."
+        },
+        {
+          "n": 17,
+          "name": "Dialogue Writing",
+          "status": "new",
+          "match": "",
+          "note": "No dialogue-writing skill."
+        },
+        {
+          "n": 18,
+          "name": "Film Budgeting",
+          "status": "new",
+          "match": "",
+          "note": "No film-budgeting skill."
+        },
+        {
+          "n": 19,
+          "name": "Production Management",
+          "status": "extend",
+          "match": "skill:kanban-video-orchestrator (optional-skills/creative/kanban-video-orchestrator/SKILL.md)",
+          "note": "kanban-video-orchestrator coordinates a multi-agent video production pipeline; no crew/schedule/budget management."
+        },
+        {
+          "n": 20,
+          "name": "Film Distribution",
+          "status": "new",
+          "match": "",
+          "note": "No film-distribution skill."
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "name": "Advertising & Creative Production",
+      "items": [
+        {
+          "n": 21,
+          "name": "Advertising Strategy",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager persona (campaigns, channels, budget) is marketing, not advertising-specific."
+        },
+        {
+          "n": 22,
+          "name": "Commercial Scriptwriting",
+          "status": "new",
+          "match": "",
+          "note": "No commercial-scriptwriting skill."
+        },
+        {
+          "n": 23,
+          "name": "Advertisement Storyboarding",
+          "status": "new",
+          "match": "",
+          "note": "No ad-storyboarding skill."
+        },
+        {
+          "n": 24,
+          "name": "Creative Concept Development",
+          "status": "extend",
+          "match": "skill:ideation (skills/creative/creative-ideation/SKILL.md)",
+          "note": "ideation generates project ideas via creative constraints; not advertising concept development."
+        },
+        {
+          "n": 25,
+          "name": "Brand Campaign Development",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager persona handles campaigns/channels/budget; no brand-campaign skill."
+        },
+        {
+          "n": 26,
+          "name": "Product Advertisement Creation",
+          "status": "new",
+          "match": "",
+          "note": "No product-ad creation skill."
+        },
+        {
+          "n": 27,
+          "name": "Video Advertisement Production",
+          "status": "extend",
+          "match": "skill:kanban-video-orchestrator (optional-skills/creative/kanban-video-orchestrator/SKILL.md)",
+          "note": "kanban-video-orchestrator handles product/marketing video pipelines; not ad-specific."
+        },
+        {
+          "n": 28,
+          "name": "Social Media Advertisement Creation",
+          "status": "new",
+          "match": "",
+          "note": "xurl posts to X/Twitter only; no ad-creation skill."
+        },
+        {
+          "n": 29,
+          "name": "Advertising Psychology",
+          "status": "new",
+          "match": "",
+          "note": "No advertising-psychology skill."
+        },
+        {
+          "n": 30,
+          "name": "Creative Copywriting",
+          "status": "extend",
+          "match": "persona:creative (elidia_cli/personas/builtin/creative.py)",
+          "note": "creative persona (Creative Director: concepts, copy, narrative); no copywriting skill."
+        },
+        {
+          "n": 31,
+          "name": "Commercial Photography",
+          "status": "new",
+          "match": "",
+          "note": "aiutils-image-generation generates images; no commercial-photography skill."
+        },
+        {
+          "n": 32,
+          "name": "Product Photography",
+          "status": "new",
+          "match": "",
+          "note": "aiutils-image-generation generates images; no product-photography skill."
+        },
+        {
+          "n": 33,
+          "name": "Motion Graphics",
+          "status": "extend",
+          "match": "skill:hyperframes (optional-skills/creative/hyperframes/SKILL.md)",
+          "note": "hyperframes builds HTML video compositions/animated title cards; not general motion graphics."
+        },
+        {
+          "n": 34,
+          "name": "Promotional Video Production",
+          "status": "extend",
+          "match": "skill:kanban-video-orchestrator (optional-skills/creative/kanban-video-orchestrator/SKILL.md)",
+          "note": "kanban-video-orchestrator orchestrates product/marketing video pipelines; not promo-specific."
+        },
+        {
+          "n": 35,
+          "name": "Advertising Performance Analysis",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager persona ties campaign choices to metrics; no ad-analytics skill."
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "name": "Music, Singing & Audio Production",
+      "items": [
+        {
+          "n": 36,
+          "name": "Music Composition",
+          "status": "extend",
+          "match": "persona:musician (elidia_cli/personas/builtin/creative.py); skill:songwriting-and-ai-music (skills/creative/songwriting-and-ai-music/SKILL.md)",
+          "note": "musician persona (composition/theory/production) + songwriting skill; no composition skill."
+        },
+        {
+          "n": 37,
+          "name": "Songwriting",
+          "status": "covered",
+          "match": "skill:songwriting-and-ai-music (skills/creative/songwriting-and-ai-music/SKILL.md)",
+          "note": "Songwriting craft and Suno AI music prompts."
+        },
+        {
+          "n": 38,
+          "name": "Singing Technique",
+          "status": "new",
+          "match": "",
+          "note": "aiutils-audio-generation synthesises speech/music; no singing-technique skill."
+        },
+        {
+          "n": 39,
+          "name": "Vocal Training",
+          "status": "new",
+          "match": "",
+          "note": "No vocal-training skill."
+        },
+        {
+          "n": 40,
+          "name": "Music Arrangement",
+          "status": "extend",
+          "match": "persona:musician (elidia_cli/personas/builtin/creative.py)",
+          "note": "musician persona outputs arrangement notes; no arrangement skill."
+        },
+        {
+          "n": 41,
+          "name": "Music Theory",
+          "status": "extend",
+          "match": "persona:musician (elidia_cli/personas/builtin/creative.py)",
+          "note": "musician persona covers theory; no music-theory skill."
+        },
+        {
+          "n": 42,
+          "name": "Music Production",
+          "status": "extend",
+          "match": "persona:musician (elidia_cli/personas/builtin/creative.py); skill:songwriting-and-ai-music (skills/creative/songwriting-and-ai-music/SKILL.md)",
+          "note": "musician persona (production) + songwriting skill; no production skill."
+        },
+        {
+          "n": 43,
+          "name": "Audio Engineering",
+          "status": "new",
+          "match": "",
+          "note": "No audio-engineering skill (recording/mixing/mastering)."
+        },
+        {
+          "n": 44,
+          "name": "Sound Design",
+          "status": "extend",
+          "match": "skill:aiutils-audio-generation (skills/aiutils/aiutils-audio-generation/SKILL.md)",
+          "note": "aiutils-audio-generation generates sound effects; no sound-design workflow."
+        },
+        {
+          "n": 45,
+          "name": "Mixing",
+          "status": "new",
+          "match": "",
+          "note": "No mixing skill."
+        },
+        {
+          "n": 46,
+          "name": "Mastering",
+          "status": "new",
+          "match": "",
+          "note": "No mastering skill."
+        },
+        {
+          "n": 47,
+          "name": "Instrumentation",
+          "status": "extend",
+          "match": "persona:musician (elidia_cli/personas/builtin/creative.py)",
+          "note": "musician persona takes instrumentation input; no instrumentation skill."
+        },
+        {
+          "n": 48,
+          "name": "Background Score Composition",
+          "status": "new",
+          "match": "",
+          "note": "No background-score skill."
+        },
+        {
+          "n": 49,
+          "name": "Film Scoring",
+          "status": "new",
+          "match": "",
+          "note": "No film-scoring skill."
+        },
+        {
+          "n": 50,
+          "name": "Podcast Production",
+          "status": "extend",
+          "match": "skill:whisper (optional-skills/mlops/whisper/SKILL.md)",
+          "note": "whisper transcribes podcast audio; no podcast-production skill."
+        },
+        {
+          "n": 51,
+          "name": "Voiceover Production",
+          "status": "extend",
+          "match": "skill:aiutils-audio-generation (skills/aiutils/aiutils-audio-generation/SKILL.md)",
+          "note": "aiutils-audio-generation generates speech (TTS); no voiceover-production workflow."
+        },
+        {
+          "n": 52,
+          "name": "Audio Restoration",
+          "status": "new",
+          "match": "",
+          "note": "No audio-restoration skill."
+        },
+        {
+          "n": 53,
+          "name": "Music Analysis",
+          "status": "extend",
+          "match": "skill:songsee (skills/media/songsee/SKILL.md)",
+          "note": "songsee extracts audio spectrograms/features; not music analysis."
+        },
+        {
+          "n": 54,
+          "name": "Rhythm and Melody Development",
+          "status": "new",
+          "match": "",
+          "note": "No rhythm/melody skill."
+        },
+        {
+          "n": 55,
+          "name": "Music Publishing Research",
+          "status": "new",
+          "match": "",
+          "note": "No music-publishing-research skill."
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "name": "Enterprise & Business Management",
+      "items": [
+        {
+          "n": 56,
+          "name": "Business Strategy",
+          "status": "extend",
+          "match": "persona:business (elidia_cli/personas/builtin/business.py)",
+          "note": "business persona (Business Strategist); no strategy skill."
+        },
+        {
+          "n": 57,
+          "name": "Business Planning",
+          "status": "extend",
+          "match": "persona:business (elidia_cli/personas/builtin/business.py)",
+          "note": "business persona covers planning-adjacent strategy; no planning skill."
+        },
+        {
+          "n": 58,
+          "name": "Business Model Development",
+          "status": "extend",
+          "match": "persona:business (elidia_cli/personas/builtin/business.py)",
+          "note": "business persona (strategy/operations/market analysis); no business-model skill."
+        },
+        {
+          "n": 59,
+          "name": "Market Research",
+          "status": "extend",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md); skill:searxng-search (optional-skills/research/searxng-search/SKILL.md)",
+          "note": "deep-research is generic investigation; no market-research skill."
+        },
+        {
+          "n": 60,
+          "name": "Competitive Intelligence",
+          "status": "extend",
+          "match": "skill:osint-investigation (optional-skills/research/osint-investigation/SKILL.md); skill:domain-intel (optional-skills/research/domain-intel/SKILL.md)",
+          "note": "osint-investigation (public records) + domain-intel (domain recon); no competitive-intelligence skill."
+        },
+        {
+          "n": 61,
+          "name": "Enterprise Architecture",
+          "status": "new",
+          "match": "",
+          "note": "architecture-diagram only renders diagrams; no EA skill/persona."
+        },
+        {
+          "n": 62,
+          "name": "Business Process Optimization",
+          "status": "extend",
+          "match": "persona:operations_manager (elidia_cli/personas/builtin/business.py)",
+          "note": "operations_manager persona (process mapping, bottlenecks); no skill."
+        },
+        {
+          "n": 63,
+          "name": "Operations Management",
+          "status": "extend",
+          "match": "persona:operations_manager (elidia_cli/personas/builtin/business.py)",
+          "note": "operations_manager persona; no operations skill."
+        },
+        {
+          "n": 64,
+          "name": "Project Management",
+          "status": "extend",
+          "match": "persona:project_manager (elidia_cli/personas/builtin/business.py)",
+          "note": "project_manager persona; no project-management skill."
+        },
+        {
+          "n": 65,
+          "name": "Product Management",
+          "status": "extend",
+          "match": "persona:product_manager (elidia_cli/personas/builtin/business.py)",
+          "note": "product_manager persona; no product-management skill."
+        },
+        {
+          "n": 66,
+          "name": "Risk Management",
+          "status": "extend",
+          "match": "persona:business (elidia_cli/personas/builtin/business.py)",
+          "note": "business persona outputs a risk/assumption register; no risk-management skill."
+        },
+        {
+          "n": 67,
+          "name": "Corporate Governance",
+          "status": "new",
+          "match": "",
+          "note": "No corporate-governance skill."
+        },
+        {
+          "n": 68,
+          "name": "Strategic Planning",
+          "status": "extend",
+          "match": "persona:business (elidia_cli/personas/builtin/business.py)",
+          "note": "business persona (strategy); no strategic-planning skill."
+        },
+        {
+          "n": 69,
+          "name": "Business Intelligence",
+          "status": "new",
+          "match": "",
+          "note": "No BI/dashboard skill."
+        },
+        {
+          "n": 70,
+          "name": "Business Development",
+          "status": "extend",
+          "match": "persona:sales (elidia_cli/personas/builtin/business.py); persona:business (elidia_cli/personas/builtin/business.py)",
+          "note": "sales persona (qualification, proposals, pipeline); no BD skill."
+        },
+        {
+          "n": 71,
+          "name": "Financial Planning",
+          "status": "extend",
+          "match": "skill:3-statement-model (optional-skills/finance/3-statement-model/SKILL.md); skill:excel-author (optional-skills/finance/excel-author/SKILL.md)",
+          "note": "3-statement-model + excel-author build models; no FP&A planning skill."
+        },
+        {
+          "n": 72,
+          "name": "Procurement Management",
+          "status": "new",
+          "match": "",
+          "note": "No procurement skill."
+        },
+        {
+          "n": 73,
+          "name": "Vendor Management",
+          "status": "new",
+          "match": "",
+          "note": "No vendor-management skill."
+        },
+        {
+          "n": 74,
+          "name": "Startup Development",
+          "status": "new",
+          "match": "",
+          "note": "No startup skill/persona."
+        },
+        {
+          "n": 75,
+          "name": "Investor Relations",
+          "status": "extend",
+          "match": "skill:pptx-author (optional-skills/finance/pptx-author/SKILL.md)",
+          "note": "pptx-author builds pitch decks/earnings notes; no IR workflow skill."
+        },
+        {
+          "n": 76,
+          "name": "Pitch Deck Development",
+          "status": "covered",
+          "match": "skill:pptx-author (optional-skills/finance/pptx-author/SKILL.md)",
+          "note": "pptx-author explicitly builds pitch decks, IC memos, earnings notes."
+        },
+        {
+          "n": 77,
+          "name": "Grant Research",
+          "status": "new",
+          "match": "",
+          "note": "No grant-research skill."
+        },
+        {
+          "n": 78,
+          "name": "Grant Application Preparation",
+          "status": "new",
+          "match": "",
+          "note": "No grant-application skill."
+        },
+        {
+          "n": 79,
+          "name": "Enterprise Digital Transformation",
+          "status": "new",
+          "match": "",
+          "note": "No digital-transformation skill."
+        },
+        {
+          "n": 80,
+          "name": "Organizational Development",
+          "status": "extend",
+          "match": "persona:hr_manager (elidia_cli/personas/builtin/business.py)",
+          "note": "hr_manager persona (hiring, policy, onboarding); no OD skill."
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "name": "Legal, Regulatory & Compliance",
+      "items": [
+        {
+          "n": 81,
+          "name": "Legal Research",
+          "status": "extend",
+          "match": "skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md); skill:osint-investigation (optional-skills/research/osint-investigation/SKILL.md)",
+          "note": "aiutils-legal-analysis analyses contracts/compliance/regulation; osint-investigation has court records; no legal-research skill."
+        },
+        {
+          "n": 82,
+          "name": "Indian Law Research",
+          "status": "new",
+          "match": "",
+          "note": "No India-specific legal source/capability."
+        },
+        {
+          "n": 83,
+          "name": "International Law Research",
+          "status": "new",
+          "match": "",
+          "note": "No international-law skill."
+        },
+        {
+          "n": 84,
+          "name": "Corporate Law Research",
+          "status": "extend",
+          "match": "skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md)",
+          "note": "aiutils-legal-analysis is generic legal analysis; no corporate-law research skill."
+        },
+        {
+          "n": 85,
+          "name": "Contract Analysis",
+          "status": "covered",
+          "match": "skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md)",
+          "note": "Structured legal analysis of contracts, compliance and regulation."
+        },
+        {
+          "n": 86,
+          "name": "Contract Drafting Assistance",
+          "status": "extend",
+          "match": "persona:legal (elidia_cli/personas/builtin/legal.py); skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md)",
+          "note": "legal persona produces clause redlines; no drafting skill."
+        },
+        {
+          "n": 87,
+          "name": "Regulatory Compliance",
+          "status": "covered",
+          "match": "skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md)",
+          "note": "aiutils-legal-analysis covers compliance and regulation."
+        },
+        {
+          "n": 88,
+          "name": "Data Protection Compliance",
+          "status": "extend",
+          "match": "skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md)",
+          "note": "generic compliance analysis only; no data-protection-specific sources."
+        },
+        {
+          "n": 89,
+          "name": "Intellectual Property Research",
+          "status": "new",
+          "match": "",
+          "note": "No IP research skill."
+        },
+        {
+          "n": 90,
+          "name": "Patent Research",
+          "status": "new",
+          "match": "",
+          "note": "No patent-research skill."
+        },
+        {
+          "n": 91,
+          "name": "Trademark Research",
+          "status": "new",
+          "match": "",
+          "note": "No trademark-research skill."
+        },
+        {
+          "n": 92,
+          "name": "Copyright Research",
+          "status": "new",
+          "match": "",
+          "note": "No copyright-research skill."
+        },
+        {
+          "n": 93,
+          "name": "Employment Law Research",
+          "status": "extend",
+          "match": "persona:hr_manager (elidia_cli/personas/builtin/business.py)",
+          "note": "hr_manager persona is jurisdiction-aware on employment questions; no employment-law skill."
+        },
+        {
+          "n": 94,
+          "name": "Tax Law Research",
+          "status": "extend",
+          "match": "persona:accountant (elidia_cli/personas/builtin/finance.py)",
+          "note": "accountant persona is jurisdiction-aware on tax rules; no tax-law skill."
+        },
+        {
+          "n": 95,
+          "name": "Cyber Law Research",
+          "status": "new",
+          "match": "",
+          "note": "No cyber-law skill."
+        },
+        {
+          "n": 96,
+          "name": "Legal Document Analysis",
+          "status": "covered",
+          "match": "skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md); skill:ocr-and-documents (skills/productivity/ocr-and-documents/SKILL.md)",
+          "note": "aiutils-legal-analysis + ocr-and-documents for scanned legal documents."
+        },
+        {
+          "n": 97,
+          "name": "Case Law Research",
+          "status": "extend",
+          "match": "skill:osint-investigation (optional-skills/research/osint-investigation/SKILL.md)",
+          "note": "osint-investigation includes CourtListener court records; no case-law research skill."
+        },
+        {
+          "n": 98,
+          "name": "Litigation Research Support",
+          "status": "extend",
+          "match": "skill:osint-investigation (optional-skills/research/osint-investigation/SKILL.md)",
+          "note": "CourtListener court records only; no litigation-support workflow."
+        },
+        {
+          "n": 99,
+          "name": "Compliance Auditing",
+          "status": "extend",
+          "match": "skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md)",
+          "note": "compliance analysis exists; no audit procedure skill."
+        },
+        {
+          "n": 100,
+          "name": "Legal Risk Assessment",
+          "status": "extend",
+          "match": "skill:aiutils-legal-analysis (skills/aiutils/aiutils-legal-analysis/SKILL.md); persona:legal (elidia_cli/personas/builtin/legal.py)",
+          "note": "legal persona issue-spotting memo; no risk-assessment skill."
+        },
+        {
+          "n": 101,
+          "name": "Policy Analysis",
+          "status": "extend",
+          "match": "persona:legal (elidia_cli/personas/builtin/legal.py)",
+          "note": "legal persona takes policy documents; no policy-analysis skill."
+        },
+        {
+          "n": 102,
+          "name": "Regulatory Change Monitoring",
+          "status": "extend",
+          "match": "skill:watchers (optional-skills/devops/watchers/SKILL.md); skill:blogwatcher (skills/research/blogwatcher/SKILL.md)",
+          "note": "watchers/blogwatcher monitor feeds; no regulatory source set."
+        }
+      ]
+    },
+    {
+      "id": "D06",
+      "name": "Medical, Healthcare & Biomedical Research",
+      "items": [
+        {
+          "n": 103,
+          "name": "Medical Literature Research",
+          "status": "covered",
+          "match": "skill:aiutils-medical-research (skills/aiutils/aiutils-medical-research/SKILL.md)",
+          "note": "Summarises medical and clinical literature with evidence discipline."
+        },
+        {
+          "n": 104,
+          "name": "Clinical Research Analysis",
+          "status": "extend",
+          "match": "skill:aiutils-medical-research (skills/aiutils/aiutils-medical-research/SKILL.md); persona:medical (elidia_cli/personas/builtin/medical.py)",
+          "note": "medical persona + literature summariser; no clinical-trial analysis skill."
+        },
+        {
+          "n": 105,
+          "name": "Medical Data Analysis",
+          "status": "extend",
+          "match": "persona:data_analyst (elidia_cli/personas/builtin/technology.py); skill:jupyter-live-kernel (skills/data-science/jupyter-live-kernel/SKILL.md)",
+          "note": "data_analyst persona + jupyter kernel; no medical-data skill."
+        },
+        {
+          "n": 106,
+          "name": "Disease Research",
+          "status": "extend",
+          "match": "skill:aiutils-medical-research (skills/aiutils/aiutils-medical-research/SKILL.md)",
+          "note": "medical literature summariser only; no disease-research workflow."
+        },
+        {
+          "n": 107,
+          "name": "Disease Mechanism Analysis",
+          "status": "extend",
+          "match": "skill:aiutils-medical-research (skills/aiutils/aiutils-medical-research/SKILL.md)",
+          "note": "medical literature summariser only; no mechanism-analysis skill."
+        },
+        {
+          "n": 108,
+          "name": "Medical Imaging Analysis",
+          "status": "new",
+          "match": "",
+          "note": "No medical-imaging skill (segment-anything-model is generic segmentation)."
+        },
+        {
+          "n": 109,
+          "name": "Medical Diagnosis Research Support",
+          "status": "extend",
+          "match": "skill:aiutils-medical-research (skills/aiutils/aiutils-medical-research/SKILL.md)",
+          "note": "medical persona explicitly does not diagnose; research support only."
+        },
+        {
+          "n": 110,
+          "name": "Differential Diagnosis Research Support",
+          "status": "extend",
+          "match": "skill:aiutils-medical-research (skills/aiutils/aiutils-medical-research/SKILL.md)",
+          "note": "literature summariser only; no differential-diagnosis skill."
+        },
+        {
+          "n": 111,
+          "name": "Drug Discovery Research",
+          "status": "covered",
+          "match": "skill:drug-discovery (optional-skills/research/drug-discovery/SKILL.md)",
+          "note": "Pharmaceutical research assistant for drug discovery workflows (ChEMBL, Lipinski, ADMET, DDI)."
+        },
+        {
+          "n": 112,
+          "name": "Drug Target Identification",
+          "status": "extend",
+          "match": "skill:drug-discovery (optional-skills/research/drug-discovery/SKILL.md)",
+          "note": "drug-discovery covers compounds/ADMET/lead optimisation; no target-identification workflow."
+        },
+        {
+          "n": 113,
+          "name": "Drug Repurposing Research",
+          "status": "extend",
+          "match": "skill:drug-discovery (optional-skills/research/drug-discovery/SKILL.md)",
+          "note": "drug-discovery has no repurposing-specific workflow."
+        },
+        {
+          "n": 114,
+          "name": "Molecular Biology Research",
+          "status": "extend",
+          "match": "skill:bioinformatics (optional-skills/research/bioinformatics/SKILL.md)",
+          "note": "bioinformatics gateway covers structural biology/genomics; no molecular-biology skill."
+        },
+        {
+          "n": 115,
+          "name": "Genomics Research",
+          "status": "covered",
+          "match": "skill:bioinformatics (optional-skills/research/bioinformatics/SKILL.md)",
+          "note": "bioinformatics explicitly covers genomics, variant calling, pharmacogenomics."
+        },
+        {
+          "n": 116,
+          "name": "Proteomics Research",
+          "status": "extend",
+          "match": "skill:bioinformatics (optional-skills/research/bioinformatics/SKILL.md)",
+          "note": "bioinformatics gateway does not name proteomics explicitly; verify in bioSkills catalogue."
+        },
+        {
+          "n": 117,
+          "name": "Bioinformatics",
+          "status": "covered",
+          "match": "skill:bioinformatics (optional-skills/research/bioinformatics/SKILL.md)",
+          "note": "Gateway to 400+ bioinformatics skills."
+        },
+        {
+          "n": 118,
+          "name": "Biotechnology Research",
+          "status": "new",
+          "match": "",
+          "note": "No biotech skill."
+        },
+        {
+          "n": 119,
+          "name": "Biomedical Engineering",
+          "status": "new",
+          "match": "",
+          "note": "No biomedical-engineering skill."
+        },
+        {
+          "n": 120,
+          "name": "Pharmaceutical Research",
+          "status": "covered",
+          "match": "skill:drug-discovery (optional-skills/research/drug-discovery/SKILL.md)",
+          "note": "drug-discovery is a pharmaceutical research assistant."
+        },
+        {
+          "n": 121,
+          "name": "Clinical Trial Research",
+          "status": "new",
+          "match": "",
+          "note": "No clinical-trial design/analysis skill."
+        },
+        {
+          "n": 122,
+          "name": "Pharmacology Research",
+          "status": "extend",
+          "match": "skill:drug-discovery (optional-skills/research/drug-discovery/SKILL.md)",
+          "note": "drug-discovery covers clinical pharmacology; no pharmacology skill."
+        },
+        {
+          "n": 123,
+          "name": "Toxicology Research",
+          "status": "extend",
+          "match": "skill:drug-discovery (optional-skills/research/drug-discovery/SKILL.md)",
+          "note": "ADMET covers toxicity; no toxicology skill."
+        },
+        {
+          "n": 124,
+          "name": "Cancer Biology Research",
+          "status": "new",
+          "match": "",
+          "note": "No cancer-biology skill."
+        },
+        {
+          "n": 125,
+          "name": "Oncology Research",
+          "status": "new",
+          "match": "",
+          "note": "No oncology skill."
+        },
+        {
+          "n": 126,
+          "name": "Cancer Detection Research",
+          "status": "new",
+          "match": "",
+          "note": "No cancer-detection skill."
+        },
+        {
+          "n": 127,
+          "name": "Biomarker Discovery",
+          "status": "extend",
+          "match": "skill:bioinformatics (optional-skills/research/bioinformatics/SKILL.md)",
+          "note": "genomics/transcriptomics exist; no biomarker-discovery workflow."
+        },
+        {
+          "n": 128,
+          "name": "Immunology Research",
+          "status": "new",
+          "match": "",
+          "note": "No immunology skill."
+        },
+        {
+          "n": 129,
+          "name": "Neuroscience Research",
+          "status": "new",
+          "match": "",
+          "note": "No neuroscience skill."
+        },
+        {
+          "n": 130,
+          "name": "Epidemiology Research",
+          "status": "new",
+          "match": "",
+          "note": "No epidemiology skill."
+        },
+        {
+          "n": 131,
+          "name": "Medical Literature Systematic Review",
+          "status": "extend",
+          "match": "skill:aiutils-medical-research (skills/aiutils/aiutils-medical-research/SKILL.md); skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "literature summariser + generic deep research; no systematic-review (PRISMA) methodology."
+        },
+        {
+          "n": 132,
+          "name": "Therapeutic Candidate Evaluation",
+          "status": "extend",
+          "match": "skill:drug-discovery (optional-skills/research/drug-discovery/SKILL.md)",
+          "note": "drug-discovery lead optimisation/ADMET; no candidate-evaluation skill."
+        }
+      ]
+    },
+    {
+      "id": "D07",
+      "name": "Sales, Marketing, SEO & Content",
+      "items": [
+        {
+          "n": 133,
+          "name": "Sales Strategy",
+          "status": "extend",
+          "match": "persona:sales (elidia_cli/personas/builtin/business.py)",
+          "note": "sales persona (Sales Lead); no sales-strategy skill."
+        },
+        {
+          "n": 134,
+          "name": "Lead Generation",
+          "status": "extend",
+          "match": "persona:sales (elidia_cli/personas/builtin/business.py)",
+          "note": "sales persona qualifies leads; no lead-generation skill."
+        },
+        {
+          "n": 135,
+          "name": "Lead Qualification",
+          "status": "covered",
+          "match": "persona:sales (elidia_cli/personas/builtin/business.py)",
+          "note": "sales persona explicitly qualifies (budget, authority, need, timeline)."
+        },
+        {
+          "n": 136,
+          "name": "Sales Prospecting",
+          "status": "extend",
+          "match": "persona:sales (elidia_cli/personas/builtin/business.py)",
+          "note": "sales persona; no prospecting skill."
+        },
+        {
+          "n": 137,
+          "name": "Sales Negotiation",
+          "status": "extend",
+          "match": "persona:sales (elidia_cli/personas/builtin/business.py)",
+          "note": "sales persona; no negotiation skill."
+        },
+        {
+          "n": 138,
+          "name": "Sales Funnel Optimization",
+          "status": "extend",
+          "match": "persona:sales (elidia_cli/personas/builtin/business.py)",
+          "note": "sales persona pipeline forecast; no funnel skill."
+        },
+        {
+          "n": 139,
+          "name": "CRM Management",
+          "status": "extend",
+          "match": "skill:airtable (skills/productivity/airtable/SKILL.md)",
+          "note": "airtable is a generic record store; no CRM integration skill."
+        },
+        {
+          "n": 140,
+          "name": "Email Marketing",
+          "status": "new",
+          "match": "",
+          "note": "himalaya is an IMAP/SMTP client, not email marketing."
+        },
+        {
+          "n": 141,
+          "name": "Marketing Automation",
+          "status": "new",
+          "match": "",
+          "note": "No marketing-automation skill."
+        },
+        {
+          "n": 142,
+          "name": "Digital Marketing",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager persona (channels, budget, metrics); no digital-marketing skill."
+        },
+        {
+          "n": 143,
+          "name": "SEO Strategy",
+          "status": "extend",
+          "match": "persona:seo_specialist (elidia_cli/personas/builtin/marketing.py)",
+          "note": "seo_specialist persona; no SEO-strategy skill."
+        },
+        {
+          "n": 144,
+          "name": "Technical SEO",
+          "status": "covered",
+          "match": "persona:seo_specialist (elidia_cli/personas/builtin/marketing.py)",
+          "note": "seo_specialist persona explicitly does technical SEO with evidence and fixes."
+        },
+        {
+          "n": 145,
+          "name": "On-Page SEO",
+          "status": "covered",
+          "match": "persona:seo_specialist (elidia_cli/personas/builtin/marketing.py)",
+          "note": "seo_specialist persona outputs on-page recommendations."
+        },
+        {
+          "n": 146,
+          "name": "Off-Page SEO",
+          "status": "extend",
+          "match": "persona:seo_specialist (elidia_cli/personas/builtin/marketing.py)",
+          "note": "seo_specialist covers technical/content SEO; off-page/backlinks not covered."
+        },
+        {
+          "n": 147,
+          "name": "Local SEO",
+          "status": "extend",
+          "match": "persona:seo_specialist (elidia_cli/personas/builtin/marketing.py)",
+          "note": "seo_specialist; no local-SEO workflow."
+        },
+        {
+          "n": 148,
+          "name": "Keyword Research",
+          "status": "covered",
+          "match": "persona:seo_specialist (elidia_cli/personas/builtin/marketing.py)",
+          "note": "seo_specialist persona outputs keyword map with intent."
+        },
+        {
+          "n": 149,
+          "name": "Competitor SEO Analysis",
+          "status": "extend",
+          "match": "persona:seo_specialist (elidia_cli/personas/builtin/marketing.py)",
+          "note": "seo_specialist; no competitor-analysis workflow."
+        },
+        {
+          "n": 150,
+          "name": "Content Strategy",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py); persona:seo_specialist (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager content calendar + seo_specialist content briefs; no content-strategy skill."
+        },
+        {
+          "n": 151,
+          "name": "Content Writing",
+          "status": "extend",
+          "match": "persona:writer (elidia_cli/personas/builtin/creative.py)",
+          "note": "writer persona (prose/editing); no content-writing skill."
+        },
+        {
+          "n": 152,
+          "name": "Technical Writing",
+          "status": "extend",
+          "match": "skill:code-wiki (optional-skills/software-development/code-wiki/SKILL.md)",
+          "note": "code-wiki generates code wiki docs; no technical-writing skill."
+        },
+        {
+          "n": 153,
+          "name": "Copywriting",
+          "status": "extend",
+          "match": "persona:creative (elidia_cli/personas/builtin/creative.py)",
+          "note": "creative persona (concepts, copy, narrative); no copywriting skill."
+        },
+        {
+          "n": 154,
+          "name": "Social Media Management",
+          "status": "extend",
+          "match": "skill:xurl (skills/social-media/xurl/SKILL.md)",
+          "note": "xurl manages X/Twitter only; no multi-platform social skill."
+        },
+        {
+          "n": 155,
+          "name": "Social Media Strategy",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager channels; no social-strategy skill."
+        },
+        {
+          "n": 156,
+          "name": "Brand Management",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager (brand guidelines, brand work); no brand skill."
+        },
+        {
+          "n": 157,
+          "name": "Reputation Management",
+          "status": "new",
+          "match": "",
+          "note": "No reputation-management skill."
+        },
+        {
+          "n": 158,
+          "name": "Conversion Rate Optimization",
+          "status": "new",
+          "match": "",
+          "note": "No CRO skill."
+        },
+        {
+          "n": 159,
+          "name": "Marketing Analytics",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager (metrics, analytics exports); no analytics skill."
+        },
+        {
+          "n": 160,
+          "name": "Campaign Performance Analysis",
+          "status": "extend",
+          "match": "persona:marketing_manager (elidia_cli/personas/builtin/marketing.py)",
+          "note": "marketing_manager; no campaign-analytics skill."
+        }
+      ]
+    },
+    {
+      "id": "D08",
+      "name": "Career, Education, Learning & Lifestyle",
+      "items": [
+        {
+          "n": 161,
+          "name": "Career Planning",
+          "status": "new",
+          "match": "",
+          "note": "No career-planning skill/persona."
+        },
+        {
+          "n": 162,
+          "name": "Resume Development",
+          "status": "new",
+          "match": "",
+          "note": "No resume skill."
+        },
+        {
+          "n": 163,
+          "name": "Interview Preparation",
+          "status": "new",
+          "match": "",
+          "note": "No interview-prep skill."
+        },
+        {
+          "n": 164,
+          "name": "Professional Development",
+          "status": "new",
+          "match": "",
+          "note": "No professional-development skill."
+        },
+        {
+          "n": 165,
+          "name": "Skill Gap Analysis",
+          "status": "new",
+          "match": "",
+          "note": "No skill-gap skill."
+        },
+        {
+          "n": 166,
+          "name": "Personalized Learning",
+          "status": "extend",
+          "match": "persona:student (elidia_cli/personas/builtin/education.py)",
+          "note": "student persona (Tutor: learning and revision); no personalized-learning skill."
+        },
+        {
+          "n": 167,
+          "name": "Curriculum Development",
+          "status": "new",
+          "match": "",
+          "note": "No curriculum skill."
+        },
+        {
+          "n": 168,
+          "name": "Educational Research",
+          "status": "new",
+          "match": "",
+          "note": "No educational-research skill."
+        },
+        {
+          "n": 169,
+          "name": "Technical Tutoring",
+          "status": "extend",
+          "match": "persona:student (elidia_cli/personas/builtin/education.py)",
+          "note": "student persona is a tutor; no technical-tutoring skill."
+        },
+        {
+          "n": 170,
+          "name": "Learning Path Creation",
+          "status": "extend",
+          "match": "persona:student (elidia_cli/personas/builtin/education.py)",
+          "note": "student persona outputs a revision plan; no learning-path skill."
+        },
+        {
+          "n": 171,
+          "name": "Productivity Optimization",
+          "status": "new",
+          "match": "",
+          "note": "No productivity skill."
+        },
+        {
+          "n": 172,
+          "name": "Time Management",
+          "status": "new",
+          "match": "",
+          "note": "No time-management skill."
+        },
+        {
+          "n": 173,
+          "name": "Personal Goal Management",
+          "status": "new",
+          "match": "",
+          "note": "No goal-management skill."
+        },
+        {
+          "n": 174,
+          "name": "Lifestyle Planning",
+          "status": "extend",
+          "match": "skill:fitness-nutrition (optional-skills/health/fitness-nutrition/SKILL.md)",
+          "note": "fitness-nutrition (gym/nutrition planner); not general lifestyle planning."
+        },
+        {
+          "n": 175,
+          "name": "Professional Communication",
+          "status": "new",
+          "match": "",
+          "note": "No professional-communication skill."
+        },
+        {
+          "n": 176,
+          "name": "Public Speaking",
+          "status": "new",
+          "match": "",
+          "note": "No public-speaking skill."
+        },
+        {
+          "n": 177,
+          "name": "Critical Thinking",
+          "status": "extend",
+          "match": "skill:one-three-one-rule (optional-skills/communication/one-three-one-rule/SKILL.md)",
+          "note": "one-three-one-rule is a technical decision framework; not critical thinking."
+        },
+        {
+          "n": 178,
+          "name": "Knowledge Management",
+          "status": "extend",
+          "match": "skill:obsidian (skills/note-taking/obsidian/SKILL.md); skill:qmd (optional-skills/research/qmd/SKILL.md); skill:siyuan (optional-skills/productivity/siyuan/SKILL.md); skill:llm-wiki (skills/research/llm-wiki/SKILL.md)",
+          "note": "Note/KB tools exist; no knowledge-management methodology skill."
+        }
+      ]
+    },
+    {
+      "id": "D09",
+      "name": "Software, Web & Mobile Development",
+      "items": [
+        {
+          "n": 179,
+          "name": "Software Architecture",
+          "status": "extend",
+          "match": "persona:engineering (elidia_cli/personas/builtin/technology.py); skill:architecture-diagram (skills/creative/architecture-diagram/SKILL.md)",
+          "note": "engineering persona (architecture trade-offs) + diagram skill; no architecture skill."
+        },
+        {
+          "n": 180,
+          "name": "Backend Development",
+          "status": "new",
+          "match": "",
+          "note": "No backend-development skill."
+        },
+        {
+          "n": 181,
+          "name": "Frontend Development",
+          "status": "extend",
+          "match": "skill:claude-design (skills/creative/claude-design/SKILL.md)",
+          "note": "claude-design makes one-off HTML artifacts; not frontend development."
+        },
+        {
+          "n": 182,
+          "name": "Full-Stack Development",
+          "status": "new",
+          "match": "",
+          "note": "No full-stack skill."
+        },
+        {
+          "n": 183,
+          "name": "Website Development",
+          "status": "new",
+          "match": "",
+          "note": "No website-development skill (here.now only publishes static sites)."
+        },
+        {
+          "n": 184,
+          "name": "Web Application Development",
+          "status": "new",
+          "match": "",
+          "note": "page-agent embeds an in-page agent, not web-app development."
+        },
+        {
+          "n": 185,
+          "name": "Mobile Application Development",
+          "status": "new",
+          "match": "",
+          "note": "No mobile-development skill."
+        },
+        {
+          "n": 186,
+          "name": "API Development",
+          "status": "extend",
+          "match": "skill:rest-graphql-debug (optional-skills/software-development/rest-graphql-debug/SKILL.md)",
+          "note": "rest-graphql-debug debugs APIs; no API-development skill."
+        },
+        {
+          "n": 187,
+          "name": "Database Architecture",
+          "status": "new",
+          "match": "",
+          "note": "No database-architecture skill."
+        },
+        {
+          "n": 188,
+          "name": "Database Optimization",
+          "status": "new",
+          "match": "",
+          "note": "No database-optimization skill."
+        },
+        {
+          "n": 189,
+          "name": "DevOps Engineering",
+          "status": "extend",
+          "match": "skill:docker-management (optional-skills/devops/docker-management/SKILL.md)",
+          "note": "docker-management covers containers only; no DevOps skill."
+        },
+        {
+          "n": 190,
+          "name": "Cloud Architecture",
+          "status": "extend",
+          "match": "skill:lambda-labs-gpu-cloud (optional-skills/mlops/lambda-labs/SKILL.md); skill:modal-serverless-gpu (optional-skills/mlops/modal/SKILL.md); skill:architecture-diagram (skills/creative/architecture-diagram/SKILL.md)",
+          "note": "GPU cloud skills + cloud diagrams; no cloud-architecture skill."
+        },
+        {
+          "n": 191,
+          "name": "CI/CD Engineering",
+          "status": "extend",
+          "match": "skill:github-pr-workflow (skills/github/github-pr-workflow/SKILL.md)",
+          "note": "github-pr-workflow includes CI/merge; no CI/CD skill."
+        },
+        {
+          "n": 192,
+          "name": "Software Testing",
+          "status": "extend",
+          "match": "skill:test-driven-development (skills/software-development/test-driven-development/SKILL.md); skill:dogfood (skills/dogfood/SKILL.md)",
+          "note": "TDD practice + exploratory QA; no software-testing skill."
+        },
+        {
+          "n": 193,
+          "name": "Quality Assurance",
+          "status": "extend",
+          "match": "skill:dogfood (skills/dogfood/SKILL.md)",
+          "note": "dogfood is exploratory QA of web apps; no QA skill."
+        },
+        {
+          "n": 194,
+          "name": "Code Review",
+          "status": "covered",
+          "match": "skill:github-code-review (skills/github/github-code-review/SKILL.md); skill:requesting-code-review (skills/software-development/requesting-code-review/SKILL.md)",
+          "note": "github-code-review (PR review) + requesting-code-review (pre-commit review)."
+        },
+        {
+          "n": 195,
+          "name": "Performance Optimization",
+          "status": "new",
+          "match": "",
+          "note": "Model-level perf skills exist (optimizing-attention-flash/tensorrt-llm); no app performance skill."
+        },
+        {
+          "n": 196,
+          "name": "Application Security",
+          "status": "extend",
+          "match": "skill:web-pentest (optional-skills/security/web-pentest/SKILL.md)",
+          "note": "web-pentest is pentesting, not secure application development."
+        },
+        {
+          "n": 197,
+          "name": "Distributed Systems Engineering",
+          "status": "new",
+          "match": "",
+          "note": "No distributed-systems skill."
+        },
+        {
+          "n": 198,
+          "name": "Microservices Architecture",
+          "status": "new",
+          "match": "",
+          "note": "No microservices skill."
+        },
+        {
+          "n": 199,
+          "name": "System Integration",
+          "status": "new",
+          "match": "",
+          "note": "No system-integration skill."
+        },
+        {
+          "n": 200,
+          "name": "Technical Documentation",
+          "status": "extend",
+          "match": "skill:code-wiki (optional-skills/software-development/code-wiki/SKILL.md)",
+          "note": "code-wiki generates wiki docs/Mermaid; no documentation skill."
+        }
+      ]
+    },
+    {
+      "id": "D10",
+      "name": "Artificial Intelligence & Machine Learning",
+      "items": [
+        {
+          "n": 201,
+          "name": "AI Architecture",
+          "status": "new",
+          "match": "",
+          "note": "No AI-architecture skill."
+        },
+        {
+          "n": 202,
+          "name": "Machine Learning Engineering",
+          "status": "extend",
+          "match": "skill:pytorch-lightning (optional-skills/mlops/pytorch-lightning/SKILL.md); skill:huggingface-accelerate (optional-skills/mlops/accelerate/SKILL.md); skill:weights-and-biases (skills/mlops/evaluation/weights-and-biases/SKILL.md)",
+          "note": "Training frameworks + experiment tracking; no ML-engineering skill."
+        },
+        {
+          "n": 203,
+          "name": "Deep Learning",
+          "status": "extend",
+          "match": "skill:pytorch-lightning (optional-skills/mlops/pytorch-lightning/SKILL.md); skill:pytorch-fsdp (optional-skills/mlops/pytorch-fsdp/SKILL.md)",
+          "note": "PyTorch frameworks; no deep-learning skill."
+        },
+        {
+          "n": 204,
+          "name": "LLM Application Development",
+          "status": "extend",
+          "match": "skill:dspy (skills/mlops/research/dspy/SKILL.md); skill:guidance (optional-skills/mlops/guidance/SKILL.md); skill:outlines (optional-skills/mlops/inference/outlines/SKILL.md); skill:instructor (optional-skills/mlops/instructor/SKILL.md)",
+          "note": "Prompt/structured-output libraries; no LLM-app-development skill."
+        },
+        {
+          "n": 205,
+          "name": "LLM Fine-Tuning",
+          "status": "covered",
+          "match": "skill:fine-tuning-with-trl (optional-skills/mlops/training/trl-fine-tuning/SKILL.md); skill:peft-fine-tuning (optional-skills/mlops/peft/SKILL.md); skill:unsloth (optional-skills/mlops/training/unsloth/SKILL.md); skill:axolotl (optional-skills/mlops/training/axolotl/SKILL.md)",
+          "note": "Four dedicated fine-tuning skills (TRL, PEFT/LoRA, Unsloth, Axolotl)."
+        },
+        {
+          "n": 206,
+          "name": "Model Training",
+          "status": "covered",
+          "match": "skill:pytorch-lightning (optional-skills/mlops/pytorch-lightning/SKILL.md); skill:huggingface-accelerate (optional-skills/mlops/accelerate/SKILL.md); skill:distributed-llm-pretraining-torchtitan (optional-skills/mlops/torchtitan/SKILL.md)",
+          "note": "Training frameworks covering single-node and distributed pretraining."
+        },
+        {
+          "n": 207,
+          "name": "Model Evaluation",
+          "status": "covered",
+          "match": "skill:evaluating-llms-harness (skills/mlops/evaluation/lm-evaluation-harness/SKILL.md)",
+          "note": "lm-eval-harness benchmarks LLMs (MMLU, GSM8K, ...)."
+        },
+        {
+          "n": 208,
+          "name": "Dataset Preparation",
+          "status": "covered",
+          "match": "skill:nemo-curator (optional-skills/mlops/nemo-curator/SKILL.md)",
+          "note": "GPU-accelerated data curation, dedup, quality filtering, PII redaction."
+        },
+        {
+          "n": 209,
+          "name": "Synthetic Data Generation",
+          "status": "new",
+          "match": "",
+          "note": "No synthetic-data skill (nemo-curator is curation)."
+        },
+        {
+          "n": 210,
+          "name": "Retrieval-Augmented Generation",
+          "status": "covered",
+          "match": "skill:aiutils-knowledge-base (skills/aiutils/aiutils-knowledge-base/SKILL.md)",
+          "note": "AiUtils RAG knowledge base for document retrieval."
+        },
+        {
+          "n": 211,
+          "name": "Vector Database Engineering",
+          "status": "covered",
+          "match": "skill:chroma (optional-skills/mlops/chroma/SKILL.md); skill:faiss (optional-skills/mlops/faiss/SKILL.md); skill:qdrant-vector-search (optional-skills/mlops/qdrant/SKILL.md); skill:pinecone (optional-skills/mlops/pinecone/SKILL.md)",
+          "note": "Four dedicated vector-database skills."
+        },
+        {
+          "n": 212,
+          "name": "Agent Development",
+          "status": "extend",
+          "match": "skill:elidia-agent (skills/autonomous-ai-agents/elidia-agent/SKILL.md)",
+          "note": "elidia-agent configures/extends Elidia Agent; no agent-development skill."
+        },
+        {
+          "n": 213,
+          "name": "Multi-Agent Orchestration",
+          "status": "covered",
+          "match": "skill:kanban-orchestrator (skills/devops/kanban-orchestrator/SKILL.md); skill:subagent-driven-development (skills/software-development/subagent-driven-development/SKILL.md)",
+          "note": "kanban-orchestrator decomposition/routing + subagent-driven-development."
+        },
+        {
+          "n": 214,
+          "name": "MCP Integration",
+          "status": "covered",
+          "match": "skill:native-mcp (skills/mcp/native-mcp/SKILL.md); skill:fastmcp (optional-skills/mcp/fastmcp/SKILL.md); skill:mcporter (optional-skills/mcp/mcporter/SKILL.md)",
+          "note": "native-mcp (client), fastmcp (server), mcporter (CLI)."
+        },
+        {
+          "n": 215,
+          "name": "AI Evaluation",
+          "status": "covered",
+          "match": "skill:evaluating-llms-harness (skills/mlops/evaluation/lm-evaluation-harness/SKILL.md)",
+          "note": "LLM benchmark evaluation."
+        },
+        {
+          "n": 216,
+          "name": "Prompt Engineering",
+          "status": "extend",
+          "match": "skill:dspy (skills/mlops/research/dspy/SKILL.md); skill:guidance (optional-skills/mlops/guidance/SKILL.md); skill:outlines (optional-skills/mlops/inference/outlines/SKILL.md); skill:instructor (optional-skills/mlops/instructor/SKILL.md)",
+          "note": "Prompt optimisation/constrained generation libraries; no prompt-engineering skill."
+        },
+        {
+          "n": 217,
+          "name": "Model Optimization",
+          "status": "extend",
+          "match": "skill:optimizing-attention-flash (optional-skills/mlops/flash-attention/SKILL.md); skill:tensorrt-llm (optional-skills/mlops/tensorrt-llm/SKILL.md); skill:serving-llms-vllm (skills/mlops/inference/vllm/SKILL.md)",
+          "note": "Model-level optimisation skills; no general model-optimisation skill."
+        },
+        {
+          "n": 218,
+          "name": "Quantization",
+          "status": "extend",
+          "match": "skill:tensorrt-llm (optional-skills/mlops/tensorrt-llm/SKILL.md); skill:serving-llms-vllm (skills/mlops/inference/vllm/SKILL.md); skill:llama-cpp (skills/mlops/inference/llama-cpp/SKILL.md)",
+          "note": "Quantization is a feature inside serving skills; no dedicated quantization skill."
+        },
+        {
+          "n": 219,
+          "name": "Model Deployment",
+          "status": "covered",
+          "match": "skill:serving-llms-vllm (skills/mlops/inference/vllm/SKILL.md); skill:tensorrt-llm (optional-skills/mlops/tensorrt-llm/SKILL.md); skill:modal-serverless-gpu (optional-skills/mlops/modal/SKILL.md)",
+          "note": "vLLM serving, TensorRT production deployment, Modal serverless deployment."
+        },
+        {
+          "n": 220,
+          "name": "AI Security",
+          "status": "extend",
+          "match": "skill:godmode (skills/red-teaming/godmode/SKILL.md); skill:web-pentest (optional-skills/security/web-pentest/SKILL.md)",
+          "note": "godmode (jailbreak) + web-pentest; no AI-security skill."
+        },
+        {
+          "n": 221,
+          "name": "AI Red Teaming",
+          "status": "covered",
+          "match": "skill:godmode (skills/red-teaming/godmode/SKILL.md)",
+          "note": "Jailbreak LLMs: Parseltongue, GODMODE, ULTRAPLINIAN."
+        },
+        {
+          "n": 222,
+          "name": "Computer Vision",
+          "status": "covered",
+          "match": "skill:clip (optional-skills/mlops/clip/SKILL.md); skill:llava (optional-skills/mlops/llava/SKILL.md); skill:segment-anything-model (skills/mlops/models/segment-anything/SKILL.md)",
+          "note": "CLIP, LLaVA, SAM."
+        },
+        {
+          "n": 223,
+          "name": "Natural Language Processing",
+          "status": "extend",
+          "match": "skill:huggingface-tokenizers (optional-skills/mlops/huggingface-tokenizers/SKILL.md)",
+          "note": "Tokenizers only; no NLP skill."
+        },
+        {
+          "n": 224,
+          "name": "Speech AI",
+          "status": "covered",
+          "match": "skill:whisper (optional-skills/mlops/whisper/SKILL.md)",
+          "note": "Whisper speech recognition/translation, 99 languages."
+        },
+        {
+          "n": 225,
+          "name": "Multimodal AI",
+          "status": "covered",
+          "match": "skill:clip (optional-skills/mlops/clip/SKILL.md); skill:llava (optional-skills/mlops/llava/SKILL.md); skill:whisper (optional-skills/mlops/whisper/SKILL.md)",
+          "note": "Vision-language + speech models."
+        }
+      ]
+    },
+    {
+      "id": "D11",
+      "name": "AutoCAD, CAD & Industrial Design",
+      "items": [
+        {
+          "n": 226,
+          "name": "AutoCAD Drafting",
+          "status": "new",
+          "match": "",
+          "note": "No CAD skill."
+        },
+        {
+          "n": 227,
+          "name": "2D CAD Design",
+          "status": "new",
+          "match": "",
+          "note": "No 2D CAD skill."
+        },
+        {
+          "n": 228,
+          "name": "3D CAD Modeling",
+          "status": "extend",
+          "match": "skill:blender-mcp (optional-skills/creative/blender-mcp/SKILL.md)",
+          "note": "blender-mcp is 3D DCC (Blender), not CAD."
+        },
+        {
+          "n": 229,
+          "name": "Mechanical Design",
+          "status": "new",
+          "match": "",
+          "note": "No mechanical-design skill."
+        },
+        {
+          "n": 230,
+          "name": "Product Design",
+          "status": "new",
+          "match": "",
+          "note": "No product-design skill."
+        },
+        {
+          "n": 231,
+          "name": "Industrial Design",
+          "status": "new",
+          "match": "",
+          "note": "No industrial-design skill."
+        },
+        {
+          "n": 232,
+          "name": "Architectural Drafting",
+          "status": "new",
+          "match": "",
+          "note": "No architectural-drafting skill."
+        },
+        {
+          "n": 233,
+          "name": "Engineering Drawing",
+          "status": "new",
+          "match": "",
+          "note": "No engineering-drawing skill."
+        },
+        {
+          "n": 234,
+          "name": "Parametric Modeling",
+          "status": "new",
+          "match": "",
+          "note": "No parametric-modeling skill."
+        },
+        {
+          "n": 235,
+          "name": "Design for Manufacturing",
+          "status": "new",
+          "match": "",
+          "note": "No DFM skill."
+        },
+        {
+          "n": 236,
+          "name": "3D Printing Design",
+          "status": "new",
+          "match": "",
+          "note": "No 3D-printing skill."
+        },
+        {
+          "n": 237,
+          "name": "Structural Design Research",
+          "status": "new",
+          "match": "",
+          "note": "No structural-design skill."
+        },
+        {
+          "n": 238,
+          "name": "CAD Automation",
+          "status": "new",
+          "match": "",
+          "note": "No CAD-automation skill."
+        },
+        {
+          "n": 239,
+          "name": "Technical Drawing Documentation",
+          "status": "extend",
+          "match": "skill:concept-diagrams (optional-skills/creative/concept-diagrams/SKILL.md)",
+          "note": "concept-diagrams renders SVG diagrams; not engineering drawings."
+        }
+      ]
+    },
+    {
+      "id": "D12",
+      "name": "Game Development, Unity & Unreal Engine",
+      "items": [
+        {
+          "n": 240,
+          "name": "Game Design",
+          "status": "new",
+          "match": "",
+          "note": "No game-design skill/persona."
+        },
+        {
+          "n": 241,
+          "name": "Game Mechanics Design",
+          "status": "new",
+          "match": "",
+          "note": "No game-mechanics skill."
+        },
+        {
+          "n": 242,
+          "name": "Game Development",
+          "status": "extend",
+          "match": "skill:p5js (skills/creative/p5js/SKILL.md)",
+          "note": "p5js makes interactive browser sketches/3D; not game development."
+        },
+        {
+          "n": 243,
+          "name": "Unity Development",
+          "status": "new",
+          "match": "",
+          "note": "No Unity skill."
+        },
+        {
+          "n": 244,
+          "name": "Unreal Engine Development",
+          "status": "new",
+          "match": "",
+          "note": "No Unreal skill."
+        },
+        {
+          "n": 245,
+          "name": "C# Game Programming",
+          "status": "new",
+          "match": "",
+          "note": "No C# skill."
+        },
+        {
+          "n": 246,
+          "name": "C++ Game Programming",
+          "status": "new",
+          "match": "",
+          "note": "No C++ skill."
+        },
+        {
+          "n": 247,
+          "name": "Gameplay Programming",
+          "status": "new",
+          "match": "",
+          "note": "No gameplay-programming skill."
+        },
+        {
+          "n": 248,
+          "name": "Game AI",
+          "status": "new",
+          "match": "",
+          "note": "No game-AI skill."
+        },
+        {
+          "n": 249,
+          "name": "Character Design",
+          "status": "new",
+          "match": "",
+          "note": "pixel-art is a style, not character design."
+        },
+        {
+          "n": 250,
+          "name": "Environment Design",
+          "status": "new",
+          "match": "",
+          "note": "No environment-design skill."
+        },
+        {
+          "n": 251,
+          "name": "Level Design",
+          "status": "new",
+          "match": "",
+          "note": "No level-design skill."
+        },
+        {
+          "n": 252,
+          "name": "Game Physics",
+          "status": "new",
+          "match": "",
+          "note": "No game-physics skill."
+        },
+        {
+          "n": 253,
+          "name": "Shader Development",
+          "status": "extend",
+          "match": "skill:p5js (skills/creative/p5js/SKILL.md); skill:touchdesigner-mcp (skills/creative/touchdesigner-mcp/SKILL.md)",
+          "note": "p5js shaders + TouchDesigner visuals; no shader-development skill."
+        },
+        {
+          "n": 254,
+          "name": "Multiplayer Architecture",
+          "status": "new",
+          "match": "",
+          "note": "No multiplayer skill."
+        },
+        {
+          "n": 255,
+          "name": "Game Optimization",
+          "status": "new",
+          "match": "",
+          "note": "No game-optimization skill."
+        },
+        {
+          "n": 256,
+          "name": "Game Testing",
+          "status": "new",
+          "match": "",
+          "note": "pokemon-player is a single game bot; no game-testing skill."
+        },
+        {
+          "n": 257,
+          "name": "Game Publishing",
+          "status": "new",
+          "match": "",
+          "note": "No game-publishing skill."
+        }
+      ]
+    },
+    {
+      "id": "D13",
+      "name": "Electronics, Embedded Systems & Robotics",
+      "items": [
+        {
+          "n": 258,
+          "name": "Electronic Circuit Design",
+          "status": "new",
+          "match": "",
+          "note": "No electronics skill."
+        },
+        {
+          "n": 259,
+          "name": "PCB Design",
+          "status": "new",
+          "match": "",
+          "note": "No PCB skill."
+        },
+        {
+          "n": 260,
+          "name": "Schematic Design",
+          "status": "new",
+          "match": "",
+          "note": "No schematic skill."
+        },
+        {
+          "n": 261,
+          "name": "Embedded Systems",
+          "status": "new",
+          "match": "",
+          "note": "No embedded-systems skill."
+        },
+        {
+          "n": 262,
+          "name": "Firmware Development",
+          "status": "new",
+          "match": "",
+          "note": "No firmware skill."
+        },
+        {
+          "n": 263,
+          "name": "Microcontroller Programming",
+          "status": "new",
+          "match": "",
+          "note": "No microcontroller skill."
+        },
+        {
+          "n": 264,
+          "name": "IoT Development",
+          "status": "new",
+          "match": "",
+          "note": "openhue controls Hue lights only; no IoT development."
+        },
+        {
+          "n": 265,
+          "name": "Robotics Engineering",
+          "status": "new",
+          "match": "",
+          "note": "No robotics skill."
+        },
+        {
+          "n": 266,
+          "name": "Robot Motion Planning",
+          "status": "new",
+          "match": "",
+          "note": "No motion-planning skill."
+        },
+        {
+          "n": 267,
+          "name": "Control Systems",
+          "status": "new",
+          "match": "",
+          "note": "No control-systems skill."
+        },
+        {
+          "n": 268,
+          "name": "Sensor Integration",
+          "status": "new",
+          "match": "",
+          "note": "No sensor-integration skill."
+        },
+        {
+          "n": 269,
+          "name": "Hardware Prototyping",
+          "status": "new",
+          "match": "",
+          "note": "No hardware-prototyping skill."
+        },
+        {
+          "n": 270,
+          "name": "Digital Electronics",
+          "status": "new",
+          "match": "",
+          "note": "No digital-electronics skill."
+        },
+        {
+          "n": 271,
+          "name": "Analog Electronics",
+          "status": "new",
+          "match": "",
+          "note": "No analog-electronics skill."
+        },
+        {
+          "n": 272,
+          "name": "FPGA Research",
+          "status": "new",
+          "match": "",
+          "note": "No FPGA skill."
+        },
+        {
+          "n": 273,
+          "name": "Hardware Testing",
+          "status": "new",
+          "match": "",
+          "note": "No hardware-testing skill."
+        },
+        {
+          "n": 274,
+          "name": "Electronic Simulation",
+          "status": "new",
+          "match": "",
+          "note": "No simulation skill."
+        },
+        {
+          "n": 275,
+          "name": "Industrial Automation",
+          "status": "new",
+          "match": "",
+          "note": "No industrial-automation skill."
+        }
+      ]
+    },
+    {
+      "id": "D14",
+      "name": "Accounting, Finance & Taxation",
+      "items": [
+        {
+          "n": 276,
+          "name": "Financial Accounting",
+          "status": "extend",
+          "match": "skill:3-statement-model (optional-skills/finance/3-statement-model/SKILL.md); persona:accountant (elidia_cli/personas/builtin/finance.py)",
+          "note": "3-statement model + accountant persona; no financial-accounting skill."
+        },
+        {
+          "n": 277,
+          "name": "Management Accounting",
+          "status": "new",
+          "match": "",
+          "note": "No management-accounting skill."
+        },
+        {
+          "n": 278,
+          "name": "Bookkeeping",
+          "status": "covered",
+          "match": "persona:accountant (elidia_cli/personas/builtin/finance.py)",
+          "note": "accountant persona: Bookkeeping, reconciliation, Tally and Excel — audit-ready."
+        },
+        {
+          "n": 279,
+          "name": "Financial Statement Analysis",
+          "status": "extend",
+          "match": "skill:3-statement-model (optional-skills/finance/3-statement-model/SKILL.md); skill:comps-analysis (optional-skills/finance/comps-analysis/SKILL.md)",
+          "note": "Statement building + comps multiples; no statement-analysis skill."
+        },
+        {
+          "n": 280,
+          "name": "Budgeting",
+          "status": "new",
+          "match": "",
+          "note": "No budgeting skill."
+        },
+        {
+          "n": 281,
+          "name": "Financial Forecasting",
+          "status": "extend",
+          "match": "skill:dcf-model (optional-skills/finance/dcf-model/SKILL.md); skill:3-statement-model (optional-skills/finance/3-statement-model/SKILL.md)",
+          "note": "DCF/3-statement projections; no forecasting skill."
+        },
+        {
+          "n": 282,
+          "name": "Cost Accounting",
+          "status": "new",
+          "match": "",
+          "note": "No cost-accounting skill."
+        },
+        {
+          "n": 283,
+          "name": "Tax Research",
+          "status": "extend",
+          "match": "persona:accountant (elidia_cli/personas/builtin/finance.py)",
+          "note": "accountant persona is jurisdiction-aware on tax; no tax-research skill."
+        },
+        {
+          "n": 284,
+          "name": "GST Compliance Research",
+          "status": "extend",
+          "match": "persona:accountant (elidia_cli/personas/builtin/finance.py)",
+          "note": "accountant persona is jurisdiction-aware; no GST-specific sources."
+        },
+        {
+          "n": 285,
+          "name": "Payroll Management",
+          "status": "new",
+          "match": "",
+          "note": "No payroll skill."
+        },
+        {
+          "n": 286,
+          "name": "Financial Auditing Support",
+          "status": "extend",
+          "match": "persona:accountant (elidia_cli/personas/builtin/finance.py); skill:excel-author (optional-skills/finance/excel-author/SKILL.md)",
+          "note": "audit-ready outputs; no auditing skill."
+        },
+        {
+          "n": 287,
+          "name": "Financial Modeling",
+          "status": "covered",
+          "match": "skill:3-statement-model (optional-skills/finance/3-statement-model/SKILL.md); skill:dcf-model (optional-skills/finance/dcf-model/SKILL.md); skill:lbo-model (optional-skills/finance/lbo-model/SKILL.md); skill:merger-model (optional-skills/finance/merger-model/SKILL.md); skill:comps-analysis (optional-skills/finance/comps-analysis/SKILL.md)",
+          "note": "Five dedicated financial-model skills."
+        },
+        {
+          "n": 288,
+          "name": "Cash Flow Analysis",
+          "status": "extend",
+          "match": "skill:3-statement-model (optional-skills/finance/3-statement-model/SKILL.md); skill:dcf-model (optional-skills/finance/dcf-model/SKILL.md)",
+          "note": "Cash-flow statement + FCF build; no cash-flow analysis skill."
+        },
+        {
+          "n": 289,
+          "name": "Financial Risk Analysis",
+          "status": "extend",
+          "match": "persona:trader (elidia_cli/personas/builtin/finance.py)",
+          "note": "trader persona (risk/asymmetry); no financial-risk skill."
+        },
+        {
+          "n": 290,
+          "name": "Corporate Finance",
+          "status": "extend",
+          "match": "skill:dcf-model (optional-skills/finance/dcf-model/SKILL.md); skill:merger-model (optional-skills/finance/merger-model/SKILL.md); skill:lbo-model (optional-skills/finance/lbo-model/SKILL.md)",
+          "note": "Valuation/M&A models; no corporate-finance skill."
+        }
+      ]
+    },
+    {
+      "id": "D15",
+      "name": "Astronomy, Astrophysics & Space Science",
+      "items": [
+        {
+          "n": 291,
+          "name": "Astronomy Research",
+          "status": "new",
+          "match": "",
+          "note": "No astronomy skill."
+        },
+        {
+          "n": 292,
+          "name": "Astrophysics Research",
+          "status": "new",
+          "match": "",
+          "note": "No astrophysics skill."
+        },
+        {
+          "n": 293,
+          "name": "Celestial Mechanics",
+          "status": "new",
+          "match": "",
+          "note": "No celestial-mechanics skill."
+        },
+        {
+          "n": 294,
+          "name": "Orbital Mechanics",
+          "status": "new",
+          "match": "",
+          "note": "No orbital-mechanics skill."
+        },
+        {
+          "n": 295,
+          "name": "Cosmology Research",
+          "status": "new",
+          "match": "",
+          "note": "No cosmology skill."
+        },
+        {
+          "n": 296,
+          "name": "Planetary Science",
+          "status": "new",
+          "match": "",
+          "note": "No planetary-science skill."
+        },
+        {
+          "n": 297,
+          "name": "Stellar Evolution Research",
+          "status": "new",
+          "match": "",
+          "note": "No stellar-evolution skill."
+        },
+        {
+          "n": 298,
+          "name": "Exoplanet Research",
+          "status": "new",
+          "match": "",
+          "note": "No exoplanet skill."
+        },
+        {
+          "n": 299,
+          "name": "Space Mission Research",
+          "status": "new",
+          "match": "",
+          "note": "No space-mission skill."
+        },
+        {
+          "n": 300,
+          "name": "Astronomical Data Analysis",
+          "status": "new",
+          "match": "",
+          "note": "No astronomical-data skill."
+        },
+        {
+          "n": 301,
+          "name": "Telescope Data Interpretation",
+          "status": "new",
+          "match": "",
+          "note": "No telescope-data skill."
+        },
+        {
+          "n": 302,
+          "name": "Astrophotography",
+          "status": "new",
+          "match": "",
+          "note": "No astrophotography skill."
+        },
+        {
+          "n": 303,
+          "name": "Space Technology Research",
+          "status": "new",
+          "match": "",
+          "note": "No space-technology skill."
+        }
+      ]
+    },
+    {
+      "id": "D16",
+      "name": "Astrology & Historical Systems",
+      "items": [
+        {
+          "n": 304,
+          "name": "Vedic Astrology",
+          "status": "new",
+          "match": "",
+          "note": "No astrology skill (domain absent from repo)."
+        },
+        {
+          "n": 305,
+          "name": "Western Astrology",
+          "status": "new",
+          "match": "",
+          "note": "No astrology skill."
+        },
+        {
+          "n": 306,
+          "name": "Birth Chart Interpretation",
+          "status": "new",
+          "match": "",
+          "note": "No birth-chart skill."
+        },
+        {
+          "n": 307,
+          "name": "Planetary Position Calculation",
+          "status": "new",
+          "match": "",
+          "note": "No planetary-position skill."
+        },
+        {
+          "n": 308,
+          "name": "Astrological Compatibility Analysis",
+          "status": "new",
+          "match": "",
+          "note": "No astrology skill."
+        },
+        {
+          "n": 309,
+          "name": "Historical Astrology Research",
+          "status": "new",
+          "match": "",
+          "note": "No astrology skill."
+        },
+        {
+          "n": 310,
+          "name": "Comparative Astrology",
+          "status": "new",
+          "match": "",
+          "note": "No astrology skill."
+        },
+        {
+          "n": 311,
+          "name": "Astrological Text Research",
+          "status": "new",
+          "match": "",
+          "note": "No astrology skill."
+        }
+      ]
+    },
+    {
+      "id": "D17",
+      "name": "Operating Systems, Desktop & Application Automation",
+      "items": [
+        {
+          "n": 312,
+          "name": "Windows Administration",
+          "status": "new",
+          "match": "",
+          "note": "No Windows skill."
+        },
+        {
+          "n": 313,
+          "name": "Linux Administration",
+          "status": "new",
+          "match": "",
+          "note": "Only elidia-s6-container-supervision (Elidia Docker image); no Linux admin skill."
+        },
+        {
+          "n": 314,
+          "name": "macOS Administration",
+          "status": "extend",
+          "match": "skill:macos-computer-use (skills/apple/macos-computer-use/SKILL.md)",
+          "note": "macos-computer-use drives the desktop; not system administration."
+        },
+        {
+          "n": 315,
+          "name": "Operating System Troubleshooting",
+          "status": "new",
+          "match": "",
+          "note": "systematic-debugging is for code, not OS."
+        },
+        {
+          "n": 316,
+          "name": "PowerShell Automation",
+          "status": "new",
+          "match": "",
+          "note": "No PowerShell skill."
+        },
+        {
+          "n": 317,
+          "name": "Bash Automation",
+          "status": "new",
+          "match": "",
+          "note": "No Bash skill."
+        },
+        {
+          "n": 318,
+          "name": "Desktop Application Automation",
+          "status": "extend",
+          "match": "skill:macos-computer-use (skills/apple/macos-computer-use/SKILL.md)",
+          "note": "macOS desktop only; no cross-platform desktop automation."
+        },
+        {
+          "n": 319,
+          "name": "GUI Interaction",
+          "status": "extend",
+          "match": "skill:macos-computer-use (skills/apple/macos-computer-use/SKILL.md)",
+          "note": "macOS GUI only."
+        },
+        {
+          "n": 320,
+          "name": "File System Management",
+          "status": "new",
+          "match": "",
+          "note": "No file-system skill."
+        },
+        {
+          "n": 321,
+          "name": "System Performance Optimization",
+          "status": "new",
+          "match": "",
+          "note": "No system-performance skill."
+        },
+        {
+          "n": 322,
+          "name": "Software Installation",
+          "status": "new",
+          "match": "",
+          "note": "No installation skill."
+        },
+        {
+          "n": 323,
+          "name": "Application Configuration",
+          "status": "new",
+          "match": "",
+          "note": "No app-configuration skill."
+        },
+        {
+          "n": 324,
+          "name": "System Diagnostics",
+          "status": "new",
+          "match": "",
+          "note": "No system-diagnostics skill."
+        },
+        {
+          "n": 325,
+          "name": "Network Configuration",
+          "status": "new",
+          "match": "",
+          "note": "pinggy-tunnel is SSH tunnelling only."
+        },
+        {
+          "n": 326,
+          "name": "Virtual Machine Management",
+          "status": "new",
+          "match": "",
+          "note": "No VM skill."
+        },
+        {
+          "n": 327,
+          "name": "Container Management",
+          "status": "covered",
+          "match": "skill:docker-management (optional-skills/devops/docker-management/SKILL.md)",
+          "note": "Manage Docker containers, images, volumes, networks, Compose stacks."
+        },
+        {
+          "n": 328,
+          "name": "Remote System Administration",
+          "status": "extend",
+          "match": "skill:pinggy-tunnel (optional-skills/devops/pinggy-tunnel/SKILL.md)",
+          "note": "SSH tunnels only; no remote-admin skill."
+        },
+        {
+          "n": 329,
+          "name": "Log Analysis",
+          "status": "new",
+          "match": "",
+          "note": "No log-analysis skill."
+        },
+        {
+          "n": 330,
+          "name": "Endpoint Security Management",
+          "status": "new",
+          "match": "",
+          "note": "1password is secrets management, not endpoint security."
+        }
+      ]
+    },
+    {
+      "id": "D18",
+      "name": "Advanced Reasoning, Research & Self-Reliance",
+      "items": [
+        {
+          "n": 331,
+          "name": "Advanced Analytical Reasoning",
+          "status": "extend",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "deep-research investigates; no analytical-reasoning skill."
+        },
+        {
+          "n": 332,
+          "name": "Multi-Step Problem Solving",
+          "status": "extend",
+          "match": "skill:plan (skills/software-development/plan/SKILL.md); skill:writing-plans (skills/software-development/writing-plans/SKILL.md)",
+          "note": "Planning skills; no multi-step problem-solving skill."
+        },
+        {
+          "n": 333,
+          "name": "Hypothesis Generation",
+          "status": "extend",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "deep-research decomposes questions; no hypothesis-generation skill."
+        },
+        {
+          "n": 334,
+          "name": "Hypothesis Testing",
+          "status": "extend",
+          "match": "skill:spike (skills/software-development/spike/SKILL.md)",
+          "note": "spike validates an idea experimentally; no hypothesis-testing skill."
+        },
+        {
+          "n": 335,
+          "name": "Scientific Method Application",
+          "status": "extend",
+          "match": "skill:research-paper-writing (skills/research/research-paper-writing/SKILL.md); skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "Research writing + investigation; no scientific-method skill."
+        },
+        {
+          "n": 336,
+          "name": "Independent Research",
+          "status": "covered",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "Multi-round autonomous investigation with cited report."
+        },
+        {
+          "n": 337,
+          "name": "Deep Research",
+          "status": "covered",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "deep-research is the named skill."
+        },
+        {
+          "n": 338,
+          "name": "Evidence Evaluation",
+          "status": "extend",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md); skill:aiutils-medical-research (skills/aiutils/aiutils-medical-research/SKILL.md)",
+          "note": "evidence gathering + medical evidence discipline; no grading skill."
+        },
+        {
+          "n": 339,
+          "name": "Source Verification",
+          "status": "extend",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md); skill:osint-investigation (optional-skills/research/osint-investigation/SKILL.md)",
+          "note": "cited reports + evidence chains; no source-verification skill."
+        },
+        {
+          "n": 340,
+          "name": "Contradiction Detection",
+          "status": "new",
+          "match": "",
+          "note": "No contradiction-detection skill."
+        },
+        {
+          "n": 341,
+          "name": "Root Cause Analysis",
+          "status": "covered",
+          "match": "skill:systematic-debugging (skills/software-development/systematic-debugging/SKILL.md)",
+          "note": "4-phase root cause debugging."
+        },
+        {
+          "n": 342,
+          "name": "First-Principles Reasoning",
+          "status": "new",
+          "match": "",
+          "note": "No first-principles skill."
+        },
+        {
+          "n": 343,
+          "name": "Decision Analysis",
+          "status": "covered",
+          "match": "skill:one-three-one-rule (optional-skills/communication/one-three-one-rule/SKILL.md)",
+          "note": "Structured decision framework: problem, three options, recommendation."
+        },
+        {
+          "n": 344,
+          "name": "Scenario Analysis",
+          "status": "extend",
+          "match": "skill:one-three-one-rule (optional-skills/communication/one-three-one-rule/SKILL.md); skill:dcf-model (optional-skills/finance/dcf-model/SKILL.md)",
+          "note": "Trade-off options + Bear/Base/Bull scenarios; no scenario-analysis skill."
+        },
+        {
+          "n": 345,
+          "name": "Risk-Based Reasoning",
+          "status": "new",
+          "match": "",
+          "note": "No risk-based-reasoning skill."
+        },
+        {
+          "n": 346,
+          "name": "Self-Questioning",
+          "status": "new",
+          "match": "",
+          "note": "No self-questioning skill."
+        },
+        {
+          "n": 347,
+          "name": "Self-Reflection",
+          "status": "new",
+          "match": "",
+          "note": "No self-reflection skill."
+        },
+        {
+          "n": 348,
+          "name": "Self-Evaluation",
+          "status": "new",
+          "match": "",
+          "note": "No self-evaluation skill."
+        },
+        {
+          "n": 349,
+          "name": "Answer Verification",
+          "status": "new",
+          "match": "",
+          "note": "No answer-verification skill."
+        },
+        {
+          "n": 350,
+          "name": "Uncertainty Assessment",
+          "status": "new",
+          "match": "",
+          "note": "No uncertainty-assessment skill."
+        },
+        {
+          "n": 351,
+          "name": "Knowledge Gap Identification",
+          "status": "extend",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "deep-research notices gaps; no gap-identification skill."
+        },
+        {
+          "n": 352,
+          "name": "Research Planning",
+          "status": "extend",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md); skill:writing-plans (skills/software-development/writing-plans/SKILL.md)",
+          "note": "decompose + plan; no research-planning skill."
+        },
+        {
+          "n": 353,
+          "name": "Iterative Improvement",
+          "status": "extend",
+          "match": "skill:darwinian-evolver (optional-skills/research/darwinian-evolver/SKILL.md)",
+          "note": "Prompt/code evolution loop; no iterative-improvement skill."
+        },
+        {
+          "n": 354,
+          "name": "Autonomous Task Planning",
+          "status": "extend",
+          "match": "skill:plan (skills/software-development/plan/SKILL.md); skill:writing-plans (skills/software-development/writing-plans/SKILL.md); skill:kanban-orchestrator (skills/devops/kanban-orchestrator/SKILL.md)",
+          "note": "Planning/decomposition skills; no autonomous-planning skill."
+        },
+        {
+          "n": 355,
+          "name": "Execution Recovery",
+          "status": "new",
+          "match": "",
+          "note": "No execution-recovery skill."
+        },
+        {
+          "n": 356,
+          "name": "Failure Analysis",
+          "status": "extend",
+          "match": "skill:systematic-debugging (skills/software-development/systematic-debugging/SKILL.md)",
+          "note": "Debugging phases; no failure-analysis skill."
+        },
+        {
+          "n": 357,
+          "name": "Continuous Learning",
+          "status": "new",
+          "match": "",
+          "note": "No continuous-learning skill."
+        },
+        {
+          "n": 358,
+          "name": "Knowledge Synthesis",
+          "status": "extend",
+          "match": "skill:llm-wiki (skills/research/llm-wiki/SKILL.md); skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "KB building + research synthesis; no synthesis skill."
+        },
+        {
+          "n": 359,
+          "name": "Cross-Disciplinary Research",
+          "status": "extend",
+          "match": "skill:deep-research (skills/research/deep-research/SKILL.md)",
+          "note": "deep-research; no cross-disciplinary skill."
+        },
+        {
+          "n": 360,
+          "name": "Critical Review",
+          "status": "new",
+          "match": "",
+          "note": "Code-review skills exist; no critical-review reasoning skill."
+        }
+      ]
+    }
+  ]
+}

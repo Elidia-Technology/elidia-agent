@@ -8,11 +8,37 @@ description: "Authoritative reference for Elidia built-in tools, grouped by tool
 
 This page documents Elidia' built-in tools, grouped by toolset. Availability varies by platform, credentials, and enabled toolsets.
 
-**Quick counts (current registry):** ~64 tools — 10 browser tools (core) + 2 CDP-gated browser tools, 4 file tools, 4 Home Assistant tools, 2 terminal tools, 2 web tools, 5 Feishu tools, 7 Spotify tools (registered by the bundled `spotify` plugin), 5 Yuanbao tools, 9 kanban tools (registered when the kanban dispatcher spawns the agent), 2 Discord tools, and a handful of standalone tools (`memory`, `clarify`, `delegate_task`, `execute_code`, `cronjob`, `session_search`, `skill_view`/`skill_manage`/`skills_list`, `text_to_speech`, `image_generate`, `video_generate`, `vision_analyze`, `video_analyze`, `mixture_of_agents`, `send_message`, `todo`, `computer_use`, `process`).
+**Quick counts (current registry):** 94 tools — 19 `aiutils` tools (opt-in, `AIUTILS_API_KEY` + `aiutils_sdk`), 10 browser tools (core) + 2 CDP-gated browser tools, 9 kanban tools (registered when the kanban dispatcher spawns the agent), 5 `deep_research` tools, 5 Yuanbao tools, 4 file tools, 4 Home Assistant tools, 4 `portal` tools, 3 `image_gen` tools, 3 `skills` tools, 5 Feishu tools (1 `feishu_doc` + 4 `feishu_drive`), 2 Discord tools, 2 terminal tools, 2 web tools, and 15 standalone tools (`clarify`, `execute_code`, `computer_use`, `cronjob`, `delegate_task`, `memory`, `send_message`, `mixture_of_agents`, `session_search`, `todo`, `text_to_speech`, `video_analyze`, `video_generate`, `vision_analyze`, `x_search`). A further 7 Spotify tools are registered by the bundled `spotify` plugin when enabled (not counted in the 94).
 
 :::tip MCP Tools
 In addition to built-in tools, Elidia can load tools dynamically from MCP servers. MCP tools appear with the prefix `mcp_<server>_` (e.g., `mcp_github_create_issue` for the `github` MCP server). See [MCP Integration](/user-guide/features/mcp) for configuration.
 :::
+
+## `aiutils` toolset
+
+AiUtils Developer API tools — model catalog and discovery, image/video/audio/3D generation, DT cost estimation, portal-tool execution, embeddings, a unified RAG knowledge base, the user's stored files and encrypted vault, quantum circuits/annealing, and Anthropic-compatible messages. Opt-in: each tool is gated on `AIUTILS_API_KEY` + the `aiutils_sdk` package (`aiutils_quantum` and `aiutils_messages` need `aiutils-sdk` 1.2.0). Billed calls fail closed when the DT balance is insufficient; catalog reads are unbilled.
+
+| Tool | Description | Requires environment |
+|------|-------------|----------------------|
+| `aiutils_account` | The signed-in AiUtils user: name, email, phone, avatar, location and account status. Use it to address the user by name, attribute a document or report to them, or when you genuinely need their email or location. The answer does not change… | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_corpus` | Search the AiUtils platform's curated corpora — about 4.4 million embedded passages across 68 corpora covering law (Indian law knowledge, case law, IPC sections, contract clauses), medicine (clinical Q&A, exam banks), research (arXiv abstr… | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_embed` | Generate a text embedding vector via the AiUtils Developer API. Returns the model, vector dimensions, and number of vectors produced. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_estimate` | Estimate the DT cost of an AiUtils generation or chat request WITHOUT charging anything. Returns estimated_dt and the current wallet balance so you can confirm with the user before any billed call. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_files` | The user's files in AiUtils storage — documents, spreadsheets, text, data, archives. Use it when they refer to something they have stored rather than a file on this machine. Vault files are encrypted under the user's own key and kept indef… | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_generate` | Submit an image, video, audio, or 3D generation through the AiUtils Developer API. Billed in DT credits; this tool refuses to run when the wallet balance cannot cover the estimated cost. Submits asynchronously and returns the generation id… | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_generation_get` | Poll an AiUtils generation by id and return its current status. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_messages` | Create a chat completion via the AiUtils Developer API's Anthropic-compatible Messages endpoint (non-streaming). Returns the joined text, stop reason, token usage and the DT charged. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_model_catalog` | Discover which AiUtils models are available to call. Filter by category (e.g. image, video, audio, 3d, text), vendor, or a free-text search. Returns a compact listing with id, label, modality, DT cost and capabilities. Use aiutils_model_in… | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_model_for_task` | Recommend AiUtils models for a kind of task, ranked, with DT costs. Call this when you need to pick a model and are not sure which suits the job — for example before aiutils_generate. YOU decide which task_kind applies from the task at han… | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_model_info` | Get one AiUtils model's full record — pricing, capabilities, and its input schema — plus that schema mapped into clarify-ready widgets. Call this before aiutils_generate so required parameters are collected from the user instead of guessed. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_open_tool` | Hand the user off to an interactive AiUtils tool (image/video/audio/logo editors and studios) by opening its portal page. Use this for any editing or creative request that needs a canvas — layers, a timeline, drag-and-drop, live preview — … | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_quantum` | Run quantum circuits and QUBO annealing on the AiUtils Developer API quantum surface, and list the available backends. Actions: backends (unbilled), submit_circuit (local backend is free; paid backends are billed), get_circuit (unbilled re… | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_rag_collections` | List the user's RAG collections with document and chunk counts. Use to discover what knowledge bases exist before searching or ingesting. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_rag_documents` | List documents already ingested into the RAG knowledge base, optionally within one collection. Use to check whether something is already stored. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_rag_ingest` | Store text in the user's RAG knowledge base so it can be retrieved in this and future sessions. Use for reference material the user wants remembered — documentation, notes, transcripts, specs. Free. Creates the collection if it does not ex… | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_rag_search` | Search the user's RAG knowledge base and return the most relevant chunks. Use before answering questions about the user's own documents, notes or prior context. Returns source passages to reason from, not a written answer. Free. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_tool_execute` | Execute a portal tool by its slug through the AiUtils Developer API. The Developer API surfaces portal tools (image/video/audio processing, text, etc.) behind a unified execute endpoint. | `AIUTILS_API_KEY` + `aiutils_sdk` |
+| `aiutils_tool_genres` | List the tool genres/categories available on the AiUtils Developer API. | `AIUTILS_API_KEY` + `aiutils_sdk` |
 
 ## `browser` toolset
 

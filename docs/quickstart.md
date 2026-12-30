@@ -41,6 +41,8 @@ pip install elidia-agent-cli
 elidia postinstall     # optional: installs Node.js, browser, ripgrep, ffmpeg + runs setup
 ```
 
+> The `aiutils` toolset (AiUtils Developer API tools, including `aiutils_quantum` and `aiutils_messages`) needs the optional `aiutils` extra: `pip install elidia-agent-cli[aiutils]` (pins `aiutils-sdk==1.2.0`).
+
 PyPI releases track tagged versions (major/minor releases), not every commit on `master`. For bleeding-edge, use Option B.
 
 **Option B — git installer (tracks master branch):**

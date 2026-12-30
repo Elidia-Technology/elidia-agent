@@ -7,7 +7,7 @@ limitation. Where something could not be verified in this environment it is
 listed as such rather than assumed.
 
 - Branch: `build/bootstrap-unsigned`
-- Package version: **2.5.1** (see [Version and naming](#version-and-naming))
+- Package version: **3.0.0** (see [Version and naming](#version-and-naming))
 - Baseline commit for the upgrade: `4191163`
 
 ## Status legend
@@ -212,9 +212,9 @@ Commands run in this repository, with their results:
 ## Version and naming
 
 `pyproject.toml` is the single source of truth. All manifests now agree on
-**2.5.1**: root and workspace `package.json` files, `package-lock.json`, both
-Tauri `Cargo.toml` / `Cargo.lock` / `tauri.conf.json` pairs, and
-`acp_registry/agent.json`.
+**3.0.0**: root and workspace `package.json` files, `package-lock.json`, both
+Tauri `Cargo.toml` / `tauri.conf.json` pairs (plus
+`apps/mobile/src-tauri/Cargo.lock`), and `acp_registry/agent.json`.
 
 The product is presented as **Elidia Agent v3**. The installer, updater feed
 and application identity (`APP_NAME`, userData directory) stay on the stable
@@ -227,7 +227,7 @@ strand existing installations.
 ```bash
 git pull
 pip install -e .          # or the packaged installer
-elidia --version          # expect 2.5.1
+elidia --version          # expect 3.0.0
 ```
 
 No config migration is required. New keys are read with defaults; existing

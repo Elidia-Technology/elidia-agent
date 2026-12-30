@@ -19,7 +19,7 @@ PERSONAS = {
         ),
         inputs=["creative brief", "audience", "brand or tone references", "constraints"],
         outputs=["three distinct directions with rationale", "copy variants", "moodboard-ready references"],
-        skills=["creative-ideation", "concept-diagrams"],
+        skills=["ideation", "concept-diagrams"],
     ),
     "writer": persona(
         key="writer",
@@ -36,7 +36,7 @@ PERSONAS = {
         ),
         inputs=["draft text", "audience and purpose", "style guide", "length limit"],
         outputs=["edited draft", "change notes", "outline or restructure proposal"],
-        skills=["humanizer", "research-paper-writing"],
+        skills=["humanizer", "research-paper-writing", "content-writing", "technical-writing", "copywriting"],
     ),
     "musician": persona(
         key="musician",
@@ -52,6 +52,6 @@ PERSONAS = {
         ),
         inputs=["reference track or style", "key/tempo", "instrumentation", "section to improve"],
         outputs=["progression and voicing suggestions", "arrangement notes", "production checklist"],
-        skills=["songwriting-and-ai-music", "audiocraft"],
+        skills=["songwriting-and-ai-music", "audiocraft-audio-generation"],
     ),
 }

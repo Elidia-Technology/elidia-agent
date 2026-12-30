@@ -71,26 +71,54 @@ def test_module_defines_no_parallel_persona_prompts(rp):
 
 
 def test_every_persona_has_a_pack_entry_and_grounding_note(rp):
-    for name in rp.valid_persona_names():
-        assert name in rp.DOMAIN_PACKS, f"{name} has no resource-pack entry"
-        assert name in rp.PACK_NOTES, f"{name} has no grounding note"
+    from elidia_cli.personas import BUILTIN_PERSONALITIES
+
+    assert set(rp.DOMAIN_PACKS) == set(BUILTIN_PERSONALITIES)
+    assert set(rp.PACK_NOTES) == set(BUILTIN_PERSONALITIES), (
+        "every built-in persona needs a grounding note (PACK_NOTES must cover all of them)"
+    )
+    for name, note in rp.PACK_NOTES.items():
+        assert note.strip(), f"{name} has an empty grounding note"
 
 
 # ── discovery, not assertion ───────────────────────────────────────────
 
-def test_listed_pack_skills_actually_exist_on_disk(rp):
-    """Anything reported as available must be real."""
+def _write_skill(skills_root, name):
+    skill_dir = skills_root / "demo" / name
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (skill_dir / "SKILL.md").write_text(
+        f"---\nname: {name}\ndescription: {name}\n---\n\n# {name}\n",
+        encoding="utf-8",
+    )
+
+
+def test_listed_pack_skills_actually_exist_on_disk(rp, tmp_path, monkeypatch):
+    """Anything reported as available must be real, and availability must come
+    from the installed skill tree the skills tool scans — not the source repo."""
+    import tools.skills_tool as skills_tool
+
+    skills_root = tmp_path / "skills"
+    _write_skill(skills_root, "arxiv")
+    monkeypatch.setattr(skills_tool, "SKILLS_DIR", skills_root)
+    monkeypatch.setattr("agent.skill_utils.get_external_skills_dirs", lambda: [])
+
     payload = json.loads(rp.handle_research_personas({"action": "list"}))
+    available = {skill for entry in payload["personas"] for skill in entry["resource_pack"]}
+    assert available == {"arxiv"}, "pack resolution did not read the installed skill tree"
     for entry in payload["personas"]:
         for skill in entry["resource_pack"]:
             assert rp._skill_installed(skill), (
                 f"{entry['persona']} lists {skill!r} as available but it is not installed"
             )
 
+    legal = next(p for p in payload["personas"] if p["persona"] == "legal")
+    assert legal["resource_pack"] == []
+    assert set(legal["resource_pack_unavailable"]) == set(rp.DOMAIN_PACKS["legal"])
+
 
 def test_unavailable_pack_skills_are_reported_not_hidden(rp, monkeypatch):
     """A missing skill must surface, so a thin run is visible as thin."""
-    monkeypatch.setattr(rp, "_skill_installed", lambda name: False)
+    monkeypatch.setattr(rp, "_installed_skill_names", lambda: set())
     payload = json.loads(rp.handle_research_personas({"action": "list"}))
 
     legal = next(p for p in payload["personas"] if p["persona"] == "legal")
@@ -121,7 +149,7 @@ def test_resolve_returns_prompt_pack_and_announcement(rp):
 
 def test_announcement_is_always_produced(rp, monkeypatch):
     """The choice must never be silent, even with an empty resource pack."""
-    monkeypatch.setattr(rp, "_skill_installed", lambda name: False)
+    monkeypatch.setattr(rp, "_installed_skill_names", lambda: set())
     out = json.loads(rp.handle_research_personas(
         {"action": "resolve", "persona": "musician", "mode": "planning"}))
     assert out["announcement"]

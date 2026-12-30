@@ -343,11 +343,13 @@ TOOLSETS = {
         "description": (
             "AiUtils Developer API tools — model discovery, generation "
             "(image/video/audio/3D), cost estimation, portal-tool execution, "
-            "embeddings, a unified RAG knowledge base, and the user's stored "
-            "files including their encrypted vault. Opt-in; each tool is "
-            "gated on AIUTILS_API_KEY + "
-            "the aiutils_sdk package via check_fn. Billed calls fail closed "
-            "when the DT balance is insufficient; catalog reads are unbilled."
+            "embeddings, a unified RAG knowledge base, the user's stored files "
+            "including their encrypted vault, quantum circuits/annealing, and "
+            "Anthropic-compatible messages. Opt-in; each tool is gated on "
+            "AIUTILS_API_KEY + the aiutils_sdk package via check_fn (the "
+            "quantum/messages tools need aiutils-sdk 1.2.0). Billed calls fail "
+            "closed when the DT balance is insufficient; catalog reads are "
+            "unbilled."
         ),
         "tools": [
             "aiutils_model_catalog", "aiutils_model_info",
@@ -359,6 +361,8 @@ TOOLSETS = {
             "aiutils_files",
             "aiutils_corpus",
             "aiutils_account",
+            "aiutils_quantum",
+            "aiutils_messages",
         ],
         "includes": []
     },

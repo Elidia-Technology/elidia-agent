@@ -97,11 +97,41 @@ def check_aiutils_requirements() -> bool:
     return True
 
 
-def get_client(base_url: Optional[str] = None):
+def check_aiutils_quantum_requirements() -> bool:
+    """True when the API key is set and the SDK has the 1.2.0 quantum namespace.
+
+    Probes the submodule, not ``__version__``: the installed package can report
+    a version that does not match its files, and only the namespace proves the
+    feature is actually importable.
+    """
+    if not api_key():
+        return False
+    try:
+        from aiutils_sdk.quantum import Quantum  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def check_aiutils_messages_requirements() -> bool:
+    """True when the API key is set and the SDK has the 1.2.0 messages namespace."""
+    if not api_key():
+        return False
+    try:
+        from aiutils_sdk.messages import Messages  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def get_client(base_url: Optional[str] = None, timeout: Optional[float] = None):
     """Construct an AiUtils client from the environment.
 
     Raises a clear RuntimeError when the key or SDK is missing; callers should
     guard with :func:`check_aiutils_requirements` first.
+
+    ``timeout`` is an optional per-request timeout in seconds; omitted, the
+    SDK's own default (60s) applies.
     """
     key = api_key()
     if not key:
@@ -110,7 +140,11 @@ def get_client(base_url: Optional[str] = None):
             f"{', '.join(API_KEY_ENV_VARS)} to use the AiUtils tools."
         )
     sdk = _import_sdk()
-    return sdk.AiUtils(api_key=key, base_url=base_url or DEFAULT_BASE_URL)
+    return sdk.AiUtils(
+        api_key=key,
+        base_url=base_url or DEFAULT_BASE_URL,
+        **({"timeout": timeout} if timeout else {}),
+    )
 
 
 def check_credit_before_spend(

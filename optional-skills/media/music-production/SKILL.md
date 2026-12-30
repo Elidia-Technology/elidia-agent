@@ -1,0 +1,42 @@
+---
+name: music-production
+description: "Produce a track — DAW session setup, tracking, editing, sound selection and release prep."
+version: 1.0.0
+platforms: [linux, macos, windows]
+metadata:
+  elidia:
+    tags: [music, production, daw, recording]
+    related_skills: [mixing, mastering, music-arrangement, music-composition]
+    category: media
+    requires_toolsets: [terminal]
+---
+
+# Music Production
+
+A digital audio workstation (Ableton Live, Logic Pro, FL Studio, Pro Tools, Reaper or similar) and its plugins must be installed by the user for interactive work; the agent cannot verify that a desktop application or plugin is installed — confirm with the user before giving application-specific steps.
+
+## When to Use
+- Setting up a production session for a song or beat.
+- Tracking, comping and editing performances in a DAW.
+- Preparing stems and release files from a finished session.
+
+Not for: mixing decisions (use `mixing`) or final loudness and delivery (use `mastering`).
+
+## Procedure
+1. Confirm the project format, tempo, key, sample rate and bit depth, and the DAW the user has.
+2. Set up the session: tempo grid, count-in, headroom, track naming and a saved backup.
+3. Track or program parts: record with clean gain staging, keep takes organised and comp the best performances.
+4. Edit: tighten timing, remove noise and fix obvious errors non-destructively.
+5. Select and shape sounds: instruments, samples and automation that serve the arrangement.
+6. Export stems and a reference mix with consistent naming; keep the session file and all media.
+7. List what must be checked in the user's DAW — the agent cannot open it.
+
+## Pitfalls
+- Recording too hot and clipping, or leaving no headroom for mixing.
+- Making destructive edits that remove the ability to revise a take.
+- Assuming a DAW or plugin the user may not own; confirm before application-specific steps.
+
+## Verification
+- Session format, sample rate and bit depth match the stated project spec.
+- Stems are exported with consistent names and sum back to the reference mix.
+- The DAW and plugin availability has been confirmed with the user.

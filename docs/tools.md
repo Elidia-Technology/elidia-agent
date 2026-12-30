@@ -24,6 +24,7 @@ High-level categories:
 | **Memory & recall** | `memory`, `session_search` | Persistent memory and session search. |
 | **Automation & delivery** | `cronjob`, `send_message` | Scheduled tasks with create/list/update/pause/resume/run/remove actions, plus outbound messaging delivery. |
 | **Integrations** | `ha_*`, MCP server tools, `rl_*` | Home Assistant, MCP, RL training, and other integrations. |
+| **AiUtils Developer API** | `aiutils_*` (19 tools: catalog, generation, RAG, files/vault, quantum, messages) | Opt-in `aiutils` toolset gated on `AIUTILS_API_KEY` + `aiutils_sdk` — model discovery, image/video/audio/3D generation, DT cost estimation, portal-tool execution, embeddings, a unified RAG knowledge base, the user's stored files and vault, quantum circuits/annealing, and Anthropic-compatible messages. |
 
 For the authoritative code-derived registry, see [Built-in Tools Reference](https://aiutils.io/elidia/reference/tools-reference) and [Toolsets Reference](https://aiutils.io/elidia/reference/toolsets-reference).
 
@@ -44,7 +45,7 @@ elidia tools
 elidia tools
 ```
 
-Common toolsets include `web`, `search`, `terminal`, `file`, `browser`, `vision`, `image_gen`, `moa`, `skills`, `tts`, `todo`, `memory`, `session_search`, `cronjob`, `code_execution`, `delegation`, `clarify`, `homeassistant`, `messaging`, `spotify`, `discord`, `discord_admin`, `debugging`, `safe`, and `rl`.
+Common toolsets include `web`, `search`, `terminal`, `file`, `browser`, `vision`, `image_gen`, `moa`, `skills`, `tts`, `todo`, `memory`, `session_search`, `cronjob`, `code_execution`, `delegation`, `clarify`, `homeassistant`, `messaging`, `spotify`, `discord`, `discord_admin`, `aiutils`, `debugging`, `safe`, and `rl`.
 
 See [Toolsets Reference](https://aiutils.io/elidia/reference/toolsets-reference) for the full set, including platform presets such as `elidia-cli`, `elidia-telegram`, and dynamic MCP toolsets like `mcp-<server>`.
 

@@ -125,6 +125,31 @@ class TestCatalogue:
         names = {entry["name"] for entry in persona_catalogue()}
         assert names == set(BUILTIN_PERSONALITIES)
 
+    def test_every_persona_skill_is_a_real_skill_name(self):
+        """`skills` names real installed skill packages as hints. A name that
+        matches no SKILL.md is a broken reference the UI would show as real."""
+        from pathlib import Path
+
+        from agent.skill_utils import is_excluded_skill_path, parse_frontmatter
+
+        repo_root = Path(__file__).resolve().parents[2]
+        names = set()
+        for base in ("skills", "optional-skills"):
+            for skill_md in (repo_root / base).rglob("SKILL.md"):
+                if is_excluded_skill_path(skill_md):
+                    continue
+                frontmatter, _body = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+                if frontmatter.get("name"):
+                    names.add(str(frontmatter["name"]))
+
+        assert names, "no skills found under skills/ or optional-skills/"
+        for persona_name, persona in BUILTIN_PERSONALITIES.items():
+            for skill in persona.get("skills") or []:
+                assert skill in names, (
+                    f"persona {persona_name!r} lists skill {skill!r}, "
+                    "which matches no SKILL.md frontmatter name"
+                )
+
     def test_user_personas_appear_as_custom(self):
         catalogue = persona_catalogue({"pirate": "Arr."})
         row = next(entry for entry in catalogue if entry["name"] == "pirate")
