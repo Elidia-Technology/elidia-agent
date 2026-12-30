@@ -23,6 +23,7 @@ Use it with the model provider you already work with — [Elidia Portal](https:/
 | 🖥️ **Terminal interface** | Interactive TUI with multiline editing, slash-command autocomplete, conversation history, and streaming tool output. |
 | 📱 **Messaging platforms** | Telegram, Discord, Slack, WhatsApp, Signal, and CLI — all from a single gateway. |
 | 🧠 **Memory & skills** | Remembers across sessions, creates reusable skills, and works with the [agentskills.io](https://agentskills.io) open standard. |
+| 🎭 **Skills & personas** | 488 skills (312 bundled + 176 optional) across every domain, plus 108 built-in personas selectable with `/personality`. |
 | ⏰ **Scheduled tasks** | Built-in cron for daily reports, backups, and audits — described in plain language. |
 | 🧩 **Subagents** | Spawn isolated subagents to handle work in parallel. |
 | ☁️ **Flexible deployment** | Run locally, in Docker, over SSH, or on serverless backends (Modal, Daytona). |
@@ -176,7 +177,7 @@ All documentation lives at **[aiutils.io/elidia](https://aiutils.io/elidia)** an
 | [Configuration](docs/configuration.md)                                     | Config file, providers, models, all options                |
 | [Messaging Gateway](docs/messaging.md)                                     | Telegram, Discord, Slack, WhatsApp, Signal, and more       |
 | [Security](docs/security.md)                                               | Command approval, DM pairing, container isolation          |
-| [Tools & Toolsets](docs/tools.md)                                          | 40+ tools, toolset system, terminal backends               |
+| [Tools & Toolsets](docs/tools.md)                                          | 90+ tools, toolset system, terminal backends               |
 | [Skills System](docs/skills.md)                                            | Procedural memory, Skills Hub, creating skills             |
 | [Memory](docs/memory.md)                                                   | Persistent memory, user profiles, best practices           |
 | [MCP Integration](docs/mcp.md)                                             | Connect any MCP server for extended capabilities           |

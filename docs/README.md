@@ -18,7 +18,7 @@ Welcome to the Elidia Agent documentation. These guides are also published on th
 ## Features
 
 - [Security](security.md) — command approval, DM pairing, container isolation
-- [Tools & Toolsets](tools.md) — 40+ tools, toolset system, terminal backends
+- [Tools & Toolsets](tools.md) — 90+ tools, toolset system, terminal backends
 - [Skills System](skills.md) — procedural memory, Skills Hub, creating skills
 - [Memory](memory.md) — persistent memory, user profiles, best practices
 - [MCP Integration](mcp.md) — connect any MCP server for extended capabilities

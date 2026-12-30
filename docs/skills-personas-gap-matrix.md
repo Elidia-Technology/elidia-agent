@@ -4,6 +4,13 @@ Repository: `elidia-agent-cli` · branch `build/bootstrap-unsigned` · HEAD `e9f
 
 Directive: *Master implementation prompt — Elidia Agent v3* (18 domains, 360 items). This matrix maps each directive item to what already exists in the repository.
 
+> **Status: the plan this matrix describes has been delivered.** All 17 batches
+> (D01–D17 plus the §5 security personas) are committed on `build/bootstrap-unsigned`
+> — 488 skills (312 bundled + 176 optional) and 108 built-in personas at HEAD
+> `8452c96`. This document is the Phase-0 snapshot and is kept as the record of the
+> gap that existed before the work started; the current inventory is
+> [skills-personas-inventory.md](skills-personas-inventory.md).
+
 ## Method
 
 - Scanned every `SKILL.md` under `skills/` and `optional-skills/` (frontmatter `name`, `description`, `metadata.elidia.tags`) and every `persona(...)` call under `elidia_cli/personas/builtin/`.
