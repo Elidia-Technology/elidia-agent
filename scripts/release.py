@@ -2007,9 +2007,9 @@ def get_commits(since_tag=None):
         return []
 
     commits = []
-    # Split on double-null to get each commit entry, since body ends with \0
-    # and format ends with \0, each record ends with \0\0 between entries
-    for entry in log.split("\0\0"):
+    # Each record ends with the format's trailing \0 and git appends a newline
+    # between records, so records are separated by "\0\n" — not "\0\0".
+    for entry in log.split("\0\n"):
         entry = entry.strip()
         if not entry:
             continue
