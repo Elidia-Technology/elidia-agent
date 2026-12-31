@@ -16,6 +16,8 @@ Every tool belongs to exactly one toolset. When you enable a toolset, all tools 
 - **Composite** — Combines multiple core toolsets for a common scenario (e.g., `debugging` bundles file, terminal, and web tools)
 - **Platform** — A complete tool configuration for a specific deployment context (e.g., `elidia-cli` is the default for interactive CLI sessions)
 
+Elidia defines **60 toolsets** in `toolsets.py` — 35 core (including composite bundles) and 25 platform. Platform toolsets resolve at session start from the core definitions; 33 distinct toolset names have tools registered in the tool registry at runtime (including `browser-cdp` and plugin toolsets such as `spotify`).
+
 ## Configuring Toolsets
 
 ### Per-session (CLI)
@@ -56,8 +58,10 @@ Or in-session:
 | `browser` | `browser_back`, `browser_cdp`, `browser_click`, `browser_console`, `browser_dialog`, `browser_get_images`, `browser_navigate`, `browser_press`, `browser_scroll`, `browser_snapshot`, `browser_type`, `browser_vision`, `web_search` | Core browser automation. Includes `web_search` as a fallback for quick lookups. `browser_cdp` and `browser_dialog` are gated at runtime — registered only when a CDP endpoint is reachable at session start (via `/browser connect`, `browser.cdp_url` config, Browserbase, or Camofox). `browser_dialog` works together with the `pending_dialogs` and `frame_tree` fields that `browser_snapshot` adds when a CDP supervisor is attached. |
 | `clarify` | `clarify` | Ask the user a question when the agent needs clarification. |
 | `code_execution` | `execute_code` | Run Python scripts that call Elidia tools programmatically. |
+| `context_engine` | *(none at definition)* | Runtime tools exposed by the active context engine. The toolset itself is empty; a context-engine plugin registers its tools into it at runtime. |
 | `cronjob` | `cronjob` | Schedule and manage recurring tasks. |
 | `debugging` | composite (`file` + `terminal` + `web`) | Debug bundle — file, process/terminal, web extract/search. |
+| `deep_research` | `research_state`, `research_gate`, `research_personas`, `research_deck`, `research_sources` | Substrate for the autonomous deep-research loop: durable run state (rounds, claims, sources, gaps) that survives interruption, a code-enforced sufficiency floor that outranks the model's own verdict, persona selection, source tracking, and deck analytics computed from the recorded state. The loop itself is agent behaviour taught by the `deep-research` skill. |
 | `delegation` | `delegate_task` | Spawn isolated subagent instances for parallel work. |
 | `discord` | `discord` | Core Discord text/embed/DM actions (gateway-only). Active on the `elidia-discord` toolset. |
 | `discord_admin` | `discord_admin` | Discord moderation (bans, role changes, channel management). Active on the `elidia-discord` toolset; requires the bot to hold the relevant Discord permissions. |
@@ -114,6 +118,7 @@ Platform toolsets define the complete tool configuration for a deployment target
 | `elidia-weixin` | Same as `elidia-cli`. |
 | `elidia-yuanbao` | Adds the five `yb_*` tools (DM/group/sticker) on top of `elidia-cli`. |
 | `elidia-homeassistant` | Same as `elidia-cli` (the Home Assistant tools are already present by default and activate when `HASS_TOKEN` is set). |
+| `elidia-web-portal` | The portal web UI — a research-capable agent with portal tool recommendation and knowledge. No terminal, file operations, code execution, browser, cron, or home automation. Includes `web_search`, `web_extract`, `vision_analyze`, `image_generate`, `video_generate`, `generate_3d`, `list_media_models`, the five `deep_research` tools, `skills_list`, `skill_view`, `todo`, `memory`, `session_search`, `delegate_task`, `text_to_speech`, `clarify`, and the four portal tools (`portal_tool_catalog`, `portal_tool_open`, `portal_rag_search`, `portal_deck_publish`) — 24 tools in all. |
 | `elidia-webhook` | Same as `elidia-cli`. |
 | `elidia-gateway` | Internal gateway orchestrator toolset — union of every `elidia-<platform>` toolset; used when the gateway needs to accept any message source. |
 
