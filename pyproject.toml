@@ -264,6 +264,7 @@ all = [
   "elidia-agent-cli[google]",
   "elidia-agent-cli[web]",
   "elidia-agent-cli[youtube]",
+  "elidia-agent-cli[aiutils]",
 ]
 
 [project.scripts]

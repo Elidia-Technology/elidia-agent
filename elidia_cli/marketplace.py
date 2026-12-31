@@ -187,10 +187,11 @@ def catalogue(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """The unified marketplace catalogue, built from what is on this machine.
 
     Personas are the built-in + user catalogue; skills are the installed
-    library with real readiness; MCP entries are the ``optional-mcps/``
-    manifests. Remote discovery is deliberately absent — it already exists as
-    the hub search endpoint, and this catalogue must not imply content that
-    has not been fetched.
+    library with real readiness; ``optional_skills`` are the official skills
+    shipped with Elidia that install on demand; MCP entries are the
+    ``optional-mcps/`` manifests. Remote discovery is deliberately absent — it
+    already exists as the hub search endpoint, and this catalogue must not
+    imply content that has not been fetched.
     """
     logger.debug("Entered into marketplace.catalogue")
 
@@ -200,6 +201,7 @@ def catalogue(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
 
     personas = _persona_rows(config)
     skills = _skill_rows(config)
+    optional_skills = _optional_skill_rows({row["name"] for row in skills})
     mcp = _mcp_rows()
 
     return {
@@ -207,12 +209,14 @@ def catalogue(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "counts": {
             "personas": len(personas),
             "skills": len(skills),
+            "skills_optional": len(optional_skills),
             "skills_setup_needed": sum(1 for row in skills if row["state"] == "setup_needed"),
             "mcp": len(mcp),
             "mcp_available": sum(1 for row in mcp if not row["installed"]),
         },
         "personas": personas,
         "skills": skills,
+        "optional_skills": optional_skills,
         "mcp": mcp,
         "sources": {
             "personas": "Built-in professional personas and your own custom ones",
@@ -274,6 +278,30 @@ def _skill_rows(config: Dict[str, Any]) -> List[Dict[str, Any]]:
                 "recommended_by": [str(rec.get("title") or rec.get("name") or "") for rec in row.get("recommended_by") or []],
             }
         )
+    return rows
+
+
+def _optional_skill_rows(installed_names: set) -> List[Dict[str, Any]]:
+    """Official optional skills that are not installed on this machine yet."""
+    from tools.skills_hub import OptionalSkillSource
+
+    rows: List[Dict[str, Any]] = []
+    seen: set = set()
+    for meta in OptionalSkillSource()._scan_all():
+        name = str(meta.name or "").strip()
+        if not name or name in seen or name in installed_names:
+            continue
+        seen.add(name)
+        rel_path = str(meta.path or "")
+        rows.append(
+            {
+                "name": name,
+                "category": rel_path.split("/", 1)[0] if "/" in rel_path else "general",
+                "description": str(meta.description or ""),
+                "identifier": str(meta.identifier or ""),
+            }
+        )
+    rows.sort(key=lambda row: (row["category"], row["name"].lower()))
     return rows
 
 
