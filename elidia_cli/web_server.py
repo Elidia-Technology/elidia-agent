@@ -6001,14 +6001,14 @@ async def search_skills_hub(q: str = "", source: str = "all", limit: int = 20):
 
 
 # ---------------------------------------------------------------------------
-# Marketplace endpoints — one catalogue for personas, skills and MCP, with
-# installs gated by a key the AiUtils DC API itself accepts.
+# Marketplace endpoints — one catalogue for personas, skills and MCP.
 #
-# The access check is a real ``GET /v1/account`` call (see
-# ``elidia_cli/marketplace.py``), so an outage is reported as an outage and a
-# revoked key as a rejection. Browsing is allowed without a key so the UI can
-# explain the gate; installing is not. Installs delegate to the existing
-# handlers — one implementation, so the marketplace cannot drift from them.
+# Installing is free: no key is required (the access check stays available as
+# an optional account status for the UI). The access check is a real
+# ``GET /v1/account`` call (see ``elidia_cli/marketplace.py``), so an outage
+# is reported as an outage and a revoked key as a rejection. Installs
+# delegate to the existing handlers — one implementation, so the marketplace
+# cannot drift from them.
 # ---------------------------------------------------------------------------
 
 
@@ -6042,14 +6042,8 @@ async def verify_marketplace_access(request: Request):
 
 @app.post("/api/marketplace/install")
 async def install_from_marketplace(request: Request, body: MarketplaceInstallRequest):
-    """Install a skill or MCP entry, but only for a key the DC API accepts."""
+    """Install a skill or MCP entry. Free — no key required."""
     _require_token(request)
-    from elidia_cli import marketplace
-
-    try:
-        await asyncio.to_thread(marketplace.require_access)
-    except marketplace.MarketplaceAccessError as exc:
-        raise HTTPException(status_code=403, detail=str(exc))
 
     kind = (body.kind or "").strip().lower()
     identifier = (body.identifier or body.name or "").strip()

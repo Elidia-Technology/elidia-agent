@@ -78,6 +78,34 @@ enable, disable, or uninstall. Catalog entries are stored under
 Elidia approval. There is no community submission tier; entries are added by
 merging a PR.
 
+### What ships in the catalog
+
+The catalog covers the common MCP server categories. Every manifest declares a
+`category:`, so the picker and the desktop Marketplace group servers by
+category and offer a filter.
+
+| Category | Entries |
+|---|---|
+| developer | github, git, gitlab, sentry, playwright, kubernetes, docker, context7 |
+| database | postgres, sqlite, mongodb, neon |
+| search | brave-search, tavily, firecrawl, exa |
+| web | fetch, google-maps, browserbase |
+| productivity | notion, obsidian, airtable, linear |
+| communication | telegram |
+| design | figma |
+| payments | stripe |
+| files | filesystem, markitdown |
+| knowledge | memory, sequential-thinking |
+| automation | n8n |
+| cloud | aws |
+| crm | hubspot |
+| media | youtube |
+| utility | time |
+
+Manifest `auth.env` values are written to `~/.elidia/.env` and handed to the
+server process as `${VAR}` placeholders, so secrets never land in
+`config.yaml`.
+
 Catalog entries can require:
 
 - **API key** — Elidia prompts at install time and writes the value to

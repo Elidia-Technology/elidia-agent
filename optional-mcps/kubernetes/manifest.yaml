@@ -1,0 +1,15 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: kubernetes
+description: 'Inspect and operate Kubernetes clusters: pods, deployments, services,
+  logs.'
+source: https://github.com/Flux159/mcp-server-kubernetes
+category: developer
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - mcp-server-kubernetes
+auth:
+  type: none

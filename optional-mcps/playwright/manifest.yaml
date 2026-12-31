@@ -1,0 +1,14 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: playwright
+description: 'Drive a real browser with Playwright: navigate, click, type, screenshot.'
+source: https://github.com/microsoft/playwright-mcp
+category: developer
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - '@playwright/mcp'
+auth:
+  type: none

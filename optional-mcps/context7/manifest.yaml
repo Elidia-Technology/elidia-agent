@@ -1,6 +1,7 @@
 manifest_version: 1
 
 name: context7
+category: developer
 description: Version-accurate library and framework documentation lookup.
 source: https://github.com/upstash/context7
 

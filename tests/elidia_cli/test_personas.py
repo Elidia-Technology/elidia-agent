@@ -151,7 +151,7 @@ class TestCatalogue:
                 )
 
     def test_user_personas_appear_as_custom(self):
-        catalogue = persona_catalogue({"pirate": "Arr."})
+        catalogue = persona_catalogue({"pirate": {"description": "Arr."}})
         row = next(entry for entry in catalogue if entry["name"] == "pirate")
         assert row["builtin"] is False
         assert row["category"] == "custom"
@@ -159,11 +159,21 @@ class TestCatalogue:
     def test_user_override_of_a_builtin_does_not_duplicate_its_row(self):
         """Selecting the name resolves to the user's prompt; the catalogue must
         list it once *and* describe the prompt that actually applies."""
-        catalogue = persona_catalogue({"legal": "my own legal persona"})
+        catalogue = persona_catalogue({"legal": {"description": "my own legal persona"}})
         rows = [entry for entry in catalogue if entry["name"] == "legal"]
         assert len(rows) == 1
         assert rows[0]["builtin"] is False
         assert rows[0]["category"] == "custom"
+
+    def test_personality_preset_never_replaces_a_builtin_row(self):
+        """Bare strings are /personality presets, not personas. A preset named
+        like a built-in must leave the catalogue untouched."""
+        catalogue = persona_catalogue({"creative": "You are a creative assistant."})
+        rows = [entry for entry in catalogue if entry["name"] == "creative"]
+        assert len(rows) == 1
+        assert rows[0]["builtin"] is True
+        assert rows[0]["title"] == "Creative Director"
+        assert len(catalogue) == len(BUILTIN_PERSONALITIES)
 
     def test_categories_are_ordered_and_non_empty(self):
         catalogue = persona_catalogue()

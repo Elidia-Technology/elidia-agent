@@ -1,0 +1,20 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: filesystem
+description: Read, write and search files inside a directory you allow.
+source: https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem
+category: files
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - '@modelcontextprotocol/server-filesystem'
+  - ${ELIDIA_FILES_DIR}
+auth:
+  type: api_key
+  env:
+  - name: ELIDIA_FILES_DIR
+    prompt: Directory the server may access
+    required: true
+    secret: false

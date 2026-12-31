@@ -1092,7 +1092,7 @@ wheels = [
 
 [[package]]
 name = "elidia-agent-cli"
-version = "3.1.0"
+version = "4.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "croniter" },
@@ -1129,6 +1129,7 @@ aiutils = [
 all = [
     { name = "agent-client-protocol" },
     { name = "aiohttp" },
+    { name = "aiutils-sdk" },
     { name = "debugpy" },
     { name = "fastapi" },
     { name = "google-api-python-client" },
@@ -1333,6 +1334,7 @@ requires-dist = [
     { name = "elevenlabs", marker = "extra == 'tts-premium'", specifier = "==1.59.0" },
     { name = "elidia-agent-cli", extras = ["acp"], marker = "extra == 'all'" },
     { name = "elidia-agent-cli", extras = ["acp"], marker = "extra == 'termux'" },
+    { name = "elidia-agent-cli", extras = ["aiutils"], marker = "extra == 'all'" },
     { name = "elidia-agent-cli", extras = ["cli"], marker = "extra == 'all'" },
     { name = "elidia-agent-cli", extras = ["cli"], marker = "extra == 'termux'" },
     { name = "elidia-agent-cli", extras = ["cron"], marker = "extra == 'all'" },

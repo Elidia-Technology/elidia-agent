@@ -1,11 +1,11 @@
 """Persona / skill / MCP marketplace: access check and unified catalogue.
 
 The marketplace is one place in the desktop app where the three catalogues are
-discovered together. Installing from it is an entitlement: it requires a
-Developer API key that the AiUtils DC API itself accepts. The check is done
-against the real API (``GET /v1/account``) rather than by reading the key's
-shape, so a revoked or mistyped key is reported as rejected, and an outage is
-reported as an outage — never as a rejected key.
+discovered together. Installing from it is free — no Developer API key is
+required. The access check is still available as an optional account status
+and is done against the real API (``GET /v1/account``) rather than by reading
+the key's shape, so a revoked or mistyped key is reported as rejected, and an
+outage is reported as an outage — never as a rejected key.
 
 Nothing here stores or returns the key. The cache is keyed by a short SHA-256
 fingerprint of the key, so replacing the key invalidates it naturally.
@@ -37,18 +37,6 @@ _CACHE: Dict[str, Dict[str, Any]] = {}
 _CACHE_LOCK = threading.Lock()
 
 
-class MarketplaceAccessError(Exception):
-    """Raised when a marketplace action needs a key the DC API did not accept.
-
-    ``state`` is the same access dict :func:`verify_access` returns, so an
-    endpoint can hand the client the reason without re-checking.
-    """
-
-    def __init__(self, state: Dict[str, Any]):
-        self.state = state
-        super().__init__(state.get("message") or "Marketplace access requires a valid AiUtils API key.")
-
-
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -71,8 +59,9 @@ def verify_access(force: bool = False) -> Dict[str, Any]:
 
     Returns ``{status, message, checked_at, account}`` where ``status`` is one
     of ``valid`` / ``invalid`` / ``throttled`` / ``unreachable`` / ``no_key`` /
-    ``no_sdk``. Only ``valid`` grants marketplace installs. Network-bound —
-    callers on an event loop should run it in a thread.
+    ``no_sdk``. This is an optional account-status check only — it does NOT
+    gate marketplace installs (installs are free). Network-bound — callers on
+    an event loop should run it in a thread.
     """
     logger.debug("Entered into marketplace.verify_access: force=%s", force)
 
@@ -82,7 +71,7 @@ def verify_access(force: bool = False) -> Dict[str, Any]:
     if not key:
         return _state(
             "no_key",
-            "No AiUtils Developer API key is set. Add one in Settings → Keys to use the marketplace.",
+            "No AiUtils Developer API key is set. Add one in Settings → Keys to connect your account. Installs are free and work without it.",
         )
 
     fingerprint = _fingerprint(key)
@@ -175,22 +164,15 @@ def _store(fingerprint: str, state: Dict[str, Any]) -> Dict[str, Any]:
     return state
 
 
-def require_access() -> Dict[str, Any]:
-    """Return the access state, raising when it does not grant installs."""
-    state = verify_access()
-    if state.get("status") != "valid":
-        raise MarketplaceAccessError(state)
-    return state
-
-
 def catalogue(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """The unified marketplace catalogue, built from what is on this machine.
 
     Personas are the built-in + user catalogue; skills are the installed
-    library with real readiness; MCP entries are the ``optional-mcps/``
-    manifests. Remote discovery is deliberately absent — it already exists as
-    the hub search endpoint, and this catalogue must not imply content that
-    has not been fetched.
+    library with real readiness; ``optional_skills`` are the official skills
+    shipped with Elidia that install on demand; MCP entries are the
+    ``optional-mcps/`` manifests. Remote discovery is deliberately absent — it
+    already exists as the hub search endpoint, and this catalogue must not
+    imply content that has not been fetched.
     """
     logger.debug("Entered into marketplace.catalogue")
 
@@ -200,6 +182,7 @@ def catalogue(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
 
     personas = _persona_rows(config)
     skills = _skill_rows(config)
+    optional_skills = _optional_skill_rows({row["name"] for row in skills})
     mcp = _mcp_rows()
 
     return {
@@ -207,12 +190,14 @@ def catalogue(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "counts": {
             "personas": len(personas),
             "skills": len(skills),
+            "skills_optional": len(optional_skills),
             "skills_setup_needed": sum(1 for row in skills if row["state"] == "setup_needed"),
             "mcp": len(mcp),
             "mcp_available": sum(1 for row in mcp if not row["installed"]),
         },
         "personas": personas,
         "skills": skills,
+        "optional_skills": optional_skills,
         "mcp": mcp,
         "sources": {
             "personas": "Built-in professional personas and your own custom ones",
@@ -277,6 +262,30 @@ def _skill_rows(config: Dict[str, Any]) -> List[Dict[str, Any]]:
     return rows
 
 
+def _optional_skill_rows(installed_names: set) -> List[Dict[str, Any]]:
+    """Official optional skills that are not installed on this machine yet."""
+    from tools.skills_hub import OptionalSkillSource
+
+    rows: List[Dict[str, Any]] = []
+    seen: set = set()
+    for meta in OptionalSkillSource()._scan_all():
+        name = str(meta.name or "").strip()
+        if not name or name in seen or name in installed_names:
+            continue
+        seen.add(name)
+        rel_path = str(meta.path or "")
+        rows.append(
+            {
+                "name": name,
+                "category": rel_path.split("/", 1)[0] if "/" in rel_path else "general",
+                "description": str(meta.description or ""),
+                "identifier": str(meta.identifier or ""),
+            }
+        )
+    rows.sort(key=lambda row: (row["category"], row["name"].lower()))
+    return rows
+
+
 def _mcp_rows() -> List[Dict[str, Any]]:
     from elidia_cli import mcp_catalog
 
@@ -287,6 +296,7 @@ def _mcp_rows() -> List[Dict[str, Any]]:
             {
                 "name": entry.name,
                 "description": entry.description,
+                "category": getattr(entry, "category", "general") or "general",
                 "transport": entry.transport.type,
                 "auth_type": getattr(auth, "type", "none"),
                 "required_env": [
@@ -298,5 +308,5 @@ def _mcp_rows() -> List[Dict[str, Any]]:
                 "needs_install": entry.install is not None,
             }
         )
-    rows.sort(key=lambda row: (row["installed"], row["name"]))
+    rows.sort(key=lambda row: (row["category"], row["installed"], row["name"]))
     return rows

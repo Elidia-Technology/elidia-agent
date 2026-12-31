@@ -81,10 +81,14 @@ def persona_catalogue(user_personalities: Dict[str, Any] | None = None) -> List[
     it, and keeping it out of the payload means the catalogue cannot be used to
     read someone's custom prompt from another surface.
 
-    A user entry that shares a built-in's name **replaces** that row, because it
-    replaces the prompt ``merge_personalities`` resolves. Listing the built-in's
-    title and description there would describe behaviour the name no longer
-    produces.
+    A user dict entry that shares a built-in's name **replaces** that row,
+    because it replaces the prompt ``merge_personalities`` resolves. Listing the
+    built-in's title and description there would describe behaviour the name no
+    longer produces.
+
+    Bare-string entries are ``/personality`` presets: they resolve a prompt
+    through ``merge_personalities`` but are not personas, so they never appear
+    here and cannot hide a built-in of the same name.
     """
     logger.debug(
         "Entered into persona_catalogue: user_count=%d",
@@ -97,20 +101,9 @@ def persona_catalogue(user_personalities: Dict[str, Any] | None = None) -> List[
 
     for key, spec in (user_personalities or {}).items():
         name = str(key or "").strip().lower()
-        if not name:
+        if not name or not isinstance(spec, dict):
             continue
-        if isinstance(spec, dict):
-            rows[name] = catalogue_entry(name, spec, builtin=False)
-        else:
-            rows[name] = catalogue_entry(
-                name,
-                {
-                    "title": name.replace("_", " ").title(),
-                    "description": str(spec or "").strip()[:80],
-                    "category": "custom",
-                },
-                builtin=False,
-            )
+        rows[name] = catalogue_entry(name, spec, builtin=False)
 
     entries = sorted(
         rows.values(), key=lambda item: (_category_rank(item["category"]), item["title"].lower(), item["name"])

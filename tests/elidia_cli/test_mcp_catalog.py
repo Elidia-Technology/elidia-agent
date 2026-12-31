@@ -122,6 +122,15 @@ class TestManifestParsing:
         assert e.auth.type == "none"
         assert e.install is None
 
+    def test_category_defaults_to_general_and_parses_declared(self, catalog_dir):
+        _write_manifest(catalog_dir, "plain", _basic_manifest("plain"))
+        _write_manifest(catalog_dir, "categorised", _basic_manifest("categorised", category="database"))
+        from elidia_cli.mcp_catalog import list_catalog
+
+        by_name = {e.name: e for e in list_catalog()}
+        assert by_name["plain"].category == "general"
+        assert by_name["categorised"].category == "database"
+
     def test_api_key_auth(self, catalog_dir):
         body = _basic_manifest(
             auth={
@@ -269,6 +278,29 @@ class TestInstall:
 
         assert get_env_value("DEMO_KEY") == "secret-val"
         assert "demo" in load_config()["mcp_servers"]
+
+    def test_install_with_api_key_hands_the_env_to_the_server_config(self, catalog_dir, monkeypatch):
+        body = _basic_manifest(
+            auth={
+                "type": "api_key",
+                "env": [{"name": "DEMO_KEY", "prompt": "key", "secret": True}],
+            }
+        )
+        _write_manifest(catalog_dir, "demo", body)
+
+        from elidia_cli import mcp_catalog
+        monkeypatch.setattr(mcp_catalog, "_prompt_input", lambda *a, **kw: "secret-val")
+
+        from elidia_cli.mcp_catalog import install_entry
+        from elidia_cli.config import get_config_path, load_config
+
+        install_entry(_entry("demo"), enable=True)
+
+        server = load_config()["mcp_servers"]["demo"]
+        # load_config resolves ${VAR} from the environment; the on-disk value
+        # stays a template so the secret lives only in ~/.elidia/.env.
+        assert server["env"] == {"DEMO_KEY": "secret-val"}
+        assert "${DEMO_KEY}" in get_config_path().read_text()
 
     def test_install_http_oauth_writes_auth_marker(self, catalog_dir):
         body = _basic_manifest(

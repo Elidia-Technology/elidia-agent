@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ElidiaGateway } from '@/elidia'
-import type { MarketplaceAccess, MarketplaceCatalogue } from '@/types/elidia'
+import type { MarketplaceAccess, MarketplaceCatalogue, SkillHubResult } from '@/types/elidia'
 
 import { MarketplaceSettings } from './marketplace-settings'
 
@@ -36,11 +36,12 @@ function noKeyAccess(): MarketplaceAccess {
 function catalogue(access: MarketplaceAccess = validAccess()): MarketplaceCatalogue {
   return {
     access,
-    counts: { mcp: 2, mcp_available: 1, personas: 2, skills: 1, skills_setup_needed: 1 },
+    counts: { mcp: 2, mcp_available: 1, personas: 2, skills: 1, skills_optional: 1, skills_setup_needed: 1 },
     generated_at: '2026-12-19T00:00:00+00:00',
     mcp: [
       {
         auth_type: 'none',
+        category: 'automation',
         description: 'Workflow automation.',
         enabled: false,
         installed: false,
@@ -51,6 +52,7 @@ function catalogue(access: MarketplaceAccess = validAccess()): MarketplaceCatalo
       },
       {
         auth_type: 'env',
+        category: 'productivity',
         description: 'Needs a token.',
         enabled: false,
         installed: false,
@@ -58,6 +60,14 @@ function catalogue(access: MarketplaceAccess = validAccess()): MarketplaceCatalo
         needs_install: false,
         required_env: [{ name: 'LINEAR_API_KEY', prompt: 'API key', required: true }],
         transport: 'http'
+      }
+    ],
+    optional_skills: [
+      {
+        category: 'docs',
+        description: 'Fill and extract PDF forms.',
+        identifier: 'official/docs/pdf',
+        name: 'pdf'
       }
     ],
     personas: [
@@ -100,7 +110,31 @@ function catalogue(access: MarketplaceAccess = validAccess()): MarketplaceCatalo
   }
 }
 
-function installBridge(initial: MarketplaceCatalogue, verified?: MarketplaceAccess) {
+const GITHUB_RESULT: SkillHubResult = {
+  description: 'Create slide decks.',
+  identifier: 'github:owner/pptx',
+  name: 'pptx',
+  repo: 'owner/pptx',
+  source: 'github',
+  tags: [],
+  trust_level: 'community'
+}
+
+const OFFICIAL_RESULT: SkillHubResult = {
+  description: 'Fill and extract PDF forms.',
+  identifier: 'official/docs/pdf',
+  name: 'pdf',
+  repo: null,
+  source: 'official',
+  tags: [],
+  trust_level: 'builtin'
+}
+
+function installBridge(
+  initial: MarketplaceCatalogue,
+  verified?: MarketplaceAccess,
+  hubResults: SkillHubResult[] = [GITHUB_RESULT]
+) {
   api.mockReset()
   api.mockImplementation(async request => {
     if (request.path === '/api/marketplace/verify') {
@@ -111,20 +145,12 @@ function installBridge(initial: MarketplaceCatalogue, verified?: MarketplaceAcce
       return { name: 'n8n', ok: true, pid: 1 }
     }
 
+    if (request.path === '/api/skills/hub/install') {
+      return { name: 'skills-install', ok: true, pid: 1 }
+    }
+
     if (request.path.startsWith('/api/skills/hub/search')) {
-      return {
-        results: [
-          {
-            description: 'Create slide decks.',
-            identifier: 'github:owner/pptx',
-            name: 'pptx',
-            repo: 'owner/pptx',
-            source: 'github',
-            tags: [],
-            trust_level: 'community'
-          }
-        ]
-      }
+      return { results: hubResults }
     }
 
     return initial
@@ -154,9 +180,28 @@ describe('MarketplaceSettings', () => {
 
     expect(await screen.findByText('Connected')).toBeTruthy()
     expect(screen.getByText(/Connected to AiUtils as Ada/)).toBeTruthy()
-    expect(screen.getByText('2 personas · 1 skills · 2 MCP')).toBeTruthy()
+    expect(screen.getByText('2 personas · 1 installed skills · 1 optional skills · 2 MCP')).toBeTruthy()
     expect(screen.getByText('Accountant')).toBeTruthy()
     expect(screen.getByText('Marketing Manager')).toBeTruthy()
+  })
+
+  it('lists optional skills with an install action that uses the hub install route', async () => {
+    render(<MarketplaceSettings query="" />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Skills' }))
+
+    expect(await screen.findByText('Optional (installable)')).toBeTruthy()
+    expect(screen.getByText('pdf')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Install' }))
+
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        path: '/api/skills/hub/install',
+        method: 'POST',
+        body: { identifier: 'official/docs/pdf' }
+      })
+    )
   })
 
   it('re-checks the key with a live call when asked', async () => {
@@ -216,8 +261,8 @@ describe('MarketplaceSettings', () => {
     expect(screen.getByText(/LINEAR_API_KEY/)).toBeTruthy()
   })
 
-  it('keeps discovery closed without a valid key, and explains why', async () => {
-    installBridge(catalogue(noKeyAccess()))
+  it('installs any discovered result without a key', async () => {
+    installBridge(catalogue(noKeyAccess()), undefined, [OFFICIAL_RESULT, GITHUB_RESULT])
 
     render(<MarketplaceSettings query="" />)
 
@@ -225,8 +270,27 @@ describe('MarketplaceSettings', () => {
 
     const input = await screen.findByLabelText('Search the skills hub')
 
-    expect((input as HTMLInputElement).disabled).toBe(true)
-    expect(screen.getAllByText(/No AiUtils Developer API key is set/).length).toBeGreaterThan(0)
+    expect((input as HTMLInputElement).disabled).toBe(false)
+
+    fireEvent.change(input, { target: { value: 'pdf' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByText('pdf')).toBeTruthy()
+    expect(await screen.findByText('pptx')).toBeTruthy()
+
+    const installs = screen.getAllByRole('button', { name: 'Install' }) as HTMLButtonElement[]
+    expect(installs).toHaveLength(2)
+    expect(installs.filter(button => !button.disabled)).toHaveLength(2)
+
+    fireEvent.click(installs[1])
+
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        path: '/api/marketplace/install',
+        method: 'POST',
+        body: { identifier: 'github:owner/pptx', kind: 'skill' }
+      })
+    )
   })
 
   it('searches the hub and installs the chosen result by identifier', async () => {

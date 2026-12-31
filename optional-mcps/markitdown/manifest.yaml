@@ -1,6 +1,7 @@
 manifest_version: 1
 
 name: markitdown
+category: files
 description: Convert PDF, DOCX, XLSX, PPTX and HTML to Markdown so the agent can read attached documents.
 source: https://github.com/microsoft/markitdown
 

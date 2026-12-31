@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
   type ElidiaGateway,
   getMarketplace,
   installFromMarketplace,
+  installSkillFromHub,
   searchSkillsHub,
   verifyMarketplaceKey
 } from '@/elidia'
@@ -14,6 +16,7 @@ import type {
   MarketplaceAccess,
   MarketplaceCatalogue,
   MarketplaceMcpRow,
+  MarketplaceOptionalSkillRow,
   MarketplacePersonaRow,
   MarketplaceSkillRow,
   SkillHubResult
@@ -59,7 +62,7 @@ function accessDetail(access: MarketplaceAccess): string {
   if (access.status === 'valid' && access.account) {
     const name = access.account.display_name || access.account.id
 
-    return `Connected to AiUtils as ${name}. Installs are billed and recorded against this account.`
+    return `Connected to AiUtils as ${name}.`
   }
 
   return access.message
@@ -69,11 +72,101 @@ function matches(haystack: (null | string | undefined)[], needle: string): boole
   return haystack.join(' ').toLowerCase().includes(needle)
 }
 
+function categoryCounts<T extends { category: string }>(rows: T[]): { count: number; name: string }[] {
+  const counts = new Map<string, number>()
+
+  for (const row of rows) {
+    const key = row.category || 'general'
+
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+
+  return [...counts.entries()]
+    .map(([name, count]) => ({ count, name }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+function CategoryFilter({
+  counts,
+  onChange,
+  value
+}: {
+  counts: { count: number; name: string }[]
+  onChange: (value: string) => void
+  value: string
+}) {
+  if (counts.length < 2) {
+    return null
+  }
+
+  const total = counts.reduce((sum, entry) => sum + entry.count, 0)
+
+  return (
+    <div className="mb-3 flex flex-wrap gap-1.5">
+      <Button
+        onClick={() => onChange('all')}
+        size="sm"
+        type="button"
+        variant={value === 'all' ? 'default' : 'outline'}
+      >
+        All ({total})
+      </Button>
+      {counts.map(entry => (
+        <Button
+          key={entry.name}
+          onClick={() => onChange(entry.name)}
+          size="sm"
+          type="button"
+          variant={value === entry.name ? 'default' : 'outline'}
+        >
+          {entry.name} ({entry.count})
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+function CategoryGroups<T extends { category: string }>({
+  render,
+  rows
+}: {
+  render: (row: T) => ReactNode
+  rows: T[]
+}) {
+  const groups = new Map<string, T[]>()
+
+  for (const row of rows) {
+    const key = row.category || 'general'
+    const list = groups.get(key)
+
+    if (list) {
+      list.push(row)
+    } else {
+      groups.set(key, [row])
+    }
+  }
+
+  return (
+    <>
+      {[...groups.entries()].map(([name, items]) => (
+        <div className="mt-4" key={name}>
+          <div className="mb-1 text-[length:var(--conversation-caption-font-size)] font-semibold tracking-wide text-(--ui-text-tertiary) uppercase">
+            {name} · {items.length}
+          </div>
+          <ul className="divide-y divide-(--ui-border)">{items.map(render)}</ul>
+        </div>
+      ))}
+    </>
+  )
+}
+
 export function MarketplaceSettings({ gateway, onConfigSaved, query }: MarketplaceSettingsProps) {
   const [data, setData] = useState<MarketplaceCatalogue | null>(null)
   const [loadError, setLoadError] = useState<null | string>(null)
   const [busy, setBusy] = useState<null | string>(null)
   const [section, setSection] = useState<Section>('personas')
+  const [category, setCategory] = useState('all')
+  const [optionalCategory, setOptionalCategory] = useState('all')
   const [hubQuery, setHubQuery] = useState('')
   const [hubResults, setHubResults] = useState<null | SkillHubResult[]>(null)
   const [hubBusy, setHubBusy] = useState(false)
@@ -95,7 +188,6 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
   }, [load])
 
   const access = data?.access ?? null
-  const canInstall = access?.status === 'valid'
 
   const checkAccess = useCallback(async () => {
     setBusy('access')
@@ -120,15 +212,25 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
       setBusy(`${kind}:${identifier}`)
 
       try {
-        const result = await installFromMarketplace({ identifier, kind })
+        if (identifier.startsWith('official/')) {
+          await installSkillFromHub(identifier)
 
-        notify({
-          durationMs: 2_500,
-          kind: 'success',
-          message: result.background
-            ? `Installing ${identifier} — it appears here when it finishes.`
-            : `${identifier} installed`
-        })
+          notify({
+            durationMs: 2_500,
+            kind: 'success',
+            message: `Installing ${identifier} — it appears here when it finishes.`
+          })
+        } else {
+          const result = await installFromMarketplace({ identifier, kind })
+
+          notify({
+            durationMs: 2_500,
+            kind: 'success',
+            message: result.background
+              ? `Installing ${identifier} — it appears here when it finishes.`
+              : `${identifier} installed`
+          })
+        }
         await load()
       } catch (err) {
         notifyError(err, 'Install failed')
@@ -177,12 +279,6 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
       return
     }
 
-    if (!canInstall) {
-      notify({ kind: 'warning', message: access?.message || 'Connect a valid AiUtils key to search.' })
-
-      return
-    }
-
     setHubBusy(true)
     setHubError(null)
 
@@ -195,9 +291,15 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
     } finally {
       setHubBusy(false)
     }
-  }, [access?.message, canInstall, hubQuery])
+  }, [hubQuery])
 
   const needle = query.trim().toLowerCase()
+
+  const inCategory = <T extends { category: string }>(rows: T[]): T[] =>
+    category === 'all' ? rows : rows.filter(row => row.category === category)
+
+  const inOptionalCategory = <T extends { category: string }>(rows: T[]): T[] =>
+    optionalCategory === 'all' ? rows : rows.filter(row => row.category === optionalCategory)
 
   const personas = useMemo(
     () =>
@@ -225,6 +327,14 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
     [data?.mcp, needle]
   )
 
+  const optionalSkills = useMemo(
+    () =>
+      (data?.optional_skills ?? []).filter(
+        row => !needle || matches([row.name, row.description, row.category], needle)
+      ),
+    [data?.optional_skills, needle]
+  )
+
   if (loadError && !data) {
     return (
       <SettingsContent>
@@ -243,13 +353,11 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
 
   const renderMcp = (row: MarketplaceMcpRow) => {
     const needsSetup = row.required_env.some(variable => variable.required)
-    const disabled = !canInstall || needsSetup || busy !== null
+    const disabled = needsSetup || busy !== null
 
-    const reason = !canInstall
-      ? accessDetail(access)
-      : needsSetup
-        ? `Needs ${row.required_env.map(variable => variable.name).join(', ')} — set it up in Settings → MCP.`
-        : undefined
+    const reason = needsSetup
+      ? `Needs ${row.required_env.map(variable => variable.name).join(', ')} — set it up in Settings → MCP.`
+      : undefined
 
     return (
       <li className="flex items-start gap-3 py-3" key={row.name}>
@@ -354,13 +462,43 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
     </li>
   )
 
+  const renderOptionalSkill = (row: MarketplaceOptionalSkillRow) => (
+    <li className="flex items-start gap-3 py-3" key={row.identifier}>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-[length:var(--conversation-text-font-size)] font-medium">{row.name}</span>
+          <span className="text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+            {row.category}
+          </span>
+          <Pill>Official</Pill>
+        </div>
+        <div className="mt-0.5 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+          {row.description}
+        </div>
+      </div>
+      <Button
+        disabled={busy !== null}
+        onClick={() => void install('skill', row.identifier)}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        {busy === `skill:${row.identifier}` ? 'Installing…' : 'Install'}
+      </Button>
+    </li>
+  )
+
   return (
     <SettingsContent>
       <div className="mb-6">
-        <SectionHeading icon={Package} meta={`${data.counts.personas} personas · ${data.counts.skills} skills · ${data.counts.mcp} MCP`} title="Marketplace" />
+        <SectionHeading
+          icon={Package}
+          meta={`${data.counts.personas} personas · ${data.counts.skills} installed skills · ${data.counts.skills_optional} optional skills · ${data.counts.mcp} MCP`}
+          title="Marketplace"
+        />
         <p className="mb-2 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
-          Everything installable for this agent in one place. Installs need a Developer API key the AiUtils DC API
-          accepts — the check is a live account call, so an outage is never reported as a bad key.
+          Everything installable for this agent in one place — grouped by category, with a filter. Every persona,
+          skill and MCP server installs free; no key is required.
         </p>
 
         <div className={`rounded-md px-3 py-2 text-[length:var(--conversation-caption-font-size)] ${ACCESS_TONE[access.status]}`}>
@@ -380,7 +518,7 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
           </div>
           {access.status === 'no_key' && (
             <div className="mt-1 opacity-80">
-              Add the key in Settings → Keys, then check again. Browsing stays available without it.
+              Add the key in Settings → Keys to connect your account. Installs are free and work without it.
             </div>
           )}
         </div>
@@ -389,7 +527,11 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
           {SECTIONS.map(id => (
             <Button
               key={id}
-              onClick={() => setSection(id)}
+              onClick={() => {
+                setSection(id)
+                setCategory('all')
+                setOptionalCategory('all')
+              }}
               size="sm"
               type="button"
               variant={section === id ? 'default' : 'outline'}
@@ -405,10 +547,11 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
           <p className="mb-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
             {data.sources.personas}
           </p>
+          <CategoryFilter counts={categoryCounts(personas)} onChange={setCategory} value={category} />
           {personas.length === 0 ? (
             <EmptyState description="No persona matches this search." title="No matches" />
           ) : (
-            <ul className="divide-y divide-(--ui-border)">{personas.map(renderPersona)}</ul>
+            <CategoryGroups render={renderPersona} rows={inCategory(personas)} />
           )}
         </div>
       )}
@@ -421,10 +564,26 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
               ` · ${data.counts.skills_setup_needed} need setup before they can run`}
             . Install more from the Discover tab.
           </p>
+          <CategoryFilter counts={categoryCounts(skills)} onChange={setCategory} value={category} />
           {skills.length === 0 ? (
             <EmptyState description="No skill matches this search." title="No matches" />
           ) : (
-            <ul className="divide-y divide-(--ui-border)">{skills.map(renderSkill)}</ul>
+            <CategoryGroups render={renderSkill} rows={inCategory(skills)} />
+          )}
+          {optionalSkills.length > 0 && (
+            <div className="mt-6">
+              <SectionHeading
+                icon={Package}
+                meta={`${optionalSkills.length} official`}
+                title="Optional (installable)"
+              />
+              <CategoryFilter
+                counts={categoryCounts(optionalSkills)}
+                onChange={setOptionalCategory}
+                value={optionalCategory}
+              />
+              <CategoryGroups render={renderOptionalSkill} rows={inOptionalCategory(optionalSkills)} />
+            </div>
           )}
         </div>
       )}
@@ -435,10 +594,11 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
             {data.sources.mcp}. Servers that need an API key or login are set up in Settings → MCP, because they ask
             for the value at install time.
           </p>
+          <CategoryFilter counts={categoryCounts(mcp)} onChange={setCategory} value={category} />
           {mcp.length === 0 ? (
             <EmptyState description="No MCP server matches this search." title="No matches" />
           ) : (
-            <ul className="divide-y divide-(--ui-border)">{mcp.map(renderMcp)}</ul>
+            <CategoryGroups render={renderMcp} rows={inCategory(mcp)} />
           )}
         </div>
       )}
@@ -455,7 +615,7 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
             <input
               aria-label="Search the skills hub"
               className="w-full rounded-md border border-(--ui-border) bg-transparent px-2 py-1 text-[length:var(--conversation-text-font-size)]"
-              disabled={!canInstall || hubBusy}
+              disabled={hubBusy}
               onChange={event => setHubQuery(event.target.value)}
               onKeyDown={event => {
                 if (event.key === 'Enter') {
@@ -463,19 +623,13 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
                   void runSearch()
                 }
               }}
-              placeholder={canInstall ? 'e.g. invoice, seo, pptx' : 'Needs a valid AiUtils key'}
+              placeholder="e.g. invoice, seo, pptx"
               value={hubQuery}
             />
-            <Button disabled={!canInstall || hubBusy || !hubQuery.trim()} onClick={() => void runSearch()} size="sm" type="button">
+            <Button disabled={hubBusy || !hubQuery.trim()} onClick={() => void runSearch()} size="sm" type="button">
               {hubBusy ? 'Searching…' : 'Search'}
             </Button>
           </div>
-
-          {!canInstall && (
-            <div className={`rounded-md px-3 py-2 text-[length:var(--conversation-caption-font-size)] ${ACCESS_TONE[access.status]}`}>
-              {accessDetail(access)}
-            </div>
-          )}
 
           {hubError && (
             <p className="mt-2 rounded-md bg-destructive/10 px-3 py-2 text-[length:var(--conversation-caption-font-size)] text-destructive">
@@ -507,7 +661,7 @@ export function MarketplaceSettings({ gateway, onConfigSaved, query }: Marketpla
                       </div>
                     </div>
                     <Button
-                      disabled={!canInstall || busy !== null}
+                      disabled={busy !== null}
                       onClick={() => void install('skill', identifier)}
                       size="sm"
                       type="button"

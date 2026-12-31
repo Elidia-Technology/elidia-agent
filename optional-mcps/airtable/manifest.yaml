@@ -1,0 +1,19 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: airtable
+description: Read and write Airtable bases, tables and records.
+source: https://github.com/domdomegg/airtable-mcp-server
+category: productivity
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - airtable-mcp-server
+auth:
+  type: api_key
+  env:
+  - name: AIRTABLE_API_KEY
+    prompt: Airtable API key
+    required: true
+    secret: true

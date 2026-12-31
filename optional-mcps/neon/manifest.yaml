@@ -1,0 +1,11 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: neon
+description: Manage Neon Postgres projects, branches, databases and run SQL.
+source: https://github.com/neondatabase/mcp-server-neon
+category: database
+transport:
+  type: http
+  url: https://mcp.neon.tech/mcp
+auth:
+  type: oauth

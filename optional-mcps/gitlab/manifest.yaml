@@ -1,0 +1,24 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: gitlab
+description: Search GitLab projects, issues, merge requests and merge request diffs.
+source: https://github.com/zereight/gitlab-mcp
+category: developer
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - '@zereight/mcp-gitlab@latest'
+auth:
+  type: api_key
+  env:
+  - name: GITLAB_PERSONAL_ACCESS_TOKEN
+    prompt: GitLab personal access token
+    required: true
+    secret: true
+  - name: GITLAB_API_URL
+    prompt: GitLab API base URL
+    required: false
+    secret: false
+    default: https://gitlab.com/api/v4

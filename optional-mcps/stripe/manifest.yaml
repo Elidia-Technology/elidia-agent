@@ -1,0 +1,11 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: stripe
+description: Manage Stripe customers, payments, invoices, products and refunds.
+source: https://docs.stripe.com/mcp
+category: payments
+transport:
+  type: http
+  url: https://mcp.stripe.com
+auth:
+  type: oauth

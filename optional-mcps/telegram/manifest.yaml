@@ -1,0 +1,23 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: telegram
+description: Read and send Telegram messages through a user session.
+source: https://github.com/chaindead/telegram-mcp
+category: communication
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - '@chaindead/telegram-mcp'
+auth:
+  type: api_key
+  env:
+  - name: TG_APP_ID
+    prompt: Telegram app ID (my.telegram.org)
+    required: true
+    secret: false
+  - name: TG_API_HASH
+    prompt: Telegram API hash
+    required: true
+    secret: true

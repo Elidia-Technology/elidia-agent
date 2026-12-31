@@ -1,0 +1,19 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: youtube
+description: Search YouTube videos, channels and transcripts.
+source: https://github.com/ZubeidHendricks/youtube-mcp-server
+category: media
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - youtube-mcp-server
+auth:
+  type: api_key
+  env:
+  - name: YOUTUBE_API_KEY
+    prompt: YouTube Data API key
+    required: true
+    secret: true

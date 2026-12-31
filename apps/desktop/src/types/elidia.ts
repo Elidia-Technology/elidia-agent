@@ -609,8 +609,17 @@ export interface MarketplaceSkillRow {
   version: string
 }
 
+/** An official skill shipped with Elidia that installs on demand. */
+export interface MarketplaceOptionalSkillRow {
+  category: string
+  description: string
+  identifier: string
+  name: string
+}
+
 export interface MarketplaceMcpRow {
   auth_type: string
+  category: string
   description: string
   enabled: boolean
   installed: boolean
@@ -627,10 +636,12 @@ export interface MarketplaceCatalogue {
     mcp_available: number
     personas: number
     skills: number
+    skills_optional: number
     skills_setup_needed: number
   }
   generated_at: string
   mcp: MarketplaceMcpRow[]
+  optional_skills: MarketplaceOptionalSkillRow[]
   personas: MarketplacePersonaRow[]
   skills: MarketplaceSkillRow[]
   sources: { mcp: string; personas: string; skills: string }

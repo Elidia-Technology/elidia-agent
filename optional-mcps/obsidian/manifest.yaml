@@ -1,0 +1,20 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: obsidian
+description: Read and search an Obsidian vault (or any Markdown directory).
+source: https://github.com/MarkusPfundstein/mcp-obsidian
+category: productivity
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - mcp-obsidian
+  - ${OBSIDIAN_VAULT_PATH}
+auth:
+  type: api_key
+  env:
+  - name: OBSIDIAN_VAULT_PATH
+    prompt: Path to the Obsidian vault
+    required: true
+    secret: false

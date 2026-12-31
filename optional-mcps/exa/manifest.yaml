@@ -1,0 +1,16 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: exa
+description: Semantic web search and content retrieval through Exa's hosted MCP server.
+source: https://github.com/exa-labs/exa-mcp-server
+category: search
+transport:
+  type: http
+  url: https://mcp.exa.ai/mcp?exaApiKey=${EXA_API_KEY}
+auth:
+  type: api_key
+  env:
+  - name: EXA_API_KEY
+    prompt: Exa API key
+    required: true
+    secret: true

@@ -1,0 +1,16 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: browserbase
+description: Run browser automation sessions in Browserbase's cloud browsers.
+source: https://github.com/browserbase/mcp-server-browserbase
+category: web
+transport:
+  type: http
+  url: https://mcp.browserbase.com/mcp?browserbaseApiKey=${BROWSERBASE_API_KEY}
+auth:
+  type: api_key
+  env:
+  - name: BROWSERBASE_API_KEY
+    prompt: Browserbase API key
+    required: true
+    secret: true
