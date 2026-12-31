@@ -4,6 +4,10 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Manual re-run: after the auto-refresh bot commits a corrected npmDepsHash,
+  # GitHub does not trigger workflows for bot pushes, so the failing run stays
+  # red until someone re-runs it against the fixed tree.
+  workflow_dispatch:
 
 permissions:
   contents: read
