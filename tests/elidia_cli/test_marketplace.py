@@ -164,16 +164,6 @@ def test_failures_are_classified_and_never_echo_the_body(monkeypatch, exc, statu
     assert "Invalid or expired" not in state["message"]
 
 
-def test_require_access_raises_with_the_state_attached(monkeypatch):
-    _install(monkeypatch)
-    monkeypatch.setattr(aiutils_client, "api_key", lambda: None)
-
-    with pytest.raises(marketplace.MarketplaceAccessError) as caught:
-        marketplace.require_access()
-
-    assert caught.value.state["status"] == "no_key"
-
-
 def test_catalogue_reports_real_counts_and_no_system_prompts():
     config = {
         "agent": {"personalities": {}},
@@ -205,6 +195,15 @@ def test_catalogue_rows_carry_the_state_the_ui_renders():
         assert row["transport"]
         assert isinstance(row["required_env"], list)
         assert isinstance(row["installed"], bool)
+
+
+def test_catalogue_mcp_rows_carry_a_category():
+    data = marketplace.catalogue({"agent": {}, "display": {}})
+
+    assert data["mcp"], "the repo ships optional-mcps/ — they must be browsable"
+    for row in data["mcp"]:
+        assert isinstance(row["category"], str)
+        assert row["category"]
 
 
 def test_catalogue_lists_optional_skills_separately_from_installed():

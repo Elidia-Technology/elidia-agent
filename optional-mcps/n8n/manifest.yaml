@@ -5,6 +5,7 @@
 manifest_version: 1
 
 name: n8n
+category: automation
 description: Manage and inspect n8n workflows from Elidia (stdio bridge, no public port).
 source: https://github.com/CyberSamuraiX/elidia-n8n-mcp
 

@@ -112,6 +112,7 @@ class CatalogEntry:
     source: str
     transport: TransportSpec
     auth: AuthSpec
+    category: str = "general"
     tools: ToolsSpec = field(default_factory=ToolsSpec)
     install: Optional[InstallSpec] = None
     post_install: str = ""
@@ -249,12 +250,15 @@ def _parse_manifest(path: Path) -> CatalogEntry:
             bootstrap=[str(c) for c in bootstrap],
         )
 
+    category = str(data.get("category") or "general").strip().lower() or "general"
+
     return CatalogEntry(
         name=name,
         description=description,
         source=source,
         transport=transport,
         auth=auth,
+        category=category,
         tools=tools_spec,
         install=install,
         post_install=str(data.get("post_install") or ""),
@@ -468,6 +472,20 @@ def _build_server_config(
         cfg["command"] = _expand_install_dir(t.command or "", install_dir)
         if t.args:
             cfg["args"] = [_expand_install_dir(a, install_dir) for a in t.args]
+        # `auth.env` values are written to ~/.elidia/.env by _prompt_env_vars,
+        # and the MCP subprocess only inherits the safe baseline plus what the
+        # server config declares. Hand the collected values through as
+        # ${VAR} placeholders — _load_mcp_config resolves them from the
+        # environment (.env is loaded there), so secrets stay out of
+        # config.yaml.
+        if entry.auth.type == "api_key" and entry.auth.env:
+            env_map = {
+                spec.name: "${" + spec.name + "}"
+                for spec in entry.auth.env
+                if get_env_value(spec.name)
+            }
+            if env_map:
+                cfg["env"] = env_map
     elif t.type == "http":
         cfg["url"] = t.url
         if entry.auth.type == "oauth":

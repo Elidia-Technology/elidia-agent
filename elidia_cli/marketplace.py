@@ -1,11 +1,11 @@
 """Persona / skill / MCP marketplace: access check and unified catalogue.
 
 The marketplace is one place in the desktop app where the three catalogues are
-discovered together. Installing from it is an entitlement: it requires a
-Developer API key that the AiUtils DC API itself accepts. The check is done
-against the real API (``GET /v1/account``) rather than by reading the key's
-shape, so a revoked or mistyped key is reported as rejected, and an outage is
-reported as an outage — never as a rejected key.
+discovered together. Installing from it is free — no Developer API key is
+required. The access check is still available as an optional account status
+and is done against the real API (``GET /v1/account``) rather than by reading
+the key's shape, so a revoked or mistyped key is reported as rejected, and an
+outage is reported as an outage — never as a rejected key.
 
 Nothing here stores or returns the key. The cache is keyed by a short SHA-256
 fingerprint of the key, so replacing the key invalidates it naturally.
@@ -37,18 +37,6 @@ _CACHE: Dict[str, Dict[str, Any]] = {}
 _CACHE_LOCK = threading.Lock()
 
 
-class MarketplaceAccessError(Exception):
-    """Raised when a marketplace action needs a key the DC API did not accept.
-
-    ``state`` is the same access dict :func:`verify_access` returns, so an
-    endpoint can hand the client the reason without re-checking.
-    """
-
-    def __init__(self, state: Dict[str, Any]):
-        self.state = state
-        super().__init__(state.get("message") or "Marketplace access requires a valid AiUtils API key.")
-
-
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -71,8 +59,9 @@ def verify_access(force: bool = False) -> Dict[str, Any]:
 
     Returns ``{status, message, checked_at, account}`` where ``status`` is one
     of ``valid`` / ``invalid`` / ``throttled`` / ``unreachable`` / ``no_key`` /
-    ``no_sdk``. Only ``valid`` grants marketplace installs. Network-bound —
-    callers on an event loop should run it in a thread.
+    ``no_sdk``. This is an optional account-status check only — it does NOT
+    gate marketplace installs (installs are free). Network-bound — callers on
+    an event loop should run it in a thread.
     """
     logger.debug("Entered into marketplace.verify_access: force=%s", force)
 
@@ -82,7 +71,7 @@ def verify_access(force: bool = False) -> Dict[str, Any]:
     if not key:
         return _state(
             "no_key",
-            "No AiUtils Developer API key is set. Add one in Settings → Keys to use the marketplace.",
+            "No AiUtils Developer API key is set. Add one in Settings → Keys to connect your account. Installs are free and work without it.",
         )
 
     fingerprint = _fingerprint(key)
@@ -172,14 +161,6 @@ def _store(fingerprint: str, state: Dict[str, Any]) -> Dict[str, Any]:
     with _CACHE_LOCK:
         _CACHE.clear()  # one key at a time: a stale entry can only confuse
         _CACHE[fingerprint] = {**state, "_at": time.time()}
-    return state
-
-
-def require_access() -> Dict[str, Any]:
-    """Return the access state, raising when it does not grant installs."""
-    state = verify_access()
-    if state.get("status") != "valid":
-        raise MarketplaceAccessError(state)
     return state
 
 
@@ -315,6 +296,7 @@ def _mcp_rows() -> List[Dict[str, Any]]:
             {
                 "name": entry.name,
                 "description": entry.description,
+                "category": getattr(entry, "category", "general") or "general",
                 "transport": entry.transport.type,
                 "auth_type": getattr(auth, "type", "none"),
                 "required_env": [
@@ -326,5 +308,5 @@ def _mcp_rows() -> List[Dict[str, Any]]:
                 "needs_install": entry.install is not None,
             }
         )
-    rows.sort(key=lambda row: (row["installed"], row["name"]))
+    rows.sort(key=lambda row: (row["category"], row["installed"], row["name"]))
     return rows

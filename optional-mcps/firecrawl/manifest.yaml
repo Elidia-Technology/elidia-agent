@@ -1,0 +1,19 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: firecrawl
+description: Scrape, crawl and extract structured data from websites with Firecrawl.
+source: https://github.com/firecrawl/firecrawl-mcp-server
+category: search
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - firecrawl-mcp
+auth:
+  type: api_key
+  env:
+  - name: FIRECRAWL_API_KEY
+    prompt: Firecrawl API key
+    required: true
+    secret: true

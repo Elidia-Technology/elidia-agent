@@ -3,6 +3,7 @@
 manifest_version: 1
 
 name: sequential-thinking
+category: knowledge
 description: Structured multi-step reasoning for complex, multi-part requests.
 source: https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking
 

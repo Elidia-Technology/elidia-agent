@@ -1,0 +1,21 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: figma
+description: Read Figma files, frames, components and comments; download images.
+source: https://github.com/GLips/Figma-Context-MCP
+category: design
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - figma-developer-mcp
+  - --figma-api-key=${FIGMA_API_KEY}
+  - --stdio
+auth:
+  type: api_key
+  env:
+  - name: FIGMA_API_KEY
+    prompt: Figma personal access token
+    required: true
+    secret: true

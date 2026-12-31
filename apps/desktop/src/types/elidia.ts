@@ -617,6 +617,7 @@ export interface MarketplaceOptionalSkillRow {
 
 export interface MarketplaceMcpRow {
   auth_type: string
+  category: string
   description: string
   enabled: boolean
   installed: boolean

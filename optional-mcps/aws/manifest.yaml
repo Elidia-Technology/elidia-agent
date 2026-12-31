@@ -1,0 +1,25 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: aws
+description: Query and operate AWS resources through the AWS CLI with your configured
+  profile.
+source: https://github.com/awslabs/mcp
+category: cloud
+transport:
+  type: stdio
+  command: uvx
+  args:
+  - awslabs.aws-api-mcp-server@latest
+auth:
+  type: api_key
+  env:
+  - name: AWS_REGION
+    prompt: AWS region
+    required: false
+    secret: false
+    default: us-east-1
+  - name: AWS_API_MCP_PROFILE_NAME
+    prompt: AWS CLI profile name
+    required: false
+    secret: false
+    default: default

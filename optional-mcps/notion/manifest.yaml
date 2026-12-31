@@ -1,0 +1,19 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: notion
+description: Read and write Notion pages, databases and blocks.
+source: https://github.com/makenotion/notion-mcp-server
+category: productivity
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - '@notionhq/notion-mcp-server'
+auth:
+  type: api_key
+  env:
+  - name: NOTION_TOKEN
+    prompt: Notion integration token (ntn_...)
+    required: true
+    secret: true

@@ -1,0 +1,20 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: sqlite
+description: Query and inspect a local SQLite database file.
+source: https://github.com/modelcontextprotocol/servers/tree/main/src/sqlite
+category: database
+transport:
+  type: stdio
+  command: uvx
+  args:
+  - mcp-server-sqlite
+  - --db-path
+  - ${SQLITE_DB_PATH}
+auth:
+  type: api_key
+  env:
+  - name: SQLITE_DB_PATH
+    prompt: Path to the SQLite database file
+    required: true
+    secret: false

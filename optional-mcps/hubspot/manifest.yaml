@@ -1,0 +1,19 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: hubspot
+description: Read and manage HubSpot contacts, companies, deals and tickets.
+source: https://github.com/HubSpot/mcp-server
+category: crm
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - '@hubspot/mcp-server'
+auth:
+  type: api_key
+  env:
+  - name: PRIVATE_APP_ACCESS_TOKEN
+    prompt: HubSpot private app access token
+    required: true
+    secret: true

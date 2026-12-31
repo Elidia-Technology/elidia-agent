@@ -1,0 +1,21 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: brave-search
+description: Web and local search through the Brave Search API.
+source: https://github.com/brave/brave-search-mcp-server
+category: search
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - '@brave/brave-search-mcp-server'
+  - --transport
+  - stdio
+auth:
+  type: api_key
+  env:
+  - name: BRAVE_API_KEY
+    prompt: Brave Search API key
+    required: true
+    secret: true

@@ -1,0 +1,23 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: github
+description: Manage GitHub repositories, issues, pull requests and code search.
+source: https://github.com/github/github-mcp-server
+category: developer
+transport:
+  type: stdio
+  command: docker
+  args:
+  - run
+  - -i
+  - --rm
+  - -e
+  - GITHUB_PERSONAL_ACCESS_TOKEN
+  - ghcr.io/github/github-mcp-server
+auth:
+  type: api_key
+  env:
+  - name: GITHUB_PERSONAL_ACCESS_TOKEN
+    prompt: GitHub personal access token
+    required: true
+    secret: true

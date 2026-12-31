@@ -1,0 +1,19 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: postgres
+description: Read-only SQL queries against a PostgreSQL database.
+source: https://github.com/crystaldba/postgres-mcp
+category: database
+transport:
+  type: stdio
+  command: uvx
+  args:
+  - postgres-mcp
+  - --access-mode=restricted
+auth:
+  type: api_key
+  env:
+  - name: DATABASE_URI
+    prompt: PostgreSQL connection string (postgresql://user:pass@host:5432/db)
+    required: true
+    secret: true

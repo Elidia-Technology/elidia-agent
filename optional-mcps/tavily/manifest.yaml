@@ -1,0 +1,19 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: tavily
+description: AI-optimised web search and extraction through Tavily.
+source: https://github.com/tavily-ai/tavily-mcp
+category: search
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - tavily-mcp
+auth:
+  type: api_key
+  env:
+  - name: TAVILY_API_KEY
+    prompt: Tavily API key
+    required: true
+    secret: true

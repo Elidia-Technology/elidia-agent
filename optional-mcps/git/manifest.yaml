@@ -1,0 +1,21 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: git
+description: 'Read, search and inspect a local Git repository: log, diff, status,
+  branches.'
+source: https://github.com/modelcontextprotocol/servers/tree/main/src/git
+category: developer
+transport:
+  type: stdio
+  command: uvx
+  args:
+  - mcp-server-git
+  - --repository
+  - ${GIT_REPO_PATH}
+auth:
+  type: api_key
+  env:
+  - name: GIT_REPO_PATH
+    prompt: Path to the Git repository
+    required: true
+    secret: false

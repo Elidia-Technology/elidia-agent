@@ -1,6 +1,7 @@
 manifest_version: 1
 
 name: time
+category: utility
 description: Current time and timezone conversion.
 source: https://github.com/modelcontextprotocol/servers/tree/main/src/time
 

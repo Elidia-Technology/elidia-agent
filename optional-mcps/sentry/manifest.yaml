@@ -1,0 +1,19 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: sentry
+description: Inspect Sentry issues, events, traces and projects.
+source: https://github.com/getsentry/sentry-mcp
+category: developer
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - '@sentry/mcp-server'
+auth:
+  type: api_key
+  env:
+  - name: SENTRY_AUTH_TOKEN
+    prompt: Sentry auth token
+    required: true
+    secret: true

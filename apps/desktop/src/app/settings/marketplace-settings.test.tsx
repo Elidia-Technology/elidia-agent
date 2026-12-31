@@ -41,6 +41,7 @@ function catalogue(access: MarketplaceAccess = validAccess()): MarketplaceCatalo
     mcp: [
       {
         auth_type: 'none',
+        category: 'automation',
         description: 'Workflow automation.',
         enabled: false,
         installed: false,
@@ -51,6 +52,7 @@ function catalogue(access: MarketplaceAccess = validAccess()): MarketplaceCatalo
       },
       {
         auth_type: 'env',
+        category: 'productivity',
         description: 'Needs a token.',
         enabled: false,
         installed: false,
@@ -259,7 +261,7 @@ describe('MarketplaceSettings', () => {
     expect(screen.getByText(/LINEAR_API_KEY/)).toBeTruthy()
   })
 
-  it('keeps discovery open without a valid key, and explains why third-party installs need one', async () => {
+  it('installs any discovered result without a key', async () => {
     installBridge(catalogue(noKeyAccess()), undefined, [OFFICIAL_RESULT, GITHUB_RESULT])
 
     render(<MarketplaceSettings query="" />)
@@ -269,7 +271,6 @@ describe('MarketplaceSettings', () => {
     const input = await screen.findByLabelText('Search the skills hub')
 
     expect((input as HTMLInputElement).disabled).toBe(false)
-    expect(screen.getAllByText(/No AiUtils Developer API key is set/).length).toBeGreaterThan(0)
 
     fireEvent.change(input, { target: { value: 'pdf' } })
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
@@ -279,15 +280,15 @@ describe('MarketplaceSettings', () => {
 
     const installs = screen.getAllByRole('button', { name: 'Install' }) as HTMLButtonElement[]
     expect(installs).toHaveLength(2)
-    expect(installs.filter(button => !button.disabled)).toHaveLength(1)
+    expect(installs.filter(button => !button.disabled)).toHaveLength(2)
 
-    fireEvent.click(installs.find(button => !button.disabled) as HTMLButtonElement)
+    fireEvent.click(installs[1])
 
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith({
-        path: '/api/skills/hub/install',
+        path: '/api/marketplace/install',
         method: 'POST',
-        body: { identifier: 'official/docs/pdf' }
+        body: { identifier: 'github:owner/pptx', kind: 'skill' }
       })
     )
   })

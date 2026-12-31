@@ -7,10 +7,14 @@ const config: Config = {
   tagline: 'The multi-platform AI agent from AiUtils.io',
   favicon: 'img/favicon.ico',
 
-  url: 'https://aiutils.io',
-  baseUrl: '/docs/',
+  // Primary: https://agent.aiutils.io/docs/ (agent-site nginx serves the build
+  // from /docs/). The GitHub Pages mirror builds with DOCS_SITE_URL /
+  // DOCS_BASE_URL set to the project-site path, otherwise its assets 404 and
+  // the site renders unstyled.
+  url: process.env.DOCS_SITE_URL || 'https://agent.aiutils.io',
+  baseUrl: process.env.DOCS_BASE_URL || '/docs/',
 
-  organizationName: 'AiUtils',
+  organizationName: 'Elidia-Technology',
   projectName: 'elidia-agent',
 
   onBrokenLinks: 'warn',

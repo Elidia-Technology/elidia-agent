@@ -1,0 +1,14 @@
+# Elidia-approved MCP catalog entry. Presence in this directory = approval.
+manifest_version: 1
+name: docker
+description: Manage Docker containers, images and compose projects on the local daemon.
+source: https://github.com/cuongtl1992/mcp-docker
+category: developer
+transport:
+  type: stdio
+  command: npx
+  args:
+  - -y
+  - mcp-server-docker
+auth:
+  type: none
